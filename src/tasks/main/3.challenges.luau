@@ -68,6 +68,15 @@ local function robo()
 	end
 	return false
 end
+local function antEnabled()
+	if cfg.ant then return true end
+	if cfg.quest_enabled and cfg.quest_ants then
+		local q=require("@s/features/quests")
+		q.Refresh()
+		for _,goal in q.State.Priority do if goal.Type=="Ant" then return true end end
+	end
+	return false
+end
 local function ant(ctx,now)
 	local zone=workspace.FlowerZones:FindFirstChild("Ant Field")
 	if not zone then return true end
@@ -95,7 +104,7 @@ local function ant(ctx,now)
 	local platform=toy and toy:FindFirstChild("Platform")
 	local busy=toy and toy:FindFirstChild("Busy")
 	if not platform or busy and busy.Value then return true end
-	if Movement.Move(platform.Position,"Ant Challenge") and not ctx.Cancelled and cfg.autofarm and cfg.ant and (not busy or not busy.Value) then
+	if Movement.Move(platform.Position,"Ant Challenge") and not ctx.Cancelled and cfg.autofarm and antEnabled() and (not busy or not busy.Value) then
 		antAttempts+=1
 		antUntil=os.clock()+5
 		Remotes.Button("Toys",false,Player,toy)
@@ -118,7 +127,7 @@ Manager.Add("challenges",function(ctx)
 	if cfg.rbc_enabled and cfg.robo_limit>roboTries and now>=nextRobo and not Gui.Find({"RoboBearChallenge","RoboBearChallengeFrame","RoboBearGui"}) then
 		if not startRobo(ctx,now) then return false end
 	end
-	if cfg.ant and not Remotes.InRoboRound() then return ant(ctx,now) end
+	if antEnabled() and not Remotes.InRoboRound() then return ant(ctx,now) end
 	return true
 end)
 Config.OnChange("ant",require("@s/listeners/events/flowers"))

@@ -168,7 +168,10 @@ const function compare(a: QuestData, b: QuestData): boolean
 		return current_a
 	end
 
-	--todo quest_bear_priority
+	if StateConfig.quest_bear_priority then
+		local first,second=a.NPC==StateConfig.quest_preferred,b.NPC==StateConfig.quest_preferred
+		if first~=second then return first end
+	end
 	const score_a, score_b = get_score(a), get_score(b)
 	if score_a ~= score_b then
 		return score_a > score_b
@@ -208,9 +211,9 @@ const function Refresh()
 				tasks = SecureCall(tasks, ReplicatedStorage.Quests, data)
 			end
 
-			if type(tasks) == "table" then
+			if type(tasks) == "table" and type(progress) == "table" then
 				for i, task_prog in progress do
-					if task_prog[1] >= 1 then
+					if not tasks[i] or type(task_prog)~="table" or type(task_prog[1])~="number" or task_prog[1] >= 1 then
 						continue
 					end
 
@@ -241,6 +244,7 @@ const function Refresh()
 
 					const quest: QuestData = {
 						Type = quest_type,
+						NPC = quest_data.NPC,
 						Title = display_name or quest_data.Name,
 						Description = description,
 						Theme = quest_data.Theme,
@@ -359,6 +363,7 @@ const function Refresh()
 	end
 
 	table.sort(list, compare)
+	table.sort(priority,compare)
 	last_refresh = os.clock()
 end
 

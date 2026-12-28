@@ -43,11 +43,22 @@ Manager.Add("monsters",function(ctx)
 	local now=os.clock()
 	if now<scan then return true end
 	scan=now+4
+	local wanted={}
+	if cfg.quest_enabled and cfg.quest_mobs then
+		local quests=require("@s/features/quests")
+		quests.Refresh()
+		for _,q in quests.State.Priority do
+			if q.Type=="Mob" and q.MonsterType then
+				local id=kind(q.MonsterType)
+				if id then wanted[id]=true end
+			end
+		end
+	end
 	local folder=workspace:FindFirstChild("MonsterSpawners")
 	local chosen,key,origin,dist
 	for model in mobs do
 		local k=kind(model.Name)
-		if not k or not cfg[k] or now<(retry[model] or 0) then continue end
+		if not k or not (cfg[k] or wanted[k]) or now<(retry[model] or 0) then continue end
 		local p=model:GetPivot().Position
 		local d=(p-State.Root.Position).Magnitude
 		if d<80 and (not dist or d<dist) and live(k,p) then chosen,key,origin,dist=model,k,p,d end
@@ -56,7 +67,7 @@ Manager.Add("monsters",function(ctx)
 	for _,spawn in if not fighting and folder then folder:GetChildren() else {} do
 		local typ=spawn:FindFirstChild("MonsterType")
 		local k=kind(if typ then tostring(typ.Value) else spawn.Name)
-		if not k or not cfg[k] or now<(retry[spawn] or 0) then continue end
+		if not k or not (cfg[k] or wanted[k]) or now<(retry[spawn] or 0) then continue end
 		local p=destination(spawn)
 		if not p then continue end
 		local d=(p-State.Root.Position).Magnitude
@@ -70,7 +81,7 @@ Manager.Add("monsters",function(ctx)
 	local start=os.clock()
 	local engaged=false
 	local lastPos=origin
-	while cfg.autofarm and cfg[key] and not ctx.Cancelled and State.Humanoid.Health>0 and os.clock()-start<32 do
+	while cfg.autofarm and (cfg[key] or cfg.quest_enabled and cfg.quest_mobs and wanted[key]) and not ctx.Cancelled and State.Humanoid.Health>0 and os.clock()-start<32 do
 		local body=live(key,origin)
 		if not body and (engaged or os.clock()-start>4) then break end
 		if body then

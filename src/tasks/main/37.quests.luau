@@ -94,11 +94,26 @@ const function get_target(quest: Types.QuestData): string
 	return if quest.Color then `{string.lower(quest.Color)} {name}` else name
 end
 
+local function combined_field(q)
+	if q.Field then return get_quest_field(q) end
+	if StateConfig.quest_combine and (q.Type=="Farm" or q.Type=="Goo") then
+		local color=q.Color
+		local group=if color=="Blue" then Field.ListBlue() elseif color=="Red" then Field.ListRed() elseif color=="White" then Field.ListWhite() else nil
+		for _,other in StateQuests.List do
+			if other.Field and (color=="Any" or group and table.find(group,other.Field)) and field_available(other.Field) then
+				return other.Field
+			end
+		end
+	end
+	if q.Color=="Any" and field_available(StateConfig.field) then return StateConfig.field end
+	return get_quest_field(q)
+end
+
 Manager.Add("quests", function(context)
 	Quests.Refresh()
 	table.clear(QuestTasks)
 
-	local group = require("@s/features/opportunities").Quests(StateQuests.List, get_quest_field,
+	local group = require("@s/features/opportunities").Quests(StateQuests.List, combined_field,
 		if StateConfig.quest_bear_priority then StateConfig.quest_preferred else nil, StateConfig.quest_combine)
 	local update = Config.GetUpdateEvent("quest_batch")
 	if group then

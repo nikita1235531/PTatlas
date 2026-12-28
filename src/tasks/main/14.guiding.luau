@@ -14,7 +14,13 @@ end
 local function scan()
 	local best=-1
 	choice,source=nil,nil
-	if cfg.puffs_enabled then
+	local objectives={}
+	if cfg.quest_enabled and cfg.quest_puffs then
+		local q=require("@s/features/quests")
+		q.Refresh()
+		objectives=q.State.Puffshrooms
+	end
+	if cfg.puffs_enabled or #objectives>0 then
 		local happenings=workspace:FindFirstChild("Happenings")
 		local folder=(happenings and happenings:FindFirstChild("Puffshrooms")) or workspace:FindFirstChild("Puffshrooms")
 		for _,obj in if folder then folder:GetChildren() else {} do
@@ -28,6 +34,11 @@ local function scan()
 			end
 			local description=table.concat(labels," ")
 			local score=Policy.Score(cfg,field,description)
+			if score and #objectives>0 then
+				local match=false
+				for _,goal in objectives do if not goal.Field or goal.Field==field then match=true break end end
+				if match then score+=20000 elseif not cfg.puffs_enabled then score=nil end
+			end
 			if score and cfg.puffs_maintain then
 				local blessing=Remotes.GetBuffTile("Puffshroom Blessing")
 				if not blessing or (blessing.Combo or 0)<100 then
@@ -62,7 +73,7 @@ local function scan()
 	end
 end
 Manager.Add("guiding",function()
-	if not (cfg.guiding or cfg.puffs_enabled or cfg.winds_farm or cfg.gummy_beacon) or Remotes.InRoboRound() then return true end
+	if not (cfg.guiding or cfg.puffs_enabled or cfg.quest_enabled and cfg.quest_puffs or cfg.winds_farm or cfg.gummy_beacon) or Remotes.InRoboRound() then return true end
 	local now=os.clock()
 	if now>=nextScan or source and not source.Parent then
 		nextScan=now+(if cfg.perf_slow then 2 else 0.75)

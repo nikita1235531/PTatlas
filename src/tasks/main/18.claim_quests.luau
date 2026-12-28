@@ -126,7 +126,15 @@ Manager.Add("claim_quests", function(context)
 
 	const data = Remotes.Cache()
 
-	for name in StateConfig.quest_claim do
+	local order={}
+	for name in StateConfig.quest_claim do table.insert(order,name) end
+	table.sort(order,function(a,b)
+		if StateConfig.quest_bear_priority and (a==StateConfig.quest_preferred or b==StateConfig.quest_preferred) then
+			return a~=b and a==StateConfig.quest_preferred
+		end
+		return a<b
+	end)
+	for _,name in order do
 		if os.clock() < (retry_at[name] or 0) or not is_unlocked(name, data) then
 			continue
 		end
@@ -138,6 +146,7 @@ Manager.Add("claim_quests", function(context)
 
 		const phase, title = get_ready_quest(npc, data)
 		if phase then
+			retry_at[name]=os.clock()+10
 			if not claim(name, npc, phase, title) and not Context.Cancelled then
 				retry_at[name] = os.clock() + RETRY_COOLDOWN
 			end
