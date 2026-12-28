@@ -204,7 +204,9 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 				new = import
 			end
 		elseif type(import) == "string" and type(default) == "string" then
-			if id == "field" then
+			if id == "theme" then
+				if table.find({"Standard","Dark","Gummy","Ultra Black"}, import) then new = import end
+			elseif id == "field" then
 				if FieldNames[import] then
 					new = import
 				end

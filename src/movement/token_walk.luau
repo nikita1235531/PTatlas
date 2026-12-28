@@ -158,7 +158,7 @@ const function collect(
 			const stride = math.max(distance, speed * math.clamp(dt * 1.5, brake, 0.24))
 			local wish = Vector3.new(dx / stride, 0, dz / stride)
 			if ai and Config.smooth_run and distance > speed*0.15 then
-				wish = humanoid.MoveDirection:Lerp(wish, 1-math.exp(-math.max(dt,0.008)*3000/Config.turn_ms))
+				wish = require("@s/movement/steer")(humanoid.MoveDirection, wish, dt, Config.turn_ms)
 			end
 			humanoid:Move(wish, false)
 		end

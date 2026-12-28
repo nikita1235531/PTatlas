@@ -2112,6 +2112,7 @@ end
 end a.C=function()local c=a.cache.C if not c then c={c=b()}a.cache.C=c end return c.c end end do local function b()
 
 const c= {
+	["Draw Pathfinding Routes"] = "Показывать маршруты",
 Diagnostics="Диагностика",
 Runtime="Состояние",
 	["Error log"] = "Журнал ошибок",
@@ -5922,7 +5923,9 @@ H = I
 				H = G
 			end
 		elseif type(G) == "string" and type(E) == "string" then
-			if D == "field" then
+			if D == "theme" then
+				if table.find({"Standard","Dark","Gummy","Ultra Black"}, G) then H = G end
+			elseif D == "field" then
 				if g[G] then
 					H = G
 				end
@@ -10976,7 +10979,19 @@ e.Position=Vector3.new(0,0,3.55*ad)
 	if not s then q() error(t) end
 	return { Move=r, Hide=n, Close=q }
 end
-end a.a8=function()local ab=a.cache.a8 if not ab then ab={c=aa()}a.cache.a8=ab end return ab.c end end do local function aa()a.b()
+end a.a8=function()local ab=a.cache.a8 if not ab then ab={c=aa()}a.cache.a8=ab end return ab.c end end do local function aa()
+
+return function(ab, ac, ad, ae)
+local af = ac.Magnitude
+	if ab.Magnitude < 0.001 or af < 0.001 then return ac end
+	local ag = math.atan2(ab.Z, ab.X)
+	local ah = (math.atan2(ac.Z, ac.X) - ag + math.pi) % (2 * math.pi) - math.pi
+	local ai = math.pi * math.max(0, ad) * 1000 / math.clamp(ae, 30, 250)
+	if math.abs(ah) <= ai then return ac end
+	ag += math.clamp(ah, -ai, ai)
+	return Vector3.new(math.cos(ag)*af, 0, math.sin(ag)*af)
+end
+end a.a9=function()local ab=a.cache.a9 if not ab then ab={c=aa()}a.cache.a9=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.g()
 const ad = a.j().State
@@ -11054,28 +11069,29 @@ const t = workspace:Raycast(s + Vector3.yAxis, -Vector3.yAxis * (p + 1), n)
 			const u = s - q
 			const v = u.Magnitude
 			const w = u * Vector3.new(1, 0, 1)
-			if w.Magnitude > 0.001 then r = w.Unit end
+			local x = if w.Magnitude > 0.001 then w.Unit else r
 			if ad.tween_storm then
-				const x, y = pcall(a.a8(), ai, q, u, ad)
-				if x then b = y else warn("Storm Shadow", y) end
+				const y, z = pcall(a.a8(), ai, q, u, ad)
+				if y then b = z else warn("Storm Shadow", z) end
 			end
-			local x = 0
-			while x < v do
-				const y = ae:Wait()
+			local y = 0
+			while y < v do
+				const z = ae:Wait()
 				if not c() then return false end
-				for z, A in d do
-					if not z:IsDescendantOf(ai) then
-						z.CanCollide = A
-						d[z] = nil
-					elseif z.CanCollide then
-						z.CanCollide = false
+				for A, B in d do
+					if not A:IsDescendantOf(ai) then
+						A.CanCollide = B
+						d[A] = nil
+					elseif A.CanCollide then
+						A.CanCollide = false
 					end
 				end
-				x = math.min(v, x + y * math.clamp(ad.route_tween_speed or 24, 8, 100))
-				const z = q:Lerp(s, x / v)
-				i(CFrame.lookAt(z, z + r))
+				y = math.min(v, y + z * math.clamp(ad.route_tween_speed or 24, 8, 100))
+				const A = q:Lerp(s, y / v)
+				r = if ad.smooth_run then a.a9()(r, x, z, ad.turn_ms) else x
+				i(CFrame.lookAt(A, A + r))
 				if b then
-					if not ad.tween_storm or not pcall(b.Move, z, y) then
+					if not ad.tween_storm or not pcall(b.Move, A, z) then
 						b.Close()
 						b = nil
 					end
@@ -11117,7 +11133,7 @@ return {
 		if ag then ag(false) end
 	end,
 }
-end a.a9=function()local ab=a.cache.a9 if not ab then ab={c=aa()}a.cache.a9=ab end return ab.c end end do local function aa()a.b()
+end a.ba=function()local ab=a.cache.ba if not ab then ab={c=aa()}a.cache.ba=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.a_()
 
@@ -11144,7 +11160,7 @@ ag.Screen.Destroying:Once(ad.Subscribe("route_tween", function()
 			ai.Context.Cancelled = true
 			ai.Context.Cancelled2 = true
 		end
-a.a9().Cancel()
+a.ba().Cancel()
 	end))
 	af("ai_clear", a.a1()
 .Reset)
@@ -11211,7 +11227,7 @@ af("changelogs_open", function()
 		ac.Changelogs(ag)
 	end)
 end
-end a.ba=function()local ab=a.cache.ba if not ab then ab={c=aa()}a.cache.ba=ab end return ab.c end end do local function aa()const ab = a.C()
+end a.bb=function()local ab=a.cache.bb if not ab then ab={c=aa()}a.cache.bb=ab end return ab.c end end do local function aa()const ab = a.C()
 const ac = a.j()
 ab(ac)
 a.G()
@@ -11224,11 +11240,11 @@ a._()
 a.af()
 a.am()
 
-return a.ba()
-end a.bb=function()local ab=a.cache.bb if not ab then ab={c=aa()}a.cache.bb=ab end return ab.c end end do local function aa()const ab = a.aF()
+return a.bb()
+end a.bc=function()local ab=a.cache.bc if not ab then ab={c=aa()}a.cache.bc=ab end return ab.c end end do local function aa()const ab = a.aF()
 
 return ab.Tab("Home", "rbxassetid://10723415903", {})
-end a.bc=function()local ab=a.cache.bc if not ab then ab={c=aa()}a.cache.bc=ab end return ab.c end end do local function aa()const ab = a.aF()
+end a.bd=function()local ab=a.cache.bd if not ab then ab={c=aa()}a.cache.bd=ab end return ab.c end end do local function aa()const ab = a.aF()
 const ac = a.k()
 const ad = a.d()
 .IsBeesmas
@@ -11534,7 +11550,7 @@ ab.Folder("Beesmas Settings", {
 		}, { Right = true, Enabled_D = true, ShowIf = { Id = ad } }),
 	}),
 })
-end a.bd=function()local ab=a.cache.bd if not ab then ab={c=aa()}a.cache.bd=ab end return ab.c end end do local function aa()const ab = a.aF()
+end a.be=function()local ab=a.cache.be if not ab then ab={c=aa()}a.cache.be=ab end return ab.c end end do local function aa()const ab = a.aF()
 
 return ab.Tab("AI", "rbxassetid://10734949856", {
 	ab.NavBar("Planner", {
@@ -11706,7 +11722,7 @@ ab.Switch("Auto AI Mode", "smart_hive", false),
 		}, { Right = true, Enabled = true }),
 	}),
 })
-end a.be=function()local ab=a.cache.be if not ab then ab={c=aa()}a.cache.be=ab end return ab.c end end do local function aa()const ab = a.aF()
+end a.bf=function()local ab=a.cache.bf if not ab then ab={c=aa()}a.cache.bf=ab end return ab.c end end do local function aa()const ab = a.aF()
 const ac = a.d()
 .IsBeesmas
 
@@ -11842,7 +11858,7 @@ ab.Folder("Beesmas", {
 		}, { Right = true, ShowIf = { Id = ac }, Enabled_D = true }),
 	}),
 })
-end a.bf=function()local ab=a.cache.bf if not ab then ab={c=aa()}a.cache.bf=ab end return ab.c end end do local function aa()
+end a.bg=function()local ab=a.cache.bg if not ab then ab={c=aa()}a.cache.bg=ab end return ab.c end end do local function aa()
 const ab = a.aF()
 const ac = a.k()
 const ad = a.d()
@@ -11973,7 +11989,7 @@ ab.Dropdown("Allowed Bees To RJ", "quest_rj_bee_bl", {
 		}, nil, { Multiple = true, Blacklist = true }),
 	}, { Right = true }),
 })
-end a.bg=function()local ab=a.cache.bg if not ab then ab={c=aa()}a.cache.bg=ab end return ab.c end end do local function aa()a.b()
+end a.bh=function()local ab=a.cache.bh if not ab then ab={c=aa()}a.cache.bh=ab end return ab.c end end do local function aa()a.b()
 const ac = a.aF()
 const ad = a.k()
 
@@ -12177,7 +12193,7 @@ ai(1),
 	aj(4),
 	aj(5),
 })
-end a.bh=function()local ab=a.cache.bh if not ab then ab={c=aa()}a.cache.bh=ab end return ab.c end end do local function aa()
+end a.bi=function()local ab=a.cache.bi if not ab then ab={c=aa()}a.cache.bi=ab end return ab.c end end do local function aa()
 const ab = a.aF()
 const ac = a.k()
 const ad = a.d()
@@ -12341,7 +12357,7 @@ ab.Folder("Nectar Condenser", {
 }),
 
 })
-end a.bi=function()local ab=a.cache.bi if not ab then ab={c=aa()}a.cache.bi=ab end return ab.c end end do local function aa()
+end a.bj=function()local ab=a.cache.bj if not ab then ab={c=aa()}a.cache.bj=ab end return ab.c end end do local function aa()
 const ab = a.aF()
 const ac = a.k()
 
@@ -12485,7 +12501,7 @@ ab.Folder("Amulet Settings", {
 		ab.Button("Configure Amulet (Cog)", "amulet_cog_open"),
 	}, { Right = true }),
 })
-end a.bj=function()local ab=a.cache.bj if not ab then ab={c=aa()}a.cache.bj=ab end return ab.c end end do local function aa()
+end a.bk=function()local ab=a.cache.bk if not ab then ab={c=aa()}a.cache.bk=ab end return ab.c end end do local function aa()
 const ab = a.aF()
 
 return ab.Tab("Webhook", "rbxassetid://10723426722", {
@@ -12523,7 +12539,7 @@ ab.Folder("Dashboard", {
 		ab.Button("Copy Link", "dashboard_copy"),
 	}),
 })
-end a.bk=function()local ab=a.cache.bk if not ab then ab={c=aa()}a.cache.bk=ab end return ab.c end end do local function aa()
+end a.bl=function()local ab=a.cache.bl if not ab then ab={c=aa()}a.cache.bl=ab end return ab.c end end do local function aa()
 const ab = a.aF()
 const ac = a.aa()
 
@@ -12606,7 +12622,7 @@ ab.Switch("Hide Duped Tokens", "hide_duped_tokens", false),
 		ab.Switch("Anti Lag", "hide_main", false),
 	}, { Right = true, Enabled_D = true }),
 })
-end a.bl=function()local ab=a.cache.bl if not ab then ab={c=aa()}a.cache.bl=ab end return ab.c end end do local function aa()
+end a.bm=function()local ab=a.cache.bm if not ab then ab={c=aa()}a.cache.bm=ab end return ab.c end end do local function aa()
 const ab = a.aF()
 const ac = a.g()
 
@@ -12657,7 +12673,7 @@ ab.Folder("Import & Export", {
 		ab.TextBox("Import config", "config_import", nil, { Clear = true }),
 	}, { Right = true, Enabled_D = true }),
 })
-end a.bm=function()local ab=a.cache.bm if not ab then ab={c=aa()}a.cache.bm=ab end return ab.c end end do local function aa()
+end a.bn=function()local ab=a.cache.bn if not ab then ab={c=aa()}a.cache.bn=ab end return ab.c end end do local function aa()
 const ab = a.aF()
 local ac = {ab.Button("Clear log", "diag_clear")}
 for ad = 1, 30 do
@@ -12670,9 +12686,8 @@ return ab.Tab("Diagnostics", "rbxassetid://10734949856", {
 	}, { Enabled = true }),
 	ab.Folder("Error log", ac, { Enabled = true }),
 })
-end a.bn=function()local ab=a.cache.bn if not ab then ab={c=aa()}a.cache.bn=ab end return ab.c end end do local function aa()
+end a.bo=function()local ab=a.cache.bo if not ab then ab={c=aa()}a.cache.bo=ab end return ab.c end end do local function aa()
 return {
-a.bc(),
 a.bd(),
 a.be(),
 a.bf(),
@@ -12684,11 +12699,12 @@ a.bk(),
 a.bl(),
 a.bm(),
 a.bn(),
+a.bo(),
 nil,
 }
-end a.bo=function()local ab=a.cache.bo if not ab then ab={c=aa()}a.cache.bo=ab end return ab.c end end do local function aa()
-return "Universe 2.4"
 end a.bp=function()local ab=a.cache.bp if not ab then ab={c=aa()}a.cache.bp=ab end return ab.c end end do local function aa()
+return "Universe 2.4"
+end a.bq=function()local ab=a.cache.bq if not ab then ab={c=aa()}a.cache.bq=ab end return ab.c end end do local function aa()
 const ab = a.aa()
 
 const ac = Color3.fromRGB(48, 48, 48)
@@ -12807,10 +12823,10 @@ return {
 	CloneNotification = ah,
 	CreateAction = ai,
 }
-end a.bq=function()local ab=a.cache.bq if not ab then ab={c=aa()}a.cache.bq=ab end return ab.c end end do local function aa()
+end a.br=function()local ab=a.cache.br if not ab then ab={c=aa()}a.cache.br=ab end return ab.c end end do local function aa()
 const ab = a.E()
 const ac = a.ao()
-const ad = a.bq()
+const ad = a.br()
 const ae = a.a()
 .RunService
 const af = a.aa()
@@ -12926,7 +12942,7 @@ o.Scale = if ac.Enabled() then 0.94 else 1
 
 return al
 end
-end a.br=function()local ab=a.cache.br if not ab then ab={c=aa()}a.cache.br=ab end return ab.c end end do local function aa()
+end a.bs=function()local ab=a.cache.bs if not ab then ab={c=aa()}a.cache.bs=ab end return ab.c end end do local function aa()
 const ab = a.aa()
 const ac = a.ar()
 
@@ -13001,7 +13017,7 @@ return {
 	CreateConsole = af,
 	CloneLogLabel = ag,
 }
-end a.bs=function()local ab=a.cache.bs if not ab then ab={c=aa()}a.cache.bs=ab end return ab.c end end do local function aa()
+end a.bt=function()local ab=a.cache.bt if not ab then ab={c=aa()}a.cache.bt=ab end return ab.c end end do local function aa()
 
 local ab = { spaces = 4, highlighting = true }
 local ac = clonefunction
@@ -13277,13 +13293,13 @@ b(an(s) == "table", "invalid argument #1 to 'UpdateConfig' (table expected)")
 end
 
 return r
-end a.bt=function()local ab=a.cache.bt if not ab then ab={c=aa()}a.cache.bt=ab end return ab.c end end do local function aa()
+end a.bu=function()local ab=a.cache.bu if not ab then ab={c=aa()}a.cache.bu=ab end return ab.c end end do local function aa()
 const ab = a.g()
 const ac = a.a()
 .RunService
 
-const ad = a.bt()
-const ae = a.bs()
+const ad = a.bu()
+const ae = a.bt()
 
 const af = 30
 const ag = Color3.new(1, 1, 1)
@@ -13495,10 +13511,10 @@ return {
 		Status = q,
 	}
 end
-end a.bu=function()local ab=a.cache.bu if not ab then ab={c=aa()}a.cache.bu=ab end return ab.c end end do local function aa()
+end a.bv=function()local ab=a.cache.bv if not ab then ab={c=aa()}a.cache.bv=ab end return ab.c end end do local function aa()
 const ab = a.aq()
-const ac = a.bs()
-const ad = a.bu()
+const ac = a.bt()
+const ad = a.bv()
 
 const ae = a.an()
 const af = 8
@@ -13543,7 +13559,7 @@ Log = an.Log,
 aj.Parent = ag
 	return b
 end
-end a.bv=function()local ab=a.cache.bv if not ab then ab={c=aa()}a.cache.bv=ab end return ab.c end end do local function aa()
+end a.bw=function()local ab=a.cache.bw if not ab then ab={c=aa()}a.cache.bw=ab end return ab.c end end do local function aa()
 const ab = a.ao()
 const ac = a.aa()
 
@@ -13573,7 +13589,7 @@ af.Completed:Once(function() ae:Destroy() end)
 		af:Play()
 	end)
 end
-end a.bw=function()local ab=a.cache.bw if not ab then ab={c=aa()}a.cache.bw=ab end return ab.c end end do local function aa()
+end a.bx=function()local ab=a.cache.bx if not ab then ab={c=aa()}a.cache.bx=ab end return ab.c end end do local function aa()
 
 local ab = false
 const ac= {}
@@ -13596,7 +13612,7 @@ const function ae(af)
 end
 
 return { Command = ad, Watch = ae, Active = function() return ab end }
-end a.bx=function()local ab=a.cache.bx if not ab then ab={c=aa()}a.cache.bx=ab end return ab.c end end do local function aa()
+end a.by=function()local ab=a.cache.by if not ab then ab={c=aa()}a.cache.by=ab end return ab.c end end do local function aa()
 const ab = a.E()
 a.b()
 const ad = a.g()
@@ -14023,7 +14039,7 @@ y(ad.Desktop)
 	table.insert(p, H)
 	return H
 end
-end a.by=function()local ab=a.cache.by if not ab then ab={c=aa()}a.cache.by=ab end return ab.c end end do local function aa()
+end a.bz=function()local ab=a.cache.bz if not ab then ab={c=aa()}a.cache.bz=ab end return ab.c end end do local function aa()
 const ab = a.E()
 const ac = a.ao()
 const ad = a.aa()
@@ -14189,7 +14205,7 @@ return {
 	CreateContents = ai,
 	CloneResult = aj,
 }
-end a.bz=function()local ab=a.cache.bz if not ab then ab={c=aa()}a.cache.bz=ab end return ab.c end end do local function aa()
+end a.bA=function()local ab=a.cache.bA if not ab then ab={c=aa()}a.cache.bA=ab end return ab.c end end do local function aa()
 
 const ab= {
 	["твин"] = "tween",
@@ -14274,8 +14290,8 @@ if af == ai then
 end
 
 return { Normalize = ac, Parse = ad, Score = ae }
-end a.bA=function()local ab=a.cache.bA if not ab then ab={c=aa()}a.cache.bA=ab end return ab.c end end do local function aa()
-const ab = a.bx()
+end a.bB=function()local ab=a.cache.bB if not ab then ab={c=aa()}a.cache.bB=ab end return ab.c end end do local function aa()
+const ab = a.by()
 const ac = a.E()
 const ad = a.D()
 
@@ -14296,12 +14312,12 @@ const aj = a.a()
 .UserInputService
 const ak = a.e()
 
-const al = a.by()
+const al = a.bz()
 
 const am = a.aa()
-const an = a.bz()
+const an = a.bA()
 
-const ao = a.bA()
+const ao = a.bB()
 
 const b = 24
 
@@ -14620,10 +14636,10 @@ Toggle = z,
 		SetItems = A,
 	}
 end
-end a.bB=function()local ab=a.cache.bB if not ab then ab={c=aa()}a.cache.bB=ab end return ab.c end end do local function aa()
+end a.bC=function()local ab=a.cache.bC if not ab then ab={c=aa()}a.cache.bC=ab end return ab.c end end do local function aa()
 const ab = a.ao()
 const ac = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-const ad = a.bx()
+const ad = a.by()
 const ae = Color3.new(1,1,1)
 const af = Color3.fromRGB(12,12,12)
 const ag = ColorSequence.new(Color3.fromHex"142356", Color3.fromHex"653AD6")
@@ -14712,8 +14728,8 @@ h.BackgroundTransparency = 1
 	am.Parent = ak
 	return am
 end
-end a.bC=function()local ab=a.cache.bC if not ab then ab={c=aa()}a.cache.bC=ab end return ab.c end end do local function aa()
-const ab = a.bC()
+end a.bD=function()local ab=a.cache.bD if not ab then ab={c=aa()}a.cache.bD=ab end return ab.c end end do local function aa()
+const ab = a.bD()
 const ac = a.aa()
 
 return function(ad, ae)
@@ -14757,7 +14773,7 @@ if af.Visible and not aj then
 af.Visible = aj
 	end
 end
-end a.bD=function()local ab=a.cache.bD if not ab then ab={c=aa()}a.cache.bD=ab end return ab.c end end do local function aa()
+end a.bE=function()local ab=a.cache.bE if not ab then ab={c=aa()}a.cache.bE=ab end return ab.c end end do local function aa()
 
 return function()
 	const ab = table.create(30, 0)
@@ -14781,9 +14797,9 @@ const function ae()
 	end
 	return {Record = ad, Reset = ae}
 end
-end a.bE=function()local ab=a.cache.bE if not ab then ab={c=aa()}a.cache.bE=ab end return ab.c end end do local function aa()
+end a.bF=function()local ab=a.cache.bF if not ab then ab={c=aa()}a.cache.bF=ab end return ab.c end end do local function aa()
 
-const ab = a.bE()()
+const ab = a.bF()()
 const ac = Instance.new"BindableEvent"
 
 return {
@@ -14797,14 +14813,14 @@ return {
 	end,
 	Reset = ab.Reset,
 }
-end a.bF=function()local ab=a.cache.bF if not ab then ab={c=aa()}a.cache.bF=ab end return ab.c end end do local function aa()
+end a.bG=function()local ab=a.cache.bG if not ab then ab={c=aa()}a.cache.bG=ab end return ab.c end end do local function aa()
 const ab = a.E()
-const ac = a.bF()
+const ac = a.bG()
 const ad = a.j()
 const ae = a.aa()
 const af = a.a()
 .LocalPlayer
-const ag = a.bC()
+const ag = a.bD()
 
 return function(ah)
 	const ai = Instance.new"Frame"	ai.Name = "MiniStats"
@@ -14876,12 +14892,12 @@ c.Text = if g < 0 then "—" else `{math.round(100*g)}%`
 	end)
 	return ai
 end
-end a.bG=function()local ab=a.cache.bG if not ab then ab={c=aa()}a.cache.bG=ab end return ab.c end end do local function aa()
+end a.bH=function()local ab=a.cache.bH if not ab then ab={c=aa()}a.cache.bH=ab end return ab.c end end do local function aa()
 const ab = a.j()
 const ac = a.E()
-const ad = a.bG()
+const ad = a.bH()
 const ae = a.ao()
-const af = a.bC()
+const af = a.bD()
 const ag = a.a()
 const ah = a.aa()
 const ai = a.aq()
@@ -15206,7 +15222,7 @@ return {
 		end,
 	}
 end
-end a.bH=function()local ab=a.cache.bH if not ab then ab={c=aa()}a.cache.bH=ab end return ab.c end end do local function aa()
+end a.bI=function()local ab=a.cache.bI if not ab then ab={c=aa()}a.cache.bI=ab end return ab.c end end do local function aa()
 
 return function(ab)
 	const ac = ab < 288
@@ -15236,7 +15252,7 @@ return function(ab)
 		ChartTitle = math.clamp(ab - af - 106, 0, 128),
 	}
 end
-end a.bI=function()local ab=a.cache.bI if not ab then ab={c=aa()}a.cache.bI=ab end return ab.c end end do local function aa()
+end a.bJ=function()local ab=a.cache.bJ if not ab then ab={c=aa()}a.cache.bJ=ab end return ab.c end end do local function aa()
 
 return function(ab)
 	const ac = Instance.new"Frame"
@@ -15265,7 +15281,7 @@ ak.BackgroundColor3 = Color3.fromHex(ai)
 	end
 	return ac
 end
-end a.bJ=function()local ab=a.cache.bJ if not ab then ab={c=aa()}a.cache.bJ=ab end return ab.c end end do local function aa()
+end a.bK=function()local ab=a.cache.bK if not ab then ab={c=aa()}a.cache.bK=ab end return ab.c end end do local function aa()
 
 const ab = a.aa()
 return function(ac)
@@ -15309,7 +15325,7 @@ an.BorderSizePixel = 0
 		end
 	end
 end
-end a.bK=function()local ab=a.cache.bK if not ab then ab={c=aa()}a.cache.bK=ab end return ab.c end end do local function aa()
+end a.bL=function()local ab=a.cache.bL if not ab then ab={c=aa()}a.cache.bL=ab end return ab.c end end do local function aa()
 
 return {
 	Width = 352,
@@ -15317,9 +15333,9 @@ return {
 	Png = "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",
 	Pixels = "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",
 }
-end a.bL=function()local ab=a.cache.bL if not ab then ab={c=aa()}a.cache.bL=ab end return ab.c end end do local function aa()
+end a.bM=function()local ab=a.cache.bM if not ab then ab={c=aa()}a.cache.bM=ab end return ab.c end end do local function aa()
 
-const ab = a.bL()
+const ab = a.bM()
 local ac
 local ad
 local ae = false
@@ -15363,10 +15379,10 @@ return false
 	ah.Image = ad
 	return true
 end
-end a.bM=function()local ab=a.cache.bM if not ab then ab={c=aa()}a.cache.bM=ab end return ab.c end end do local function aa()
+end a.bN=function()local ab=a.cache.bN if not ab then ab={c=aa()}a.cache.bN=ab end return ab.c end end do local function aa()
 const ab = a.ao()
-const ac = a.bL()
-const ad = a.bM()
+const ac = a.bM()
+const ad = a.bN()
 
 const ae = { {63, 8, 0.028}, {107, 13, -3.6999999999999997E-2}, {149, 6, 0.022} }
 const af = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
@@ -15481,7 +15497,7 @@ local am = {
 	aj.Destroying:Once(function() b += 1 end)
 	return aj, ak
 end
-end a.bN=function()local ab=a.cache.bN if not ab then ab={c=aa()}a.cache.bN=ab end return ab.c end end do local function aa()
+end a.bO=function()local ab=a.cache.bO if not ab then ab={c=aa()}a.cache.bO=ab end return ab.c end end do local function aa()
 const ab = a.E()
 
 const ac = a.j()
@@ -15588,21 +15604,21 @@ if not g or not h then
 end
 
 return { Bosses = ag, Refresh = aj }
-end a.bO=function()local ab=a.cache.bO if not ab then ab={c=aa()}a.cache.bO=ab end return ab.c end end do local function aa()
-const ab = a.bI()
+end a.bP=function()local ab=a.cache.bP if not ab then ab={c=aa()}a.cache.bP=ab end return ab.c end end do local function aa()
+const ab = a.bJ()
 const ac = a.E()
-const ad = a.bF()
+const ad = a.bG()
 const ae = a.a2()
 .FormatNum
-const af = a.bJ()
-const ag = a.bK()
+const af = a.bK()
+const ag = a.bL()
 const ah = a.ao()
-const ai = a.bN()
+const ai = a.bO()
 a.b()
 const ak = a.j()const al = a.aa()
 const am = a.aJ()
-const an = a.bw()
-const ao = a.bO()
+const an = a.bx()
+const ao = a.bP()
 
 const b = Color3.fromRGB(250, 250, 250)
 const c = Color3.fromHex"C3D4EF"
@@ -16037,7 +16053,7 @@ t:GetPropertyChangedSignal"AbsoluteSize":Connect(_)
 	s:GetPropertyChangedSignal"Visible":Connect(ay)
 	ay()
 end
-end a.bP=function()local ab=a.cache.bP if not ab then ab={c=aa()}a.cache.bP=ab end return ab.c end end do local function aa()
+end a.bQ=function()local ab=a.cache.bQ if not ab then ab={c=aa()}a.cache.bQ=ab end return ab.c end end do local function aa()
 local ab
 
 return function(ac, ad)
@@ -16057,7 +16073,7 @@ const ae = ab:Clone()
 ae.Parent = ac
 	return ae
 end
-end a.bQ=function()local ab=a.cache.bQ if not ab then ab={c=aa()}a.cache.bQ=ab end return ab.c end end do local function aa()
+end a.bR=function()local ab=a.cache.bR if not ab then ab={c=aa()}a.cache.bR=ab end return ab.c end end do local function aa()
 const ab = a.E()
 const ac = a.ao()
 a.b()
@@ -16182,7 +16198,7 @@ af.Bind(ax, ap and ap.ShowIf)
 	ax.Parent = ak
 	return ax
 end
-end a.bR=function()local ab=a.cache.bR if not ab then ab={c=aa()}a.cache.bR=ab end return ab.c end end do local function aa()
+end a.bS=function()local ab=a.cache.bS if not ab then ab={c=aa()}a.cache.bS=ab end return ab.c end end do local function aa()
 const ab = a.E()
 a.b()
 const ad = a.j()
@@ -16239,7 +16255,7 @@ ah.Bind(ap, ao and ao.ShowIf)
 	ap.Parent = al
 	return ap
 end
-end a.bS=function()local ab=a.cache.bS if not ab then ab={c=aa()}a.cache.bS=ab end return ab.c end end do local function aa()a.b()
+end a.bT=function()local ab=a.cache.bT if not ab then ab={c=aa()}a.cache.bT=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.j()
 
@@ -16247,11 +16263,11 @@ const ad = a.a()
 const ae = ad.GuiService
 
 const af = a.ar()
-const ag = a.bS()
+const ag = a.bT()
 const ah = a.at()
 const ai = a.aH()
-const aj = a.bQ()
-const ak = a.bR()
+const aj = a.bR()
+const ak = a.bS()
 
 const al = a.ax()
 const am = a.aa()
@@ -16471,7 +16487,7 @@ if aC then
 
 return aB
 end
-end a.bT=function()local ab=a.cache.bT if not ab then ab={c=aa()}a.cache.bT=ab end return ab.c end end do local function aa()
+end a.bU=function()local ab=a.cache.bU if not ab then ab={c=aa()}a.cache.bU=ab end return ab.c end end do local function aa()
 const ab = a.j()
 const ac = a.aJ()
 .Planters
@@ -16534,7 +16550,7 @@ local an, ao = "", ""
 	end)
 	ah.Parent = af
 end
-end a.bU=function()local ab=a.cache.bU if not ab then ab={c=aa()}a.cache.bU=ab end return ab.c end end do local function aa()
+end a.bV=function()local ab=a.cache.bV if not ab then ab={c=aa()}a.cache.bV=ab end return ab.c end end do local function aa()
 local ab = a.j()
 local ac = a.ak()
 local ad = a.aj()
@@ -16680,7 +16696,7 @@ local aB = if aj then 59 else 38
 	end
 	af.Watch(al, ap)
 end
-end a.bV=function()local ab=a.cache.bV if not ab then ab={c=aa()}a.cache.bV=ab end return ab.c end end do local function aa()
+end a.bW=function()local ab=a.cache.bW if not ab then ab={c=aa()}a.cache.bW=ab end return ab.c end end do local function aa()
 local ab = a.a()
 .UserInputService
 local ac = a.aa()
@@ -16787,7 +16803,7 @@ at.Name = "Zoom" .. as
 		return ah
 	end
 end
-end a.bW=function()local ab=a.cache.bW if not ab then ab={c=aa()}a.cache.bW=ab end return ab.c end end do local function aa()
+end a.bX=function()local ab=a.cache.bX if not ab then ab={c=aa()}a.cache.bX=ab end return ab.c end end do local function aa()
 local ab = a.ae()
 local ac = a.x().Items
 local ad = a.aj()
@@ -16956,7 +16972,7 @@ j.Size=UDim2.fromOffset(28,13)
 	end
 	return ay
 end
-end a.bX=function()local ab=a.cache.bX if not ab then ab={c=aa()}a.cache.bX=ab end return ab.c end end do local function aa()
+end a.bY=function()local ab=a.cache.bY if not ab then ab={c=aa()}a.cache.bY=ab end return ab.c end end do local function aa()
 local ab=a.g()
 local ac=a.x().Items
 local ad=a.a1()
@@ -17089,7 +17105,7 @@ av.BackgroundColor3=Color3.fromRGB(75,247,201)
 		for g=e+1,#aC do aC[g].Visible=false end
 	end
 end
-end a.bY=function()local ab=a.cache.bY if not ab then ab={c=aa()}a.cache.bY=ab end return ab.c end end do local function aa()
+end a.bZ=function()local ab=a.cache.bZ if not ab then ab={c=aa()}a.cache.bZ=ab end return ab.c end end do local function aa()
 const ab = a.j()
 const ac = a.a1()
 const ad = a.g()
@@ -17120,7 +17136,7 @@ ao.Name = "RouteMap"
 	ao.BackgroundColor3 = af.ObjectColor
 	af.AddCorner(ao, 7)
 	ao.Parent = al
-	const ap = a.bW()(al, ao, function() am = 0 end)
+	const ap = a.bX()(al, ao, function() am = 0 end)
 	const function aq(ar, as, at)
 		const au = Instance.new"Frame"
 au.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -17133,8 +17149,8 @@ au.AnchorPoint = Vector2.new(0.5, 0.5)
 		au.Parent = ao
 		return au
 	end
-	const ar = a.bX()(ao, ai)
-	const as = a.bY()(aj,ao,al)
+	const ar = a.bY()(ao, ai)
+	const as = a.bZ()(aj,ao,al)
 	const at = {}
 	const au = aq(Color3.new(1, 1, 1), 8, 9)
 	af.AddBorder(au, af.BackgroundColor).Thickness = 2
@@ -17250,24 +17266,24 @@ a.ax()
 		ay:Disconnect()
 	end)
 end
-end a.bZ=function()local ab=a.cache.bZ if not ab then ab={c=aa()}a.cache.bZ=ab end return ab.c end end do local function aa()
+end a.b_=function()local ab=a.cache.b_ if not ab then ab={c=aa()}a.cache.b_=ab end return ab.c end end do local function aa()
 const ab = a.ao()
 a.b()
 const ad = a.j()
 const ae = a.aa()
 
-const af = a.bw()
-const ag = a.bP()
-const ah = a.by()
+const af = a.bx()
+const ag = a.bQ()
+const ah = a.bz()
 const ai = a.aC()
-const aj = a.bQ()
+const aj = a.bR()
 const ak = a.az()
 const al = a.ay()
 const am = a.aK()
 const an = a.aH()
-const ao = a.bR()
-const ap = a.bS()
-const aq = a.bT()
+const ao = a.bS()
+const ap = a.bT()
+const aq = a.bU()
 
 const function ar(as, at, au)
 	ad.Set(as, at, au)
@@ -17468,7 +17484,7 @@ local i
 
 if g.Kind == "label" then
 					if g.ID and g.ID:match"^planter_growth_%d+$"then
-a.bU()(c.Box, g.ID)
+a.bV()(c.Box, g.ID)
 					elseif g.ID == "decision_log" or g.ID == "pot_eta" or g.ID == "income_forecast" or g.ID == "report_fields" or g.ID == "report_daily" then
 						const j = ak(c.Box, "")
 						j.TextYAlignment = Enum.TextYAlignment.Top
@@ -17482,9 +17498,9 @@ a.bU()(c.Box, g.ID)
 							c.SetChildHeight(j, m)
 						end)
 					elseif g.ID == "farm_rows" or g.ID == "token_rows" then
-a.bV()(av, c, g.ID == "token_rows")
+a.bW()(av, c, g.ID == "token_rows")
 					elseif g.ID == "ai_map" then
-a.bZ()(av, c)
+a.b_()(av, c)
 					else
 						ak(c.Box, g.Text, g.ID, g.Options)
 					end
@@ -17596,7 +17612,7 @@ for aF, aG in az.Children do
 
 return ax
 end
-end a.b_=function()local ab=a.cache.b_ if not ab then ab={c=aa()}a.cache.b_=ab end return ab.c end end do local function aa()
+end a.b0=function()local ab=a.cache.b0 if not ab then ab={c=aa()}a.cache.b0=ab end return ab.c end end do local function aa()
 const ab = a.a()
 const ac = ab.UserInputService
 const ad = a.e()
@@ -17667,9 +17683,9 @@ al = ae.IsEnabled()
 		ae.TapButton()
 	end))
 end
-end a.b0=function()local ab=a.cache.b0 if not ab then ab={c=aa()}a.cache.b0=ab end return ab.c end end do local function aa()
+end a.b1=function()local ab=a.cache.b1 if not ab then ab={c=aa()}a.cache.b1=ab end return ab.c end end do local function aa()
 const ab = a.ao()
-const ac = a.bN()
+const ac = a.bO()
 const ad = a.aa()
 
 return function(ae)
@@ -17704,7 +17720,7 @@ ai.Size = UDim2.new(1,0,0,20)
 		aj:Play()
 	end)
 end
-end a.b1=function()local ab=a.cache.b1 if not ab then ab={c=aa()}a.cache.b1=ab end return ab.c end end do local function aa()
+end a.b2=function()local ab=a.cache.b2 if not ab then ab={c=aa()}a.cache.b2=ab end return ab.c end end do local function aa()
 const ab = a.E()
 a.b()
 const ad = a.g()
@@ -17724,14 +17740,14 @@ const am = a.aa()
 const an = am.AddCorner
 
 const ao = a.ar()
-const ap = a.br()
-const aq = a.bv()
-const ar = a.bw()
-const as = a.bB()
-const at = a.bD()
+const ap = a.bs()
+const aq = a.bw()
+const ar = a.bx()
+const as = a.bC()
+const at = a.bE()
 
-const au = a.bH()
-const av = a.b_()
+const au = a.bI()
+const av = a.b0()
 
 return function(aw)	if _G.atlas then
 		_G.atlas:Destroy()
@@ -17776,7 +17792,7 @@ if aE then
 
 const aB = au(az, ax, aw, aA)
 	const aC = at(ax, az)
-a.b0()(aB.CameraMode)
+a.b1()(aB.CameraMode)
 
 ad.Notify = ap(ax)
 	local aD
@@ -17829,7 +17845,7 @@ if (aF.KeyCode == Enum.KeyCode.F or aF.KeyCode == Enum.KeyCode.K) and (
 
 ax.Destroying:Connect(function()
 		ad.Active = false
-a.a9().Cancel()
+a.ba().Cancel()
 		al()
 
 ai.DisconnectAll()
@@ -17860,7 +17876,7 @@ const aF= function(aF, aG)
 		aD = as(aF)
 		aB.Search.Activated:Connect(aD.Toggle)
 		const aH = av(aF, aG)
-a.b1()(az)
+a.b2()(az)
 		table.insert(aH, {
 			Title = "Free cursor · F8",
 			Path = "Shift Lock",
@@ -17906,7 +17922,7 @@ SetTitle = aB.SetTitle,
 		Load = aF,
 	}
 end
-end a.b2=function()local ab=a.cache.b2 if not ab then ab={c=aa()}a.cache.b2=ab end return ab.c end end do local function aa()
+end a.b3=function()local ab=a.cache.b3 if not ab then ab={c=aa()}a.cache.b3=ab end return ab.c end end do local function aa()
 local function ab(ac,ad,ae)
 	local ag,af=(-math.huge
 )	for ah in ac do
@@ -17928,7 +17944,7 @@ local function ac(ad,ae,af)
 	return ad.theme
 end
 return {Boost=ab,Theme=ac}
-end a.b3=function()local ab=a.cache.b3 if not ab then ab={c=aa()}a.cache.b3=ab end return ab.c end end do local function aa()
+end a.b4=function()local ab=a.cache.b4 if not ab then ab={c=aa()}a.cache.b4=ab end return ab.c end end do local function aa()
 local ab=a.k()
 local ac=a.g()
 local ad=a.j().State
@@ -17937,7 +17953,7 @@ local ae={
 	Gummy={"FFF9FE","F4EAF5","E2D9EF","EFA9DB","007368","281B38"},
 	["Ultra Black"]={"000000","080808","202020","464646","DDDDDD","FFFFFF"},
 }
-local af=a.b3()
+local af=a.b4()
 local function ag()
 	return af.Theme(ad,ac.FarmingFieldName,ab)
 end
@@ -18018,7 +18034,7 @@ if not (am:IsA"GuiObject"or ao or ap) then return end
 		if aj~=ao then aj=ao an() end
 	end
 end
-end a.b4=function()local ab=a.cache.b4 if not ab then ab={c=aa()}a.cache.b4=ab end return ab.c end end do local function aa()
+end a.b5=function()local ab=a.cache.b5 if not ab then ab={c=aa()}a.cache.b5=ab end return ab.c end end do local function aa()
 local ab=a.j()
 local ac=ab.State
 local ad=a.a1()
@@ -18031,7 +18047,7 @@ local ai=a.E()
 local aj=a.a2()
 .FormatNum
 local ak={["Star Treat"]=true,["Star Jelly"]=true,["Mythic Egg"]=true,["Diamond Egg"]=true,["Super Smoothie"]=true,Turpentine=true,["Gifted Silver Egg"]=true}
-local al=a.b3()
+local al=a.b4()
 local function am()
 	local an
 	if ac.smart_boost and ac.ai_enabled then
@@ -18103,7 +18119,7 @@ return function(ap)
 	au(as,"hudPos")
 	local av=aq:FindFirstChild"MobileToggle"
 if av then au(av,"mobilePos") end
-	local aw=a.b4()(aq)
+	local aw=a.b5()(aq)
 	local ax=setmetatable({},{__mode="k"})
 	local ay,az={}
 local function aA()
@@ -18151,7 +18167,7 @@ local function aA()
 		end
 	end)
 end
-end a.b5=function()local ab=a.cache.b5 if not ab then ab={c=aa()}a.cache.b5=ab end return ab.c end end do local function aa()
+end a.b6=function()local ab=a.cache.b6 if not ab then ab={c=aa()}a.cache.b6=ab end return ab.c end end do local function aa()
 return {
 	BlueHQ = Vector3.new(282, 5, 83),
 	RedHQ = Vector3.new(-325, 21, 197),
@@ -18175,7 +18191,7 @@ DigitalBeeShop = Vector3.new(-473, 61, 111),
 	BasicEggShop = Vector3.new(-140, 2, 240),
 	TreatShop = Vector3.new(-230, 5, 89),
 }
-end a.b6=function()local ab=a.cache.b6 if not ab then ab={c=aa()}a.cache.b6=ab end return ab.c end end do local function aa()
+end a.b7=function()local ab=a.cache.b7 if not ab then ab={c=aa()}a.cache.b7=ab end return ab.c end end do local function aa()
 const function ab(ac, ad, ae)
 local af
 if ac == "BluePortal" or ac == "RedPortal" then
@@ -18190,10 +18206,10 @@ return af * ae
 end
 
 return ab
-end a.b7=function()local ab=a.cache.b7 if not ab then ab={c=aa()}a.cache.b7=ab end return ab.c end end do local function aa()a.b()
+end a.b8=function()local ab=a.cache.b8 if not ab then ab={c=aa()}a.cache.b8=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.g()
-const ad = a.b7()
+const ad = a.b8()
 
 const function ae(af, ag)
 return af.Priority < ag.Priority or (af.Priority == ag.Priority and af.Serial < ag.Serial)
@@ -18403,7 +18419,7 @@ ax[aE] = e
 
 return nil
 end
-end a.b8=function()local ab=a.cache.b8 if not ab then ab={c=aa()}a.cache.b8=ab end return ab.c end end do local function aa()
+end a.b9=function()local ab=a.cache.b9 if not ab then ab={c=aa()}a.cache.b9=ab end return ab.c end end do local function aa()
 const ab = a.g()
 const ac = a.j()
 
@@ -18482,7 +18498,7 @@ const am = if next(ai) then ai else nil
 	const an = if next(aj) then aj else nil
 	return if am or an then { Edges = am, Nodes = an } else nil
 end
-end a.b9=function()local ab=a.cache.b9 if not ab then ab={c=aa()}a.cache.b9=ab end return ab.c end end do local function aa()
+end a.ca=function()local ab=a.cache.ca if not ab then ab={c=aa()}a.cache.ca=ab end return ab.c end end do local function aa()
 const ab = a.g()
 const ac = a.a()
 .LocalPlayer
@@ -18516,11 +18532,11 @@ ad("Toys", nil, ac, ai)
 	task.wait(if af == "Red Cannon" then 0.1 else 1)
 	return true
 end
-end a.ca=function()local ab=a.cache.ca if not ab then ab={c=aa()}a.cache.ca=ab end return ab.c end end do local function aa()
+end a.cb=function()local ab=a.cache.cb if not ab then ab={c=aa()}a.cache.cb=ab end return ab.c end end do local function aa()
 const ab = a.g()
 const ac = a.a()
 .WaitWhile
-const ad = a.ca()
+const ad = a.cb()
 
 const ae = a.I()const af = ae.HorizontalDistanceSquared
 const ag = ae.Stopped
@@ -18563,7 +18579,7 @@ an.Jump = true
 
 return ai(am, an)
 end
-end a.cb=function()local ab=a.cache.cb if not ab then ab={c=aa()}a.cache.cb=ab end return ab.c end end do local function aa()
+end a.cc=function()local ab=a.cache.cc if not ab then ab={c=aa()}a.cache.cc=ab end return ab.c end end do local function aa()
 const ab = a.g()
 
 const ac = a.I()
@@ -18593,7 +18609,7 @@ if am and not ae(ak, al, ai, 2) then
 
 return ae(ak, al, aj, 2)
 end
-end a.cc=function()local ab=a.cache.cc if not ab then ab={c=aa()}a.cache.cc=ab end return ab.c end end do local function aa()a.b()
+end a.cd=function()local ab=a.cache.cd if not ab then ab={c=aa()}a.cache.cd=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.g()
 const ad = a.d()
@@ -19103,10 +19119,10 @@ return {
 	Glide = c,
 	GlideOnly = d,
 }
-end a.cd=function()local ab=a.cache.cd if not ab then ab={c=aa()}a.cache.cd=ab end return ab.c end end do local function aa()
+end a.ce=function()local ab=a.cache.ce if not ab then ab={c=aa()}a.cache.ce=ab end return ab.c end end do local function aa()
 const ab = a.g()
 const ac = a.I().WalkTo
-const ad = a.cd().GlideOnly
+const ad = a.ce().GlideOnly
 
 const ae = Vector3.new(-340, 132, -378)
 
@@ -19118,7 +19134,7 @@ return ac(ab.Humanoid, ab.Root, ae, 5) and ad(af)
 	end,
 	Diamond3 = ad,
 }
-end a.ce=function()local ab=a.cache.ce if not ab then ab={c=aa()}a.cache.ce=ab end return ab.c end end do local function aa()
+end a.cf=function()local ab=a.cache.cf if not ab then ab={c=aa()}a.cache.cf=ab end return ab.c end end do local function aa()
 const ab = a.g()
 const ac = Vector3.new(0, 0, 2)
 
@@ -19156,7 +19172,7 @@ return {
 	TunnelBearDrop = aj,
 	Night = ak,
 }
-end a.cf=function()local ab=a.cache.cf if not ab then ab={c=aa()}a.cache.cf=ab end return ab.c end end do local function aa()
+end a.cg=function()local ab=a.cache.cg if not ab then ab={c=aa()}a.cache.cg=ab end return ab.c end end do local function aa()
 const ab = a.g()
 
 const ac = a.a()
@@ -19219,19 +19235,19 @@ return {
 	MultiJump = ak,
 	CoconutJump = al,
 }
-end a.cg=function()local ab=a.cache.cg if not ab then ab={c=aa()}a.cache.cg=ab end return ab.c end end do local function aa()
-const ab = a.cb()
-const ac = a.ca()
+end a.ch=function()local ab=a.cache.ch if not ab then ab={c=aa()}a.cache.ch=ab end return ab.c end end do local function aa()
+const ab = a.cc()
+const ac = a.cb()
 
 const ad= {
-	KingBeetle = a.cc(),
-	Glide = a.cd().Glide,
+	KingBeetle = a.cd(),
+	Glide = a.ce().Glide,
 }
 
 const ae = {
-a.ce(),
 a.cf(),
 a.cg(),
+a.ch(),
 }
 
 for af, ag in ae do
@@ -19290,7 +19306,7 @@ const al = af[ah]
 
 return nil
 end
-end a.ch=function()local ab=a.cache.ch if not ab then ab={c=aa()}a.cache.ch=ab end return ab.c end end do local function aa()a.b()
+end a.ci=function()local ab=a.cache.ci if not ab then ab={c=aa()}a.cache.ci=ab end return ab.c end end do local function aa()a.b()
 
 const function ac(ad)
 
@@ -19397,7 +19413,7 @@ const al = ai or math.huge
 		return (ad(ag, ah, nil, al * al, aj, ak))
 	end
 end
-end a.ci=function()local ab=a.cache.ci if not ab then ab={c=aa()}a.cache.ci=ab end return ab.c end end do local function aa()
+end a.cj=function()local ab=a.cache.cj if not ab then ab={c=aa()}a.cache.cj=ab end return ab.c end end do local function aa()
 return {
 	[1] = Vector3.new(47, 30, 479),
 	[2] = Vector3.new(47, 30, 492),
@@ -22862,11 +22878,11 @@ return {
 	[3686] = Vector3.new(-326, 66, 253),
 	[3689] = Vector3.new(-228, 2, 266),
 }
-end a.cj=function()local ab=a.cache.cj if not ab then ab={c=aa()}a.cache.cj=ab end return ab.c end end do local function aa()a.b()
+end a.ck=function()local ab=a.cache.ck if not ab then ab={c=aa()}a.cache.ck=ab end return ab.c end end do local function aa()a.b()
 
-const ac = a.ci()
+const ac = a.cj()
 
-const ad= a.cj()
+const ad= a.ck()
 local ae
 
 const af= {
@@ -22944,7 +22960,7 @@ return {
 	Find = aj,
 	HasObstacle = ak,
 }
-end a.ck=function()local ab=a.cache.ck if not ab then ab={c=aa()}a.cache.ck=ab end return ab.c end end do local function aa()
+end a.cl=function()local ab=a.cache.cl if not ab then ab={c=aa()}a.cache.cl=ab end return ab.c end end do local function aa()
 return {
 	[1] = {
 		[2] = "",
@@ -52029,7 +52045,7 @@ return {
 		[2807] = "",
 	},
 }
-end a.cl=function()local ab=a.cache.cl if not ab then ab={c=aa()}a.cache.cl=ab end return ab.c end end do local function aa()
+end a.cm=function()local ab=a.cache.cm if not ab then ab={c=aa()}a.cache.cm=ab end return ab.c end end do local function aa()
 return {
 	DecorationsDestroyed = {
 		{
@@ -52118,7 +52134,7 @@ return {
 		},
 	},
 }
-end a.cm=function()local ab=a.cache.cm if not ab then ab={c=aa()}a.cache.cm=ab end return ab.c end end do local function aa()
+end a.cn=function()local ab=a.cache.cn if not ab then ab={c=aa()}a.cache.cn=ab end return ab.c end end do local function aa()
 return {
 	DecorationsDestroyed = {
 		3263,
@@ -52126,7 +52142,7 @@ return {
 		3265,
 	},
 }
-end a.cn=function()local ab=a.cache.cn if not ab then ab={c=aa()}a.cache.cn=ab end return ab.c end end do local function aa()
+end a.co=function()local ab=a.cache.co if not ab then ab={c=aa()}a.cache.co=ab end return ab.c end end do local function aa()
 return {
 	[382] = {
 		[2725] = "BluePortal",
@@ -52236,7 +52252,7 @@ return {
 		[714] = "BlueCannon",
 	},
 }
-end a.co=function()local ab=a.cache.co if not ab then ab={c=aa()}a.cache.co=ab end return ab.c end end do local function aa()
+end a.cp=function()local ab=a.cache.cp if not ab then ab={c=aa()}a.cache.cp=ab end return ab.c end end do local function aa()
 return {
 	[334] = {
 		[166] = "Jump1",
@@ -52328,21 +52344,21 @@ return {
 		[2743] = "Jump",
 	},
 }
-end a.cp=function()local ab=a.cache.cp if not ab then ab={c=aa()}a.cache.cp=ab end return ab.c end end do local function aa()a.b()
+end a.cq=function()local ab=a.cache.cq if not ab then ab={c=aa()}a.cache.cq=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.g()
 const ad = a.j().State
 
-const ae = a.b8()
-const af = a.b9()
-const ag = a.ch()
-const ah = a.cd().GetRoute
+const ae = a.b9()
+const af = a.ca()
+const ag = a.ci()
+const ah = a.ce().GetRoute
 
-const ai = a.ck()
+const ai = a.cl()
 const aj = ai.Find
 const ak = ai.HasObstacle
 
-const al = a.a9()
+const al = a.ba()
 const am = a.I()
 const an = am.HorizontalDistanceSquared
 const ao = am.Stopped
@@ -52354,12 +52370,12 @@ const as = a.a()
 const at = as.WaitWhile
 const au = as.LocalPlayer
 
-const av= a.cj()
-const aw = (a.cl() )
-const ax = (a.cm() )
-const ay = (a.cn() )
-const az = (a.co() )
-const aA = (a.cp() )
+const av= a.ck()
+const aw = (a.cm() )
+const ax = (a.cn() )
+const ay = (a.co() )
+const az = (a.cp() )
+const aA = (a.cq() )
 
 local aB = false
 local aC = false
@@ -52510,7 +52526,7 @@ return {
 	GetPath = aE,
 	Pathfind = aF,
 }
-end a.cq=function()local ab=a.cache.cq if not ab then ab={c=aa()}a.cache.cq=ab end return ab.c end end do local function aa()
+end a.cr=function()local ab=a.cache.cr if not ab then ab={c=aa()}a.cache.cr=ab end return ab.c end end do local function aa()
 const ab = a.j().State
 a.b()
 const ad = a.x().Items
@@ -52524,9 +52540,9 @@ const ai = ag.LocalPlayer
 const aj = ag.WaitWhile
 
 const ak = a.d()
-const al = a.b6()
+const al = a.b7()
 
-const am = a.cq().Pathfind
+const am = a.cr().Pathfind
 const an = a.I()
 const ao = an.Stopped
 
@@ -52696,31 +52712,33 @@ const d = aB * aB
 
 local f, g = b.Position
 local h = 0
+	local i = 1.6666666666666665E-2
 
 while true do
+		if ae.Root ~= b or c.Health == 0 or os.clock()-e > 20 then return false end
 		if af.Cancelled or af.Cancelled2 or aC and aD and not aC[aD] then
 			return false
 		end
 
-const i = b.Position
-		const j = if aG then aA.Position else aA
+const j = b.Position
+		const k = if aG then aA.Position else aA
 
-const k = j.X - i.X
-		const m = j.Z - i.Z
-		const n = k * k + m * m
+const m = k.X - j.X
+		const n = k.Z - j.Z
+		const o = m * m + n * n
 
-if n < d then
+if o < d then
 			if aH then
-				const o = workspace:GetServerTimeNow()
-				for p, q in ay do
-					const r = ak.GetBuffInfo(q)
-					if r and o - r < 1 then
+				const p = workspace:GetServerTimeNow()
+				for q, r in ay do
+					const s = ak.GetBuffInfo(r)
+					if s and p - s < 1 then
 						aH = nil
 						break
 					end
 				end
 
-if not (g and n > 9) then
+if not (g and o > 9) then
 					g = nil
 					ah.Heartbeat:Wait()
 					continue
@@ -52737,16 +52755,17 @@ return true
 		end
 
 g = true
-		local o = Vector3.new(k,0,m).Unit
-		if ab.ai_enabled and ab.smooth_run and n>9 then
-			o=c.MoveDirection:Lerp(o,math.clamp(50/ab.turn_ms,0.12,1))
+		local p = Vector3.new(m,0,n).Unit
+		if ab.ai_enabled and ab.smooth_run and o>9 then
+			p = a.a9()(c.MoveDirection, p, i, ab.turn_ms)
 		end
-		c:Move(o,false)
-		const p = ah.PreRender:Wait()
+		c:Move(p,false)
+		const q = ah.PreRender:Wait()
+		i = q
 
 if os.clock() - e > 0.2 and (b.Position - f).Magnitude < 0.1 then
-			h += p
-			if h > 0.1 then
+			h += math.min(q, 0.1)
+			if h > 0.25 then
 				return false
 			end
 		else
@@ -52761,7 +52780,7 @@ return {
 	GummyLeave = av,
 	FarmParticle = az,
 }
-end a.cr=function()local ab=a.cache.cr if not ab then ab={c=aa()}a.cache.cr=ab end return ab.c end end do local function aa()
+end a.cs=function()local ab=a.cache.cs if not ab then ab={c=aa()}a.cache.cs=ab end return ab.c end end do local function aa()
 const ab = a.g()
 const ac = a.a()
 
@@ -52771,7 +52790,7 @@ const ae = ac.LocalPlayer
 const af = ac.WaitWhile
 const ag = a.d()
 .Button
-const ah = a.cr().Move
+const ah = a.cs().Move
 
 const function ai(aj)
 const ak = (workspace.Honeycombs:FindFirstChild(`Hive{aj}`) )
@@ -52845,7 +52864,7 @@ af(function()
 		return ae.SpawnPos.Value.Position.Y < 0
 	end, 4)
 end
-end a.cs=function()local ab=a.cache.cs if not ab then ab={c=aa()}a.cache.cs=ab end return ab.c end end do local function aa()a.b()
+end a.ct=function()local ab=a.cache.ct if not ab then ab={c=aa()}a.cache.ct=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.j().State
 const ad = a.x().Items
@@ -53038,7 +53057,7 @@ for au, av in at:GetChildren() do
 end
 
 return true
-end a.ct=function()local ab=a.cache.ct if not ab then ab={c=aa()}a.cache.ct=ab end return ab.c end end do local function aa()
+end a.cu=function()local ab=a.cache.cu if not ab then ab={c=aa()}a.cache.cu=ab end return ab.c end end do local function aa()
 const ab = a.j().State
 const ac = a.x().Items
 const ad = a.e()
@@ -53118,7 +53137,7 @@ const as = workspace.Particles
 ad.Add("particles1", as.ChildAdded:Connect(aq))
 ad.Add("particles2", as.ChildRemoved:Connect(ar))
 return true
-end a.cu=function()local ab=a.cache.cu if not ab then ab={c=aa()}a.cache.cu=ab end return ab.c end end do local function aa()
+end a.cv=function()local ab=a.cache.cv if not ab then ab={c=aa()}a.cache.cv=ab end return ab.c end end do local function aa()
 const ab = a.g()
 const ac = a.d()
 .Events
@@ -53156,7 +53175,7 @@ if ag then
 	ae[ag] = true
 end
 return true
-end a.cv=function()local ab=a.cache.cv if not ab then ab={c=aa()}a.cache.cv=ab end return ab.c end end do local function aa()a.b()
+end a.cw=function()local ab=a.cache.cw if not ab then ab={c=aa()}a.cache.cw=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.j().State
 
@@ -53195,7 +53214,7 @@ if ah then
 end
 
 return true
-end a.cw=function()local ab=a.cache.cw if not ab then ab={c=aa()}a.cache.cw=ab end return ab.c end end do local function aa()
+end a.cx=function()local ab=a.cache.cx if not ab then ab={c=aa()}a.cache.cx=ab end return ab.c end end do local function aa()
 const ab = a.g()
 .Context
 const ac = a.x().List
@@ -53213,7 +53232,7 @@ if ad then
 	ac[ad] = true
 end
 return true
-end a.cx=function()local ab=a.cache.cx if not ab then ab={c=aa()}a.cache.cx=ab end return ab.c end end do local function aa()a.b()
+end a.cy=function()local ab=a.cache.cy if not ab then ab={c=aa()}a.cache.cy=ab end return ab.c end end do local function aa()a.b()
 const ac = a.h()
 const ad = a.j().State
 const ae = a.a()
@@ -53551,7 +53570,7 @@ if aE then
 	al[aE] = true
 end
 return true
-end a.cy=function()local ab=a.cache.cy if not ab then ab={c=aa()}a.cache.cy=ab end return ab.c end end do local function aa()
+end a.cz=function()local ab=a.cache.cz if not ab then ab={c=aa()}a.cache.cz=ab end return ab.c end end do local function aa()
 const ab = a.a0()
 const ac = a.g()
 a.b()
@@ -53675,7 +53694,7 @@ if ap then
 	ah[ap] = true
 end
 return true
-end a.cz=function()local ab=a.cache.cz if not ab then ab={c=aa()}a.cache.cz=ab end return ab.c end end do local function aa()
+end a.cA=function()local ab=a.cache.cA if not ab then ab={c=aa()}a.cache.cA=ab end return ab.c end end do local function aa()
 const ab = a.a0()
 const ac = a.g()
 const ad = a.j().State
@@ -53816,13 +53835,13 @@ if aE <= 0 then
 am(ao(ay, 0.05, 1))
 	end
 end)
-a.ct()
 a.cu()
 a.cv()
 a.cw()
 a.cx()
 a.cy()
 a.cz()
+a.cA()
 
 const al = a.N()
 al()
@@ -53839,7 +53858,7 @@ ao()
 const ap = a.ac()
 ap.Connect()
 return true
-end a.cA=function()local ab=a.cache.cA if not ab then ab={c=aa()}a.cache.cA=ab end return ab.c end end do local function aa()
+end a.cB=function()local ab=a.cache.cB if not ab then ab={c=aa()}a.cache.cB=ab end return ab.c end end do local function aa()
 
 local function ab(ac, ad, ae, af)
 	local ag = {}
@@ -53903,7 +53922,7 @@ local function ag(ah, ai, aj, ak, al)
 end
 
 return { Field = ab, Threshold = ac, Rank = ad, Stalled = ae, Supplies = af, Available = ag }
-end a.cB=function()local ab=a.cache.cB if not ab then ab={c=aa()}a.cache.cB=ab end return ab.c end end do local function aa()
+end a.cC=function()local ab=a.cache.cC if not ab then ab={c=aa()}a.cache.cC=ab end return ab.c end end do local function aa()
 local ab = a.j()
 local ac = ab.State
 local ad = a.g()
@@ -53911,7 +53930,7 @@ local ae = a.k()
 local af = a.d()
 local ag = a.x().Items
 local ah = a.a1()
-local ai = a.cB()
+local ai = a.cC()
 local aj = a.a0()
 local ak = a.E()
 .Text
@@ -54017,7 +54036,7 @@ local function av(aw)
 	if ai.Stalled(ao,aw,ad.FieldName,ay.Position,aB,ac.recovery_time) then
 		ad.Context.Cancelled, ad.Context.Cancelled2 = true, true
 		if ac.route_tween and aA and aA.Name == "movetofield" then
-a.a9().Cancel()
+a.ba().Cancel()
 		else
 			az.Jump = true
 		end
@@ -54031,8 +54050,8 @@ ab.Subscribe("autofarm",function(aw)
 	if not aw then ar() au() ao = {} end
 end)
 return av
-end a.cC=function()local ab=a.cache.cC if not ab then ab={c=aa()}a.cache.cC=ab end return ab.c end end do local function aa()
-const ab = a.cC()
+end a.cD=function()local ab=a.cache.cD if not ab then ab={c=aa()}a.cache.cD=ab end return ab.c end end do local function aa()
+const ab = a.cD()
 const ac = a.a3()
 const ad = a.a()
 .LocalPlayer
@@ -54045,8 +54064,8 @@ const ai = a.g()
 const aj = a.a1()
 const ak = a.k()
 .Find
-const al = a.bF()
-const am = a.bO()
+const al = a.bG()
+const am = a.bP()
 const an = a.a2()
 const ao = an.FormatNum
 const ap = an.FormatTime
@@ -54164,7 +54183,7 @@ aB = 1
 end)
 
 return true
-end a.cD=function()local ab=a.cache.cD if not ab then ab={c=aa()}a.cache.cD=ab end return ab.c end end do local function aa()a.b()
+end a.cE=function()local ab=a.cache.cE if not ab then ab={c=aa()}a.cache.cE=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.H()
 const ad = a.h()
@@ -54210,7 +54229,7 @@ ae.OnChange("autofarm", am)
 am(af.autofarm)
 
 return true
-end a.cE=function()local ab=a.cache.cE if not ab then ab={c=aa()}a.cache.cE=ab end return ab.c end end do local function aa()a.b()
+end a.cF=function()local ab=a.cache.cF if not ab then ab={c=aa()}a.cache.cF=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.a()
 .LocalPlayer
@@ -54405,11 +54424,11 @@ ag(af.hide_textures)
 ae.OnChange("hide_decorations", ah)
 ah(af.hide_decorations)
 return nil
-end a.cF=function()local ab=a.cache.cF if not ab then ab={c=aa()}a.cache.cF=ab end return ab.c end end do local function aa()
+end a.cG=function()local ab=a.cache.cG if not ab then ab={c=aa()}a.cache.cG=ab end return ab.c end end do local function aa()
 const ab = a.am()
 ab()
 return true
-end a.cG=function()local ab=a.cache.cG if not ab then ab={c=aa()}a.cache.cG=ab end return ab.c end end do local function aa()
+end a.cH=function()local ab=a.cache.cH if not ab then ab={c=aa()}a.cache.cH=ab end return ab.c end end do local function aa()
 const ab = a.ak()
 local ac
 local ad
@@ -54573,7 +54592,7 @@ return {
 	Farm = ay,
 	Start = az,
 }
-end a.cH=function()local ab=a.cache.cH if not ab then ab={c=aa()}a.cache.cH=ab end return ab.c end end do local function aa()a.b()
+end a.cI=function()local ab=a.cache.cI if not ab then ab={c=aa()}a.cache.cI=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.h()
 
@@ -54599,10 +54618,10 @@ const aq = a.k()
 const ar = aq.Find
 const as = aq.Set
 
-const at = a.cr()
-const au = a.cq().Pathfind
+const at = a.cs()
+const au = a.cr().Pathfind
 
-const av = a.cH().Farm
+const av = a.cI().Farm
 const aw = a.j()
 
 local ay = 0
@@ -54878,7 +54897,7 @@ d.Status(nil, "Farming", c.RarityName, "Sprout in", c.Field)
 return aE(b, c)
 end)
 return nil
-end a.cI=function()local ab=a.cache.cI if not ab then ab={c=aa()}a.cache.cI=ab end return ab.c end end do local function aa()
+end a.cJ=function()local ab=a.cache.cJ if not ab then ab={c=aa()}a.cache.cJ=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -54908,7 +54927,7 @@ end)
 
 ab.EnabledTasks.interrupt = ad.scorching or ad.pop_star or ad.gummy_star or nil
 return nil
-end a.cJ=function()local ab=a.cache.cJ if not ab then ab={c=aa()}a.cache.cJ=ab end return ab.c end end do local function aa()a.b()
+end a.cK=function()local ab=a.cache.cK if not ab then ab={c=aa()}a.cache.cK=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.h()
 
@@ -54923,7 +54942,7 @@ const ai = ah.LocalPlayer
 const aj = ah.WaitWhile
 
 const ak = a.d()
-const al = a.cr().Move
+const al = a.cs().Move
 const am = a.A().Dialog
 
 const an = 1
@@ -55071,7 +55090,7 @@ ay()
 af.OnChange("quest_claim", ay)
 
 return nil
-end a.cK=function()local ab=a.cache.cK if not ab then ab={c=aa()}a.cache.cK=ab end return ab.c end end do local function aa()
+end a.cL=function()local ab=a.cache.cL if not ab then ab={c=aa()}a.cache.cL=ab end return ab.c end end do local function aa()
 
 local function ab(ac,ad)
 	local ae,af=ac.X-ad.X,ac.Z-ad.Z
@@ -55130,7 +55149,7 @@ local function ae(af,ag,ah,ai,aj,ak,al,am,an)
 	return ao
 end
 return {Dodge=ad,Reward=ae,Distance=ab}
-end a.cL=function()local ab=a.cache.cL if not ab then ab={c=aa()}a.cache.cL=ab end return ab.c end end do local function aa()a.b()
+end a.cM=function()local ab=a.cache.cM if not ab then ab={c=aa()}a.cache.cM=ab end return ab.c end end do local function aa()a.b()
 
 return function(ac, ad, ae)
 const af, ag, ah = ad.X, ad.Y, ad.Z
@@ -55169,7 +55188,7 @@ if aA * aA + aB * aB + aC * aC < ap then
 
 return false
 end
-end a.cM=function()local ab=a.cache.cM if not ab then ab={c=aa()}a.cache.cM=ab end return ab.c end end do local function aa()
+end a.cN=function()local ab=a.cache.cN if not ab then ab={c=aa()}a.cache.cN=ab end return ab.c end end do local function aa()
 return function(ab, ac, ad)
 	if ac and ad then
 		const ae = ab.X - ac.X
@@ -55183,7 +55202,7 @@ if ag > ad * ad then
 
 return true
 end
-end a.cN=function()local ab=a.cache.cN if not ab then ab={c=aa()}a.cache.cN=ab end return ab.c end end do local function aa()a.b()
+end a.cO=function()local ab=a.cache.cO if not ab then ab={c=aa()}a.cache.cO=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.g()
 const ad = a.j().State
@@ -55191,8 +55210,8 @@ const ae = a.a1()
 const af = a.a()
 .RunService.PreRender
 const ag = a.x().Items.TokensIdMap
-const ah = a.cM()
-const ai = a.cN()
+const ah = a.cN()
+const ai = a.cO()
 
 const aj= setmetatable({}, { __mode = "k" })
 
@@ -55343,7 +55362,7 @@ while true do
 			const o = math.max(m, h * math.clamp(aE * 1.5, aA, 0.24))
 			local p = Vector3.new(j / o, 0, k / o)
 			if aw and ad.smooth_run and m > h*0.15 then
-				p = au.MoveDirection:Lerp(p, 1-math.exp(-math.max(aE,0.008)*3000/ad.turn_ms))
+				p = a.a9()(au.MoveDirection, p, aE, ad.turn_ms)
 			end
 			au:Move(p, false)
 		end
@@ -55353,12 +55372,12 @@ while true do
 end
 
 return { Reachable = ak, Collect = am }
-end a.cO=function()local ab=a.cache.cO if not ab then ab={c=aa()}a.cache.cO=ab end return ab.c end end do local function aa()
+end a.cP=function()local ab=a.cache.cP if not ab then ab={c=aa()}a.cache.cP=ab end return ab.c end end do local function aa()
 local ab=a.g()
 local ac=a.j().State
 local ad=a.x().Items
-local ae=a.cO()
-local af=a.cL()
+local ae=a.cP()
+local af=a.cM()
 return function(ag,ah,ai,aj,ak,al)
 	local am=ab.Root
 	local an=os.clock()
@@ -55383,18 +55402,18 @@ return function(ag,ah,ai,aj,ak,al)
 	ag.Loot=ar
 	return ap
 end
-end a.cP=function()local ab=a.cache.cP if not ab then ab={c=aa()}a.cache.cP=ab end return ab.c end end do local function aa()
+end a.cQ=function()local ab=a.cache.cQ if not ab then ab={c=aa()}a.cache.cQ=ab end return ab.c end end do local function aa()
 local ab=a.h()
 local ac=a.j()
 local ad=ac.State
 local ae=a.g()
 local af=a.k()
-local ag=a.cr()
+local ag=a.cs()
 local ah=a.d()
 local ai=a.a()
 local aj=a.x().Items
-local ak=a.cL()
-local al=a.cP()
+local ak=a.cM()
+local al=a.cQ()
 local am=a.E()
 .Text
 local an,ao=0,0
@@ -55580,7 +55599,7 @@ for aF in aq do
 end)
 ab.EnabledTasks.bosses=true
 return nil
-end a.cQ=function()local ab=a.cache.cQ if not ab then ab={c=aa()}a.cache.cQ=ab end return ab.c end end do local function aa()
+end a.cR=function()local ab=a.cache.cR if not ab then ab={c=aa()}a.cache.cR=ab end return ab.c end end do local function aa()
 
 local function ab(ac,ad)
 	while ac and ac~=ad do
@@ -55625,7 +55644,7 @@ local aj=Enum.KeyCode.E
 task.delay(0.16,function() pcall(ak) end)
 	return true,"pressed"
 end
-end a.cR=function()local ab=a.cache.cR if not ab then ab={c=aa()}a.cache.cR=ab end return ab.c end end do local function aa()
+end a.cS=function()local ab=a.cache.cS if not ab then ab={c=aa()}a.cache.cS=ab end return ab.c end end do local function aa()
 
 local function ab(ac)
 	return (tostring(ac or ""):lower():gsub("[^a-z]",""):gsub("planter$",""))
@@ -55672,7 +55691,7 @@ local function ae(af, ag)
 		or (not ai and not aj and ag.percent >= 100)
 end
 return { Ready=ae }
-end a.cS=function()local ab=a.cache.cS if not ab then ab={c=aa()}a.cache.cS=ab end return ab.c end end do local function aa()
+end a.cT=function()local ab=a.cache.cT if not ab then ab={c=aa()}a.cache.cT=ab end return ab.c end end do local function aa()
 
 local ab = {"Plastic","Candy","Tacky","Blue Clay","Red Clay","Pesticide","Petal","Heat-Treated","Hydroponic"}
 local ac = {
@@ -55765,19 +55784,19 @@ local ar=ae.planters_nectar_allowed_planters or {}
 		return ap,aq
 	end
 end
-end a.cT=function()local ab=a.cache.cT if not ab then ab={c=aa()}a.cache.cT=ab end return ab.c end end do local function aa()
+end a.cU=function()local ab=a.cache.cU if not ab then ab={c=aa()}a.cache.cU=ab end return ab.c end end do local function aa()
 local ab = a.h()
 local ac = a.j()
 local ad = ac.State
 local ae = a.g()
 local af = a.k()
-local ag = a.cr()
-local ah = a.cO()
+local ag = a.cs()
+local ah = a.cP()
 local ai = a.x().Items.TokensIdMap
 local aj = a.d()
 local ak = a.a()
-local al = a.cR()
-local am = a.cS().Ready
+local al = a.cS()
+local am = a.cT().Ready
 local an = a.E()
 .Text
 local ao, ap, aq = 0, {}, {}
@@ -55885,7 +55904,7 @@ local function aE(aF,aG,aH)
 		local d=aj.GetBuffTile(c.." Nectar")
 		return if d then math.max(0,d.TimerStart+d.TimerDur-workspace:GetServerTimeNow()) else 0
 	end
-	local c=a.cT()
+	local c=a.cU()
 	local function d(e)
 		return c(ad,e,aj.Cache().Eggs or {},af.FieldNames,b,az)
 	end
@@ -56080,7 +56099,7 @@ end
 ac.OnChange("planters_enabled",aF)
 aF()
 return nil
-end a.cU=function()local ab=a.cache.cU if not ab then ab={c=aa()}a.cache.cU=ab end return ab.c end end do local function aa()a.b()
+end a.cV=function()local ab=a.cache.cV if not ab then ab={c=aa()}a.cache.cV=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.x().Items.Sprout
 
@@ -56089,9 +56108,9 @@ const ae = ad.Context
 const af = a.j().State
 
 const ag = a.d()
-const ah = a.cr()
+const ah = a.cs()
 const ai = a.k()
-const aj = a.cH().Farm
+const aj = a.cI().Farm
 
 const ak = a.a()
 const al = ak.LocalPlayer
@@ -56420,7 +56439,7 @@ return {
 	DoToy = az,
 	GetCooldown = av,
 }
-end a.cV=function()local ab=a.cache.cV if not ab then ab={c=aa()}a.cache.cV=ab end return ab.c end end do local function aa()a.b()
+end a.cW=function()local ab=a.cache.cW if not ab then ab={c=aa()}a.cache.cW=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.h()
 const ad = a.g()
@@ -56428,12 +56447,12 @@ const ad = a.g()
 const ae = a.j()
 const af = ae.State
 
-const ag = a.cr()
-const ah = a.cq().GetPath
-const ai = a.b6()
+const ag = a.cs()
+const ah = a.cr().GetPath
+const ai = a.b7()
 
 const aj = a.d()
-const ak = a.cV()
+const ak = a.cW()
 
 local al, am = 0, 0
 local an
@@ -56657,16 +56676,16 @@ ae.OnChange("printer_eggs", function()
 end)
 
 return nil
-end a.cW=function()local ab=a.cache.cW if not ab then ab={c=aa()}a.cache.cW=ab end return ab.c end end do local function aa()
+end a.cX=function()local ab=a.cache.cX if not ab then ab={c=aa()}a.cache.cX=ab end return ab.c end end do local function aa()
 local ab=a.h()
 local ac=a.g()
 local ad=a.j().State
 local ae=a.k()
-local af=a.cr()
+local af=a.cs()
 local ag=a.d()
 local ah=a.x().Items
 local ai=ah.Mob
-local aj=a.cP()
+local aj=a.cQ()
 local ak=a.a()
 .LocalPlayer
 local al={ladybug="ladybug",rhino="beetle",beetle="beetle",spider="spider",mantis="mantis",scorpion="scorpion",werewolf="werewolf"}
@@ -56758,7 +56777,7 @@ local aE=am(if aD then tostring(aD.Value) else aC.Name)
 end)
 ab.EnabledTasks.monsters=true
 return nil
-end a.cX=function()local ab=a.cache.cX if not ab then ab={c=aa()}a.cache.cX=ab end return ab.c end end do local function aa()
+end a.cY=function()local ab=a.cache.cY if not ab then ab={c=aa()}a.cache.cY=ab end return ab.c end end do local function aa()
 const ab = a.g()
 const ac = a.h()
 const ad = a.k()
@@ -56812,7 +56831,7 @@ ae.OnChange("follow", function()
 end)
 
 return nil
-end a.cY=function()local ab=a.cache.cY if not ab then ab={c=aa()}a.cache.cY=ab end return ab.c end end do local function aa()
+end a.cZ=function()local ab=a.cache.cZ if not ab then ab={c=aa()}a.cache.cZ=ab end return ab.c end end do local function aa()
 const ab= {
 
 White = { "Dandelion Field", "Spider Field", "Coconut Field" },
@@ -56830,7 +56849,7 @@ White = { "Dandelion Field", "Spider Field", "Coconut Field" },
 }
 
 return ab
-end a.cZ=function()local ab=a.cache.cZ if not ab then ab={c=aa()}a.cache.cZ=ab end return ab.c end end do local function aa()a.b()
+end a.c_=function()local ab=a.cache.c_ if not ab then ab={c=aa()}a.cache.c_=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.h()
 const ad = a.g()
@@ -56848,7 +56867,7 @@ const ak = aj.FieldNames
 const al = a.x().Items
 const am = a.d()
 .IsMobReady
-const an = a.cZ()
+const an = a.c_()
 
 const ao= {
 	["Stump Field"] = { "Pine Tree Forest", "Bamboo Field" },
@@ -56993,7 +57012,7 @@ end
 
 aw()
 return nil
-end a.c_=function()local ab=a.cache.c_ if not ab then ab={c=aa()}a.cache.c_=ab end return ab.c end end do local function aa()
+end a.c0=function()local ab=a.cache.c0 if not ab then ab={c=aa()}a.cache.c0=ab end return ab.c end end do local function aa()
 const ab = a.a1()
 .Stats
 const ac = a.h()
@@ -57026,7 +57045,7 @@ end)
 
 ac.EnabledTasks.setfield = true
 return true
-end a.c0=function()local ab=a.cache.c0 if not ab then ab={c=aa()}a.cache.c0=ab end return ab.c end end do local function aa()a.b()
+end a.c1=function()local ab=a.cache.c1 if not ab then ab={c=aa()}a.cache.c1=ab end return ab.c end end do local function aa()a.b()
 local _=a.j()
 .State
 
@@ -57034,8 +57053,8 @@ const ad = a.g()
 const ae = ad.Context
 
 const af = a.d()
-const ag = a.b6()
-const ah = a.cr().Move
+const ag = a.b7()
+const ah = a.cs().Move
 
 const ai = {
 	["Gummy Mask"] = ag.GummyBearShop,
@@ -57125,10 +57144,10 @@ return {
 	Equip = ak,
 
 }
-end a.c1=function()local ab=a.cache.c1 if not ab then ab={c=aa()}a.cache.c1=ab end return ab.c end end do local function aa()
+end a.c2=function()local ab=a.cache.c2 if not ab then ab={c=aa()}a.cache.c2=ab end return ab.c end end do local function aa()
 const ab = a.a1()
 .Stats
-const ac = a.cB()
+const ac = a.cC()
 a.b()
 const ae = a.h()
 const af = a.j().State
@@ -57136,13 +57155,13 @@ const af = a.j().State
 const ag = a.d()
 const ah = ag.Cache
 
-const ai = a.b6()
+const ai = a.b7()
 const aj = a.aE()
 .Run
 const ak = a.k()
 .Find
-const al = a.c1().Equip
-const am = a.cr().Move
+const al = a.c2().Equip
+const am = a.cs().Move
 
 const an = a.g()
 const ao = an.Context
@@ -57450,9 +57469,9 @@ end, true, { "ComboField", "IgnoreField", "IgnoreConvert" })
 
 ae.EnabledTasks.convert = true
 return nil
-end a.c2=function()local ab=a.cache.c2 if not ab then ab={c=aa()}a.cache.c2=ab end return ab.c end end do local function aa()
+end a.c3=function()local ab=a.cache.c3 if not ab then ab={c=aa()}a.cache.c3=ab end return ab.c end end do local function aa()
 const ab = a.h()
-const ac = a.c1().Equip
+const ac = a.c2().Equip
 
 const ad = a.g()
 const ae = a.j()
@@ -57473,12 +57492,12 @@ end
 ag()
 ae.OnChange("convert_honey_mask", ag)
 return nil
-end a.c3=function()local ab=a.cache.c3 if not ab then ab={c=aa()}a.cache.c3=ab end return ab.c end end do local function aa()
+end a.c4=function()local ab=a.cache.c4 if not ab then ab={c=aa()}a.cache.c4=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
-const ad = a.cr()
-const ae = a.cq().Pathfind
+const ad = a.cs()
+const ae = a.cr().Pathfind
 const af = a.k()
 
 ab.Add("movetofield", function(ag)
@@ -57513,7 +57532,7 @@ end, true, { "IgnoreField" })
 
 ab.EnabledTasks.movetofield = true
 return nil
-end a.c4=function()local ab=a.cache.c4 if not ab then ab={c=aa()}a.cache.c4=ab end return ab.c end end do local function aa()a.b()
+end a.c5=function()local ab=a.cache.c5 if not ab then ab={c=aa()}a.cache.c5=ab end return ab.c end end do local function aa()a.b()
 
 return function(ac)
 const ad = ac.Avoid or {}
@@ -57528,7 +57547,7 @@ ac.IgnoreMask = true
 
 return ad
 end
-end a.c5=function()local ab=a.cache.c5 if not ab then ab={c=aa()}a.cache.c5=ab end return ab.c end end do local function aa()
+end a.c6=function()local ab=a.cache.c6 if not ab then ab={c=aa()}a.cache.c6=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -57537,7 +57556,7 @@ const ae = a.x().Items
 
 const af = a.aE()
 .Run
-const ag = a.c5()
+const ag = a.c6()
 
 local ah
 ab.Add("avoidmondo", function(ai)
@@ -57580,7 +57599,7 @@ ai.Range = nil
 	return true
 end, true, { "IgnoreField" })
 return nil
-end a.c6=function()local ab=a.cache.c6 if not ab then ab={c=aa()}a.cache.c6=ab end return ab.c end end do local function aa()
+end a.c7=function()local ab=a.cache.c7 if not ab then ab={c=aa()}a.cache.c7=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 const ad = a.j().State
@@ -57590,7 +57609,7 @@ const af = a.a()
 
 const ag = a.aE()
 .Run
-const ah = a.c5()
+const ah = a.c6()
 
 local ai
 ab.Add("avoidsnail", function(aj)
@@ -57645,12 +57664,12 @@ aj.Range = nil
 	return true
 end, true, { "IgnoreField" })
 return nil
-end a.c7=function()local ab=a.cache.c7 if not ab then ab={c=aa()}a.cache.c7=ab end return ab.c end end do local function aa()
+end a.c8=function()local ab=a.cache.c8 if not ab then ab={c=aa()}a.cache.c8=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
 const ad = a.x().Items
-const ae = a.c5()
+const ae = a.c6()
 
 ab.Add("avoidvicious", function(af)
 	const ag = ad.Vicious
@@ -57682,12 +57701,12 @@ if ai and ai:IsA"BasePart"then
 return true
 end, true, { "IgnoreField" })
 return nil
-end a.c8=function()local ab=a.cache.c8 if not ab then ab={c=aa()}a.cache.c8=ab end return ab.c end end do local function aa()a.b()
+end a.c9=function()local ab=a.cache.c9 if not ab then ab={c=aa()}a.cache.c9=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.h()
 const ad = a.g()
 
-const ae = a.c5()
+const ae = a.c6()
 const af = a.x().Items.Aphid
 
 local ag
@@ -57725,7 +57744,7 @@ ai.Origin = ak.Root.Position
 return true
 end, true, { "IgnoreField" })
 return nil
-end a.c9=function()local ab=a.cache.c9 if not ab then ab={c=aa()}a.cache.c9=ab end return ab.c end end do local function aa()
+end a.da=function()local ab=a.cache.da if not ab then ab={c=aa()}a.cache.da=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 const ad = a.j().State
@@ -57767,7 +57786,7 @@ or (ak.Position - ah).Magnitude > 90
 end, true, { "IgnoreField", "IgnoreAvoidMobs" })
 ab.EnabledTasks.avoidmobs = true
 return nil
-end a.da=function()local ab=a.cache.da if not ab then ab={c=aa()}a.cache.da=ab end return ab.c end end do local function aa()a.b()
+end a.db=function()local ab=a.cache.db if not ab then ab={c=aa()}a.cache.db=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.g()
 const ad = a.a()
@@ -57827,7 +57846,7 @@ while not ae.Cancelled and not ae.Cancelled2 and af[ag] do
 
 return true
 end
-end a.db=function()local ab=a.cache.db if not ab then ab={c=aa()}a.cache.db=ab end return ab.c end end do local function aa()
+end a.dc=function()local ab=a.cache.dc if not ab then ab={c=aa()}a.cache.dc=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -57835,11 +57854,11 @@ const ad = a.j().State
 const ae = a.x().Items.ComboCoconut
 
 const af = a.K()
-const ag = a.cM()
+const ag = a.cN()
 
 const ah = a.d()
 .GetBuffInfo
-const ai = a.db()
+const ai = a.dc()
 
 ab.Add("combo", function(aj, ak)
 	if not next(ae) then
@@ -57896,14 +57915,14 @@ if not ap then
 return ai(aj, ae, ap, 64, ak)
 end, true, { "Loot", "NoWait" })
 return nil
-end a.dc=function()local ab=a.cache.dc if not ab then ab={c=aa()}a.cache.dc=ab end return ab.c end end do local function aa()
+end a.dd=function()local ab=a.cache.dd if not ab then ab={c=aa()}a.cache.dd=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 const ad = a.j().State
 const ae = a.ab()
 
 const af = a.I()
-const ag = a.cr().FarmParticle
+const ag = a.cs().FarmParticle
 
 const ah = a.d()
 const ai = ah.Event
@@ -57987,7 +58006,7 @@ ac.SprinklersField = am
 	return true
 end, true, { "ComboField", "Loot", "IgnoreSprinklers" })
 return nil
-end a.dd=function()local ab=a.cache.dd if not ab then ab={c=aa()}a.cache.dd=ab end return ab.c end end do local function aa()
+end a.de=function()local ab=a.cache.de if not ab then ab={c=aa()}a.cache.de=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.aE()
 .Run
@@ -58013,7 +58032,7 @@ end
 ag()
 ae.OnChange("materials", ag)
 return nil
-end a.de=function()local ab=a.cache.de if not ab then ab={c=aa()}a.cache.de=ab end return ab.c end end do local function aa()
+end a.df=function()local ab=a.cache.df if not ab then ab={c=aa()}a.cache.df=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -58021,13 +58040,13 @@ const ad = a.x().Items
 const ae = ad.Flame
 
 const af = a.K()
-const ag = a.cN()
-const ah = a.cM()
+const ag = a.cO()
+const ah = a.cN()
 
 const ai = a.j().State
 const aj = a.d()
 .GetBuffInfo
-const ak = a.cr().FarmParticle
+const ak = a.cs().FarmParticle
 
 const al = 15
 const am = al * al
@@ -58182,7 +58201,7 @@ if
 return if aD then ak(aD, 5) else true
 end, true, { "Loot" })
 return nil
-end a.df=function()local ab=a.cache.df if not ab then ab={c=aa()}a.cache.df=ab end return ab.c end end do local function aa()
+end a.dg=function()local ab=a.cache.dg if not ab then ab={c=aa()}a.cache.dg=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -58190,9 +58209,9 @@ const ad = a.x().Items
 const ae = ad.Precise
 
 const af = a.j().State
-const ag = a.cM()
+const ag = a.cN()
 
-const ah = a.cr().FarmParticle
+const ah = a.cs().FarmParticle
 const ai = a.d()
 .GetBuffInfo
 const aj = a.a()
@@ -58279,7 +58298,7 @@ aj(function()
 return true
 end, true, { "Avoid", "Loot", "Range", "Origin" })
 return nil
-end a.dg=function()local ab=a.cache.dg if not ab then ab={c=aa()}a.cache.dg=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.dh=function()local ab=a.cache.dh if not ab then ab={c=aa()}a.cache.dh=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.g()
 
 const ad = a.j().State
@@ -58291,8 +58310,8 @@ const ag = af.PreciseCollected
 const ah = af.PreciseGroup
 const ai = af.Precise
 
-const aj = a.cN()
-const ak = a.cM()
+const aj = a.cO()
+const ak = a.cN()
 
 const al = a.a()
 const am = al.LocalPlayer.CoreStats
@@ -58414,7 +58433,7 @@ if az and aA and aB then
 return true
 end, true, { "Loot" })
 return nil
-end a.dh=function()local ab=a.cache.dh if not ab then ab={c=aa()}a.cache.dh=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.di=function()local ab=a.cache.di if not ab then ab={c=aa()}a.cache.di=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.g()
 const ad = a.d()
 .GetBuffInfo
@@ -58438,13 +58457,13 @@ for ah, ai in ab.Fallback do
 return true
 end, true, { "Loot" })
 return nil
-end a.di=function()local ab=a.cache.di if not ab then ab={c=aa()}a.cache.di=ab end return ab.c end end do local function aa()a.b()
+end a.dj=function()local ab=a.cache.dj if not ab then ab={c=aa()}a.cache.dj=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.g()
-const ad = a.db()
+const ad = a.dc()
 const ae = a.K()
-const af = a.cN()
-const ag = a.cM()
+const af = a.cO()
+const ag = a.cN()
 
 const function ah(ai, aj)
 const ak, al = aj.X - ai.X, aj.Z - ai.Z
@@ -58581,12 +58600,12 @@ if not ad(ak, al, aF, ao, aq) then
 
 return true
 end
-end a.dj=function()local ab=a.cache.dj if not ab then ab={c=aa()}a.cache.dj=ab end return ab.c end end do local function aa()
+end a.dk=function()local ab=a.cache.dk if not ab then ab={c=aa()}a.cache.dk=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
 const ad = a.x().Items.Shower
-const ae = a.dj()
+const ae = a.dk()
 
 ab.Add("showers", function(af, ag)
 	if not next(ad) then
@@ -58600,7 +58619,7 @@ const ah = ac.FieldName
 return ae(af, ad, ah, 1.75, 25, true, ag)
 end, true, { "Loot", "NoWait" })
 return nil
-end a.dk=function()local ab=a.cache.dk if not ab then ab={c=aa()}a.cache.dk=ab end return ab.c end end do local function aa()a.b()
+end a.dl=function()local ab=a.cache.dl if not ab then ab={c=aa()}a.cache.dl=ab end return ab.c end end do local function aa()a.b()
 
 const ac = 3
 const ad = (ac * 2) ^ 2
@@ -58764,9 +58783,9 @@ if c * c + d * d + e * e < ad then
 
 return aq, ar
 end
-end a.dl=function()local ab=a.cache.dl if not ab then ab={c=aa()}a.cache.dl=ab end return ab.c end end do local function aa()a.b()
+end a.dm=function()local ab=a.cache.dm if not ab then ab={c=aa()}a.cache.dm=ab end return ab.c end end do local function aa()a.b()
 
-const ac = a.dl()
+const ac = a.dm()
 
 local ad
 
@@ -58832,20 +58851,20 @@ const ao= {
 ad = ao
 	return ao
 end
-end a.dm=function()local ab=a.cache.dm if not ab then ab={c=aa()}a.cache.dm=ab end return ab.c end end do local function aa()
+end a.dn=function()local ab=a.cache.dn if not ab then ab={c=aa()}a.cache.dn=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
 const ad = a.j().State
-const ae = a.cr().FarmParticle
-const af = a.cM()
+const ae = a.cs().FarmParticle
+const af = a.cN()
 
 const ag = a.x().Items
 const ah = ag.Precise
 const ai = ag.PreciseCollected
 
-const aj = a.dm()
-const ak = a.cq().GetPath
+const aj = a.dn()
+const ak = a.cr().GetPath
 const al = a.d()
 .GetBuffInfo
 
@@ -58973,7 +58992,7 @@ return true
 return true
 end, true, { "Loot" })
 return nil
-end a.dn=function()local ab=a.cache.dn if not ab then ab={c=aa()}a.cache.dn=ab end return ab.c end end do local function aa()
+end a.dp=function()local ab=a.cache.dp if not ab then ab={c=aa()}a.cache.dp=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -58984,13 +59003,13 @@ const af = a.j()
 const ag = a.aM()
 const ah = a.S()
 
-const ai = a.cr().FarmParticle
+const ai = a.cs().FarmParticle
 const aj = a.d()
 .GetBuffInfo
 
 const ak = a.K()
-const al = a.cN()
-const am = a.cM()
+const al = a.cO()
+const am = a.cN()
 
 const an = a.a()
 const ao = an.RunService
@@ -59134,7 +59153,7 @@ while
 return not ar.Cancelled and not ar.Cancelled2
 end, true, { "Loot" })
 return nil
-end a.dp=function()local ab=a.cache.dp if not ab then ab={c=aa()}a.cache.dp=ab end return ab.c end end do local function aa()
+end a.dq=function()local ab=a.cache.dq if not ab then ab={c=aa()}a.cache.dq=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -59145,13 +59164,13 @@ const ae = a.y()
 const af = a.x().Items.DupedBear
 const ag = a.S()
 
-const ah = a.cr().FarmParticle
+const ah = a.cs().FarmParticle
 const ai = a.d()
 .GetBuffInfo
 
 const aj = a.K()
-const ak = a.cN()
-const al = a.cM()
+const ak = a.cO()
+const al = a.cN()
 
 const am = a.a()
 const an = am.RunService
@@ -59236,17 +59255,17 @@ while
 return true
 end, true, { "Loot" })
 return nil
-end a.dq=function()local ab=a.cache.dq if not ab then ab={c=aa()}a.cache.dq=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.dr=function()local ab=a.cache.dr if not ab then ab={c=aa()}a.cache.dr=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.j().Values
 const ad = a.g()
 
 const ae = a.y()
 .State.Tasks
 const af = a.x().Items.Field
-const ag = a.cr().FarmParticle
+const ag = a.cs().FarmParticle
 
-const ah = a.cN()
-const ai = a.cM()
+const ah = a.cO()
+const ai = a.cN()
 
 ab.Add("petals", function(aj)
 	const ak = ae.Petals
@@ -59299,19 +59318,19 @@ aq = au
 return if ar and aq then ag(ar, 5, an, aq, true) else true
 end, true, { "Loot" })
 return nil
-end a.dr=function()local ab=a.cache.dr if not ab then ab={c=aa()}a.cache.dr=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.ds=function()local ab=a.cache.ds if not ab then ab={c=aa()}a.cache.ds=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.g()
 
 const ad = a.y()
 .State.Tasks
 const ae = a.x().Items.DupedTokens
 const af = a.ah()
-const ag = a.cr().FarmParticle
+const ag = a.cs().FarmParticle
 const ah = a.j().State
 
 const ai = a.K()
-const aj = a.cN()
-const ak = a.cM()
+const aj = a.cO()
+const ak = a.cN()
 
 const al = a.a()
 const am = al.RunService
@@ -59400,14 +59419,14 @@ while
 return true
 end, true, { "Loot" })
 return nil
-end a.ds=function()local ab=a.cache.ds if not ab then ab={c=aa()}a.cache.ds=ab end return ab.c end end do local function aa()
+end a.dt=function()local ab=a.cache.dt if not ab then ab={c=aa()}a.cache.dt=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
 const ad = a.j().State
 const ae = a.x().Items.Coconut
 
-const af = a.dj()
+const af = a.dk()
 
 const ag = a.a()
 const ah = ag.LocalPlayer.CoreStats
@@ -59442,7 +59461,7 @@ return af(
 	)
 end, true, { "Loot", "NoWait" })
 return nil
-end a.dt=function()local ab=a.cache.dt if not ab then ab={c=aa()}a.cache.dt=ab end return ab.c end end do local function aa()
+end a.du=function()local ab=a.cache.du if not ab then ab={c=aa()}a.cache.du=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -59451,12 +59470,12 @@ const ae = a.ai()
 
 const af = a.a()
 .WaitWhile
-const ag = a.cr().FarmParticle
+const ag = a.cs().FarmParticle
 const ah = a.j().Values
 
 const ai = a.K()
-const aj = a.cN()
-const ak = a.cM()
+const aj = a.cO()
+const ak = a.cN()
 
 const al= {}
 for am, an in ae do
@@ -59527,14 +59546,14 @@ af(function()
 return not am.Cancelled and not am.Cancelled2
 end, true, { "Loot" })
 return nil
-end a.du=function()local ab=a.cache.du if not ab then ab={c=aa()}a.cache.du=ab end return ab.c end end do local function aa()
+end a.dv=function()local ab=a.cache.dv if not ab then ab={c=aa()}a.cache.dv=ab end return ab.c end end do local function aa()
 const ab = a.j().State
 const ac = a.h()
 const ad = a.g()
 
-const ae = a.cO()
-const af = a.cN()
-const ag = a.cM()
+const ae = a.cP()
+const af = a.cO()
+const ag = a.cN()
 
 const ah = a.x().Items
 const ai = ah.Field
@@ -59609,16 +59628,16 @@ end, true, { "IgnorePrio" })
 
 ac.EnabledTasks.tokenlink = true
 return nil
-end a.dv=function()local ab=a.cache.dv if not ab then ab={c=aa()}a.cache.dv=ab end return ab.c end end do local function aa()
-const ab = a.cB()
+end a.dw=function()local ab=a.cache.dw if not ab then ab={c=aa()}a.cache.dw=ab end return ab.c end end do local function aa()
+const ab = a.cC()
 a.b()
 const ad = a.j().State
 const ae = a.h()
 const af = a.g()
 
-const ag = a.cO()
-const ah = a.cN()
-const ai = a.cM()
+const ag = a.cP()
+const ah = a.cO()
+const ai = a.cN()
 const aj = a.d()
 .GetBuffTile
 
@@ -59790,16 +59809,16 @@ end, true, { "IgnorePrio" })
 
 ae.EnabledTasks.prioritytoken = true
 return nil
-end a.dw=function()local ab=a.cache.dw if not ab then ab={c=aa()}a.cache.dw=ab end return ab.c end end do local function aa()
+end a.dx=function()local ab=a.cache.dx if not ab then ab={c=aa()}a.cache.dx=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
 const ad = a.x().Items.Cloud
 const ae = a.K()
-const af = a.cN()
-const ag = a.cM()
+const af = a.cO()
+const ag = a.cN()
 
-const ah = a.cr().FarmParticle
+const ah = a.cs().FarmParticle
 const ai = a.d()
 .GetBuffInfo
 
@@ -59856,7 +59875,7 @@ ao = ar
 return if ap and ao then ah(ap, 8, ad, ao, nil, nil, true, true) else true
 end, true, { "Loot" })
 return nil
-end a.dx=function()local ab=a.cache.dx if not ab then ab={c=aa()}a.cache.dx=ab end return ab.c end end do local function aa()
+end a.dy=function()local ab=a.cache.dy if not ab then ab={c=aa()}a.cache.dy=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -59866,7 +59885,7 @@ const ae = a.x().Items.Bloom
 const af = a.j().Values
 
 const ag = a.K()
-const ah = a.cM()
+const ah = a.cN()
 
 const function ai(aj)	if not aj or #aj == 0 then
 		return 0
@@ -59945,16 +59964,16 @@ if an then
 return true
 end, true, { "Avoid", "Loot", "Range", "Origin", "Passive" })
 return nil
-end a.dy=function()local ab=a.cache.dy if not ab then ab={c=aa()}a.cache.dy=ab end return ab.c end end do local function aa()
+end a.dz=function()local ab=a.cache.dz if not ab then ab={c=aa()}a.cache.dz=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
 const ad = a.K()
-const ae = a.cN()
-const af = a.cM()
+const ae = a.cO()
+const af = a.cN()
 
 const ag = a.x().Items.Fuzzbomb
-const ah = a.cr().FarmParticle
+const ah = a.cs().FarmParticle
 
 ab.Add("fuzzbombs", function(ai)
 	if not next(ag) then
@@ -59998,7 +60017,7 @@ am = ap
 return if an and am then ah(an, 2, ag, am, true, nil, true) else true
 end, true, { "Loot" })
 return nil
-end a.dz=function()local ab=a.cache.dz if not ab then ab={c=aa()}a.cache.dz=ab end return ab.c end end do local function aa()
+end a.dA=function()local ab=a.cache.dA if not ab then ab={c=aa()}a.cache.dA=ab end return ab.c end end do local function aa()
 
 return function(ab, ac, ad, ae, af, ag, ah)
 	local ai = #ab
@@ -60069,23 +60088,23 @@ local aE = ab[aq].Buff
 	end
 	return ak
 end
-end a.dA=function()local ab=a.cache.dA if not ab then ab={c=aa()}a.cache.dA=ab end return ab.c end end do local function aa()
+end a.dB=function()local ab=a.cache.dB if not ab then ab={c=aa()}a.cache.dB=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
 const ad = a.x().Items.Bubble
 const ae = a.j().State
 
-const af = a.cr().FarmParticle
+const af = a.cs().FarmParticle
 const ag = a.d()
 .GetBuffInfo
 
 const ah = a.K()
-const ai = a.cN()
-const aj = a.cM()
+const ai = a.cO()
+const aj = a.cN()
 
 const ak = 8.5
-const al = a.dA()
+const al = a.dB()
 const am = a.a1()
 
 ab.Add("bubbles", function(an)
@@ -60190,19 +60209,19 @@ if at then
 	return if aw and av then af(aw, ak, ad, av, true) else true
 end, true, { "Loot" })
 return nil
-end a.dB=function()local ab=a.cache.dB if not ab then ab={c=aa()}a.cache.dB=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.dC=function()local ab=a.cache.dC if not ab then ab={c=aa()}a.cache.dC=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.g()
 
 const ad = a.x().Items.Flame
 const ae = a.j().State
 
 const af = a.K()
-const ag = a.cN()
-const ah = a.cM()
+const ag = a.cO()
+const ah = a.cN()
 
 const ai = a.d()
 .GetBuffInfo
-const aj = a.cr().FarmParticle
+const aj = a.cs().FarmParticle
 
 const ak = a.a1()
 const al = 15
@@ -60305,7 +60324,7 @@ if aH and (Vector3.new(aH.X, aD, aH.Z) - aC).Magnitude > am then
 	return true
 end, true, { "Loot" })
 return nil
-end a.dC=function()local ab=a.cache.dC if not ab then ab={c=aa()}a.cache.dC=ab end return ab.c end end do local function aa()
+end a.dD=function()local ab=a.cache.dD if not ab then ab={c=aa()}a.cache.dD=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -60524,7 +60543,7 @@ ak = aq(ao(at))
 end, true, { "Loot" })
 
 return ar
-end a.dD=function()local ab=a.cache.dD if not ab then ab={c=aa()}a.cache.dD=ab end return ab.c end end do local function aa()
+end a.dE=function()local ab=a.cache.dE if not ab then ab={c=aa()}a.cache.dE=ab end return ab.c end end do local function aa()
 const ab = a.x().Items
 const ac = a.j().State
 const ad = a.a1()
@@ -60602,20 +60621,20 @@ aj(ak, am)
 	end
 	return math.min(20, ao)
 end
-end a.dE=function()local ab=a.cache.dE if not ab then ab={c=aa()}a.cache.dE=ab end return ab.c end end do local function aa()a.b()
+end a.dF=function()local ab=a.cache.dF if not ab then ab={c=aa()}a.cache.dF=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.h()
 const ad = a.g()
 const ae = a.j().State
-const af = a.dD()
-const ag = a.cN()
-const ah = a.cO()
-const ai = a.cM()
+const af = a.dE()
+const ag = a.cO()
+const ah = a.cP()
+const ai = a.cN()
 const aj = a.x().Items
 
-const ak = a.dA()
+const ak = a.dB()
 const al = a.a1()
-const am = a.dE()
+const am = a.dF()
 const an = a.d()
 .GetBuffTile
 
@@ -60765,22 +60784,22 @@ end, true)
 
 ac.EnabledTasks.token = true
 return nil
-end a.dF=function()local ab=a.cache.dF if not ab then ab={c=aa()}a.cache.dF=ab end return ab.c end end do local function aa()
+end a.dG=function()local ab=a.cache.dG if not ab then ab={c=aa()}a.cache.dG=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
 const ad = a.x().Items.Leaves
 const ae = a.j().State
 
-const af = a.cr().FarmParticle
+const af = a.cs().FarmParticle
 const ag = a.a()
 .RunService
 
-const ah = a.dD()
-const ai = a.cN()
+const ah = a.dE()
+const ai = a.cO()
 
 const aj = a.K()
-const ak = a.cM()
+const ak = a.cN()
 
 ab.Add("leaves", function(al)
 	if not next(ad) then
@@ -60838,17 +60857,17 @@ while not al.Cancelled and not al.Cancelled2 and ap and ad[ap] do
 return true
 end, true, { "Loot" })
 return nil
-end a.dG=function()local ab=a.cache.dG if not ab then ab={c=aa()}a.cache.dG=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.dH=function()local ab=a.cache.dH if not ab then ab={c=aa()}a.cache.dH=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.g()
 
-const ad = a.dD()
-const ae = a.cN()
+const ad = a.dE()
+const ae = a.cO()
 const af = a.a()
 .WaitWhile
 
-const ag = a.dm()
-const ah = a.cq().GetPath
-const ai = a.cr().FarmParticle
+const ag = a.dn()
+const ah = a.cr().GetPath
+const ai = a.cs().FarmParticle
 
 const aj = a.a1()
 const ak = a.j().State
@@ -61022,37 +61041,36 @@ end, true, { "IgnoreFlower" })
 
 ab.EnabledTasks.flower = true
 return nil
-end a.dH=function()local ab=a.cache.dH if not ab then ab={c=aa()}a.cache.dH=ab end return ab.c end end do local function aa()a.cD()
-a.cE()
+end a.dI=function()local ab=a.cache.dI if not ab then ab={c=aa()}a.cache.dI=ab end return ab.c end end do local function aa()a.cE()
 a.cF()
 a.cG()
-a.A()a.cI()
-a.cJ()
+a.cH()
+a.A()a.cJ()
 a.cK()
-a.cQ()
-a.cU()
-a.cW()
+a.cL()
+a.cR()
+a.cV()
 a.cX()
 a.cY()
-a.c_()
+a.cZ()
 a.c0()
-a.c2()
+a.c1()
 a.c3()
 a.c4()
-a.c6()
+a.c5()
 a.c7()
 a.c8()
 a.c9()
 a.da()
-a.dc()
+a.db()
 a.dd()
 a.de()
 a.df()
 a.dg()
 a.dh()
 a.di()
-a.dk()
-a.dn()
+a.dj()
+a.dl()
 a.dp()
 a.dq()
 a.dr()
@@ -61064,29 +61082,30 @@ a.dw()
 a.dx()
 a.dy()
 a.dz()
-a.dB()
+a.dA()
 a.dC()
 a.dD()
-a.dF()
+a.dE()
 a.dG()
 a.dH()
+a.dI()
 
 return true
-end a.dI=function()local ab=a.cache.dI if not ab then ab={c=aa()}a.cache.dI=ab end return ab.c end end do local function aa()
+end a.dJ=function()local ab=a.cache.dJ if not ab then ab={c=aa()}a.cache.dJ=ab end return ab.c end end do local function aa()
 return function(ab, ac, ad)
 	local ae = ac.FarmArea
 	if not ae or ab.Loot or ab.IgnoreField or ae.field ~= ac.FieldName then return true end
 	return math.abs(ad.X - ae.center.X) <= ae.size.X / 2
 		and math.abs(ad.Z - ae.center.Z) <= ae.size.Z / 2
 end
-end a.dJ=function()local ab=a.cache.dJ if not ab then ab={c=aa()}a.cache.dJ=ab end return ab.c end end do local function aa()
+end a.dK=function()local ab=a.cache.dK if not ab then ab={c=aa()}a.cache.dK=ab end return ab.c end end do local function aa()
 
-const ab = a.dJ()
+const ab = a.dK()
 const ac = a.g()
 
-const ad = a.cr().FarmParticle
-const ae = a.cN()
-const af = a.cM()
+const ad = a.cs().FarmParticle
+const ae = a.cO()
+const af = a.cN()
 
 const ag = a.x().Items
 const ah = ag.Field
@@ -61140,14 +61159,14 @@ ar = au
 
 return if as and ar then ad(as, 4, am, ar, true) else true
 end
-end a.dK=function()local ab=a.cache.dK if not ab then ab={c=aa()}a.cache.dK=ab end return ab.c end end do local function aa()
+end a.dL=function()local ab=a.cache.dL if not ab then ab={c=aa()}a.cache.dL=ab end return ab.c end end do local function aa()
 
-const ab = a.dJ()
+const ab = a.dK()
 const ac = a.g()
 
-const ad = a.cr().FarmParticle
-const ae = a.cN()
-const af = a.cM()
+const ad = a.cs().FarmParticle
+const ae = a.cO()
+const af = a.cN()
 const ag = a.d()
 .GetBuffTile
 
@@ -61285,17 +61304,17 @@ as = az
 
 return if au and at then ad(au, 4, as, at, true) else true
 end
-end a.dL=function()local ab=a.cache.dL if not ab then ab={c=aa()}a.cache.dL=ab end return ab.c end end do local function aa()
+end a.dM=function()local ab=a.cache.dM if not ab then ab={c=aa()}a.cache.dM=ab end return ab.c end end do local function aa()
 
-const ab = a.dJ()
+const ab = a.dK()
 a.b()
 const ad = a.g()
 
 const ae = a.j().State
-const af = a.dD()
-const ag = a.cN()
-const ah = a.cr().FarmParticle
-const ai = a.cM()
+const af = a.dE()
+const ag = a.cO()
+const ah = a.cs().FarmParticle
+const ai = a.cN()
 
 const aj = a.x().Items
 const ak = aj.Field
@@ -61483,22 +61502,22 @@ as, at, au, av = am(an, ay, av, ap, aq, ar)
 
 return if au and at then ah(au, 4, as, at, true) else true
 end
-end a.dM=function()local ab=a.cache.dM if not ab then ab={c=aa()}a.cache.dM=ab end return ab.c end end do local function aa()
+end a.dN=function()local ab=a.cache.dN if not ab then ab={c=aa()}a.cache.dN=ab end return ab.c end end do local function aa()
 
-const ab = a.dJ()
+const ab = a.dK()
 const ac = a.h()
 const ad = a.g()
 
 const ae = a.x().Items.Bubble
 const af = a.j().State
 
-const ag = a.cr().FarmParticle
+const ag = a.cs().FarmParticle
 const ah = a.d()
 .GetBuffInfo
 
 const ai = a.K()
-const aj = a.cN()
-const ak = a.cM()
+const aj = a.cO()
+const ak = a.cN()
 
 const al = 8.5
 
@@ -61555,7 +61574,7 @@ as = av
 
 return if at and as then ag(at, al, ae, as, true) else true
 end
-end a.dN=function()local ab=a.cache.dN if not ab then ab={c=aa()}a.cache.dN=ab end return ab.c end end do local function aa()
+end a.dO=function()local ab=a.cache.dO if not ab then ab={c=aa()}a.cache.dO=ab end return ab.c end end do local function aa()
 
 const ab = a.h()
 const ac = a.g()
@@ -61564,12 +61583,12 @@ const ad = a.x().Items.Flame
 const ae = a.j().State
 
 const af = a.K()
-const ag = a.cN()
-const ah = a.cM()
+const ag = a.cO()
+const ah = a.cN()
 
 const ai = a.d()
 .GetBuffInfo
-const aj = a.cr().FarmParticle
+const aj = a.cs().FarmParticle
 
 const ak = 15
 const al = ak * ak
@@ -61652,19 +61671,19 @@ if
 
 return if aA then aj(aA, 5) else true
 end
-end a.dO=function()local ab=a.cache.dO if not ab then ab={c=aa()}a.cache.dO=ab end return ab.c end end do local function aa()
+end a.dP=function()local ab=a.cache.dP if not ab then ab={c=aa()}a.cache.dP=ab end return ab.c end end do local function aa()
 
 const ab = a.h()
 const ac = a.g()
 
-const ad = a.dD()
-const ae = a.cN()
+const ad = a.dE()
+const ae = a.cO()
 const af = a.a()
 .WaitWhile
 
-const ag = a.dm()
-const ah = a.cq().GetPath
-const ai = a.cr().FarmParticle
+const ag = a.dn()
+const ah = a.cr().GetPath
+const ai = a.cs().FarmParticle
 
 const aj = a.j().State
 const ak = 100
@@ -61750,20 +61769,20 @@ al.Priority = ab.Priorities.preciseavoid
 
 return true
 end
-end a.dP=function()local ab=a.cache.dP if not ab then ab={c=aa()}a.cache.dP=ab end return ab.c end end do local function aa()
+end a.dQ=function()local ab=a.cache.dQ if not ab then ab={c=aa()}a.cache.dQ=ab end return ab.c end end do local function aa()
 local ab = {
-	tokenlink = a.dK(),
-	prioritytoken = a.dL(),
-	token = a.dM(),
-	bubbles = a.dN(),
-	flames = a.dO(),
-	flower = a.dP(),
+	tokenlink = a.dL(),
+	prioritytoken = a.dM(),
+	token = a.dN(),
+	bubbles = a.dO(),
+	flames = a.dP(),
+	flower = a.dQ(),
 }
 return function(ac, ad, ae)
 	if ad == false and ab[ac] then return ab[ac] end
 	return ae
 end
-end a.dQ=function()local ab=a.cache.dQ if not ab then ab={c=aa()}a.cache.dQ=ab end return ab.c end end end
+end a.dR=function()local ab=a.cache.dR if not ab then ab={c=aa()}a.cache.dR=ab end return ab.c end end end
 
 while not game:IsLoaded() do
 	task.wait()
@@ -61785,11 +61804,11 @@ if not a.B()() then
 	return
 end
 
-const ac = a.bb()
+const ac = a.bc()
 a.k()
 .Load()
 
-const ad = a.bo()
+const ad = a.bp()
 const ae = a.j()ae.GenerateDefaults(ad)
 ae.GenerateDefaults(a.a_()
 .Schemas)
@@ -61801,15 +61820,15 @@ if a.i().Slot ~= "" and ae.State.perf_mode ~= "Multi-Instance" then
 	ae.Set("perf_mode", "Multi-Instance")
 end
 
-const af = a.bp()
-const ag = a.b2()(af)
+const af = a.bq()
+const ag = a.b3()(af)
 ag:Load(ad)
 ac(ag)
-a.b5()(ag)
+a.b6()(ag)
 _G.loading = nil
 
-const ah = a.cs()
+const ah = a.ct()
 ah()
-a.cA()
-a.dI()
-a.cH().Start(a.dQ())
+a.cB()
+a.dJ()
+a.cI().Start(a.dR())

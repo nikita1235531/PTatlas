@@ -76,7 +76,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 			const delta = target - position
 			const distance = delta.Magnitude
 			const horizontal = delta * Vector3.new(1, 0, 1)
-			if horizontal.Magnitude > 0.001 then forward = horizontal.Unit end
+			local facing = if horizontal.Magnitude > 0.001 then horizontal.Unit else forward
 			if Config.tween_storm then
 				const ok, model = pcall(require("@s/movement/storm_shadow"), character, position, delta, Config)
 				if ok then visual = model else warn("Storm Shadow", model) end
@@ -95,6 +95,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 				end
 				travelled = math.min(distance, travelled + dt * math.clamp(Config.route_tween_speed or 24, 8, 100))
 				const here = position:Lerp(target, travelled / distance)
+				forward = if Config.smooth_run then require("@s/movement/steer")(forward, facing, dt, Config.turn_ms) else facing
 				place(CFrame.lookAt(here, here + forward))
 				if visual then
 					if not Config.tween_storm or not pcall(visual.Move, here, dt) then

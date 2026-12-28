@@ -190,8 +190,10 @@ const function FarmParticle<K, V>(
 
 	local last, walking = root.Position, nil
 	local stuck = 0
+	local frameTime = 1/60
 
 	while true do
+		if State.Root ~= root or humanoid.Health == 0 or os.clock()-start > 20 then return false end
 		if Context.Cancelled or Context.Cancelled2 or bucket and id and not bucket[id] then
 			return false
 		end
@@ -233,14 +235,15 @@ const function FarmParticle<K, V>(
 		walking = true
 		local heading = Vector3.new(dx,0,dz).Unit
 		if Config.ai_enabled and Config.smooth_run and distance>9 then
-			heading=humanoid.MoveDirection:Lerp(heading,math.clamp(50/Config.turn_ms,0.12,1))
+			heading = require("@s/movement/steer")(humanoid.MoveDirection, heading, frameTime, Config.turn_ms)
 		end
 		humanoid:Move(heading,false)
 		const dt = RunService.PreRender:Wait()
+		frameTime = dt
 
 		if os.clock() - start > 0.2 and (root.Position - last).Magnitude < 0.1 then
-			stuck += dt
-			if stuck > 0.1 then
+			stuck += math.min(dt, 0.1)
+			if stuck > 0.25 then
 				return false
 			end
 		else

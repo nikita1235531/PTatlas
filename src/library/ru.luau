@@ -1,5 +1,6 @@
 -- Only translate display strings. Keep IDs, game values and tab names stable.
 const labels: { [string]: string } = {
+	["Draw Pathfinding Routes"] = "Показывать маршруты",
 	["Diagnostics"] = "Диагностика",
 	["Runtime"] = "Состояние",
 	["Error log"] = "Журнал ошибок",
