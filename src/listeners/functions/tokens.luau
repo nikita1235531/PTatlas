@@ -1,3 +1,4 @@
+const Manager = require("@s/core/manager")
 const Session = require("@s/features/ai/session")
 const Analytics = require("@s/features/ai/analytics")
 const State = require("@s/state")
@@ -91,6 +92,11 @@ const function on_event(name: string, t: unknown): ...unknown
 				Bucket1 = bucket1,
 				Bucket2 = bucket2,
 			}
+			-- Interrupt only an idle field walk, never an active pickup or boss route.
+			if State.Task2 and State.Task2.Name == "flower" and State.FieldName == field
+				and (bucket1 ~= field_bucket.TreatToken or StateConfig.honey_tokens or State.Context.Loot2) then
+				Manager.CancelTask2("token")
+			end
 		end
 
 		if not StateConfig.hide_tokens or StateConfig.hide_honey_tokens and icon ~= "rbxassetid://1472135114" then

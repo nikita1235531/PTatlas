@@ -1,3 +1,4 @@
+const Types = require("@s/types")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -18,13 +19,12 @@ const ATTEMPTS = 100
 local current_field: string? = nil
 local cursor, direction = 0, 1
 local blocked = false
-const function sweep(field: string, center: Vector3, size: Vector3, start: Vector3, context: Types.Context): Vector3?
+const function sweep(field: string, center: Vector3, size: Vector3, start: Vector3, context: Types.Context, check_overlap: boolean): Vector3?
 	const width, depth = math.max(0, size.X - 4), math.max(0, size.Z - 4)
 	const spacing = if StateConfig.ai_enabled then StateConfig.ai_spacing else 11
 	const columns = math.max(1, math.ceil(width / spacing))
 	const rows = math.max(1, math.ceil(depth / spacing))
 	const last = (columns + 1) * (rows + 1) - 1
-	const check_overlap = not context.Loot and (StateConfig.balloons or StateConfig.marks)
 	if field ~= current_field or cursor > last then
 		current_field = field
 		const x = math.clamp(math.round(((start.X - center.X) / math.max(1, width) + 0.5) * columns), 0, columns)
@@ -67,13 +67,13 @@ const function sweep(field: string, center: Vector3, size: Vector3, start: Vecto
 	return nil
 end
 
-Manager.Add("flower", function(context)
+const function walk(context, atlas: boolean?)
 	if context.CenterFarm and not context.Avoid then
 		const walkCenter = require("@s/tasks/farm/center_walk")
 		return walkCenter(context)
 	end
 	const field = State.FieldName
-	local area=not context.Loot and State.FarmArea
+	local area=not context.Loot and not context.IgnoreField and State.FarmArea
 	if area and area.field~=field then area=nil end
 	const field_pos = area and area.center or State.FieldPosition
 	const field_size = area and area.size or State.FieldSize
@@ -124,7 +124,7 @@ Manager.Add("flower", function(context)
 	else
 		local waypoint
 		if
-			StateConfig.ai_enabled
+			not atlas and StateConfig.ai_enabled
 			and not context.Loot
 			and not blocked
 			and (StateConfig.forecast_spawns or StateConfig.smart_bees or StateConfig.ai_honey or StateConfig.ai_adapt)
@@ -145,7 +145,7 @@ Manager.Add("flower", function(context)
 			if
 				waypoint
 				and (
-					(waypoint-start_pos).Magnitude <= 3
+					(waypoint.X-start_pos.X)^2 + (waypoint.Z-start_pos.Z)^2 <= 9
 					or math.abs(waypoint.X - field_pos.X) > field_size.X / 2
 					or math.abs(waypoint.Z - field_pos.Z) > field_size.Z / 2
 					or not CheckRange(waypoint, context.Origin, context.Range)
@@ -155,34 +155,40 @@ Manager.Add("flower", function(context)
 				waypoint = nil
 			end
 		end
-		waypoint = waypoint or sweep(field, field_pos, field_size, start_pos, context)
+		const preferZones = not context.Loot and (StateConfig.balloons or StateConfig.marks) == true
+		waypoint = waypoint or sweep(field, field_pos, field_size, start_pos, context, preferZones)
+		-- Small buff zones may lie between rows. Try nearby flowers before widening the search.
+		if not waypoint and preferZones then
+			for _ = 1, 24 do
+				const flower = field_pos + Vector3.new((math.random()-0.5)*x, 0, (math.random()-0.5)*z)
+				if (flower.X-start_pos.X)^2 + (flower.Z-start_pos.Z)^2 > 9
+					and CheckRange(flower, context.Origin, context.Range) and CheckOverlap(flower) then
+					waypoint = flower
+					break
+				end
+			end
+			waypoint = waypoint or sweep(field, field_pos, field_size, start_pos, context, false)
+		end
+		-- A narrow task range or map selection may contain no grid points.
+		if not waypoint then
+			const origin = context.Origin or field_pos
+			const radius = math.min(context.Range or 8, 8)
+			for i = 0, 7 do
+				const angle = i * math.pi / 4
+				const px = math.clamp(origin.X + math.cos(angle)*radius, field_pos.X-x/2, field_pos.X+x/2)
+				const pz = math.clamp(origin.Z + math.sin(angle)*radius, field_pos.Z-z/2, field_pos.Z+z/2)
+				const point = Vector3.new(px,field_pos.Y,pz)
+				if (px-start_pos.X)^2 + (pz-start_pos.Z)^2 > 4 and CheckRange(point, context.Origin, context.Range) then
+					waypoint = point
+					break
+				end
+			end
+		end
 		if waypoint then
 			Session.Route("Field", { waypoint })
 			const reached = FarmParticle(waypoint, 2)
 			blocked = not reached and not context.Cancelled and not context.Cancelled2
 			return reached
-		end
-
-		-- A small buff zone can fall between adjacent sweep points.
-		const check_overlap = not context.Loot and (StateConfig.balloons or StateConfig.marks)
-		const half_x, half_z = x / 2, z / 2
-
-		for _ = 1, ATTEMPTS do
-			const flower_x = field_pos.X + math.random(-half_x, half_x)
-			const flower_z = field_pos.Z + math.random(-half_z, half_z)
-
-			const dx = flower_x - start_pos.X
-			const dz = flower_z - start_pos.Z
-			const distance = dx * dx + dz * dz
-
-			if distance > 9 then
-				const flower = Vector3.new(flower_x, field_pos.Y, flower_z)
-				if
-					CheckRange(flower, context.Origin, context.Range) and (not check_overlap or CheckOverlap(flower))
-				then
-					return FarmParticle(flower, 2)
-				end
-			end
 		end
 	end
 
@@ -192,7 +198,9 @@ Manager.Add("flower", function(context)
 	end, 0.25)
 
 	return true
-end, true, { "IgnoreFlower" })
+end
+
+Manager.Add("flower", walk, true, { "IgnoreFlower" })
 
 Manager.EnabledTasks.flower = true
-return nil
+return walk

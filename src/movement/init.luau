@@ -191,7 +191,9 @@ const function FarmParticle<K, V>(
 
 	local last, walking = root.Position, nil
 	local stuck = 0
-	local frameTime = 1/60
+	const sweeping = State.Task2 and State.Task2.Name == "flower" and not Context.Avoid
+	local frameTime = if sweeping then 0.1 else 1/60
+	local bestGap, progress = math.huge, start
 
 	while true do
 		if State.Root ~= root or humanoid.Health == 0 or os.clock()-start > 20 then return false end
@@ -237,6 +239,16 @@ const function FarmParticle<K, V>(
 		local heading = Vector3.new(dx,0,dz).Unit
 		if Config.ai_enabled and Config.smooth_run and distance>9 then
 			heading = require("@s/movement/steer")(humanoid.MoveDirection, heading, frameTime, Config.turn_ms)
+		end
+		if sweeping then
+			const gap = math.sqrt(distance)
+			if gap < bestGap - 0.2 then
+				bestGap, progress = gap, os.clock()
+			elseif os.clock() - progress > 0.55 then
+				return false
+			end
+			-- At low FPS a full stride can jump across the arrival radius every frame.
+			heading *= math.min(1, gap / math.max(1, humanoid.WalkSpeed * frameTime * 1.25))
 		end
 		humanoid:Move(heading,false)
 		const dt = RunService.PreRender:Wait()

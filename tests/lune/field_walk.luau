@@ -65,3 +65,15 @@ local falling = load("tasks/farm/falling/farm")
 assert(falling({}, bucket, target, 1) and steps == 19 and root.Position == target)
 assert(movement.Move(V.zero, "Hive") and trips == 2 and steps == 19)
 print("Tween travel to field and hive, walking to flowers, petals and falling targets passed")
+
+state.Task2={Name="flower"}
+humanoid.WalkSpeed=100
+function frame:Wait()
+	steps+=1
+	assert(steps<80)
+	root.Position+=direction*10
+	return 0.1
+end
+assert(movement.FarmParticle(root.Position+V.xAxis*15,2))
+assert(math.abs(root.Position.X-15)<2)
+print("Low FPS flower walk crosses the field without oscillating")

@@ -195,6 +195,14 @@ local function hoverStep(root,hum,goal,running)
 	root.CFrame=root.CFrame+(if delta.Magnitude>travel then delta.Unit*travel else delta)
 end
 
+-- Project the oriented bounding box onto world Y and leave room for the avatar's legs.
+local function crabClearance(model,origin)
+	local frame,size=model:GetBoundingBox()
+	local half=(math.abs(frame.RightVector.Y)*size.X + math.abs(frame.UpVector.Y)*size.Y
+		+ math.abs(frame.LookVector.Y)*size.Z)*0.5
+	return frame.Position.Y+half-origin.Y+8
+end
+
 local function hunt(ctx,key,model,field,anchor,rush)
 	local root,hum=State.Root,State.Humanoid
 	local function running()
@@ -272,6 +280,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	local enemy=body(model)
 	local origin=if enemy then enemy.Position else root.Position
 	local lastMove,previous=os.clock(),root.Position
+	local clearance,nextBounds=0,0
 	local health=hum.Health
 	local missing,won=nil,false
 	local bossHum=model:FindFirstChildOfClass("Humanoid")
@@ -309,7 +318,16 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			if not zone or not arrive() then break end
 			continue
 		end
-		local above=if hover then origin+Vector3.new(0,math.clamp(cfg.crab_height or 14,8,30),0) else nil
+		local above
+		if hover then
+			if now>=nextBounds then
+				nextBounds=now+0.5
+				local ok,height=pcall(crabClearance,model,origin)
+				if ok then clearance=height end
+			end
+			local height=math.clamp(math.max(cfg.crab_height or 22,clearance),20,40)
+			above=origin+Vector3.new(0,height,0)
+		end
 		local moved=if hover then (root.Position-previous).Magnitude else Battle.Distance(root.Position,previous)
 		if moved>1 or (above and (above-root.Position).Magnitude<3) then
 			lastMove,previous=now,root.Position

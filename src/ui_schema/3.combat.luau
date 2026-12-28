@@ -150,7 +150,7 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 	UI.NavBar("Tactics", {
 		UI.Folder("Coconut Crab", {
 			UI.Dropdown("Movement","tactic_crab",{"Default","Walk","Tween"},"Default"),
-			UI.Slider("Hover height", "crab_height", 8, 30, 14),
+			UI.Slider("Hover height", "crab_height", 20, 40, 22),
 			orbit("crab"),
 		}, {Right=false,Enabled=true}),
 		UI.Folder("Windy Bee", {

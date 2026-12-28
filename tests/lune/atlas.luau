@@ -29,6 +29,9 @@ local function load(name)
 	mods["@s/features/atlas/"..name]=fn()
 	return mods["@s/features/atlas/"..name]
 end
+mods["@s/features/ai/session"]={Route=function() end}
+mods["@s/core/manager"].Add=function() end
+mods["@s/tasks/farm/avoid/35.flower"]=load("../../tasks/farm/avoid/35.flower")
 load("inside")
 local jobs={"tokenlink","prioritytoken","token","bubbles","flames","flower"}
 for _,k in jobs do load(k) end

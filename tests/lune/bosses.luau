@@ -294,12 +294,16 @@ onWait=function()
 		if root.Position.Y==5 then
 			assert(now-arrival>=2)
 			items.CocoCrab=table.clone(crab)
+			items.CocoCrab.GetBoundingBox=function()
+				return r.CFrame.new(body.Position),V.new(24,if held then 36 else 20,24)
+			end
 		end
-	elseif not held and root.Position==V.new(0,14,0) then
+	elseif not held and root.Position==V.new(0,22,0) then
 		held=now
+		cfg.crab_height=14 -- profile from before the clearance fix
 		body.Position=V.new(10,1,0)
 	elseif held and now-held>6 and not defeated then
-		assert(root.Position==V.new(10,15,0))
+		assert(root.Position==V.new(10,27,0))
 		defeated=true
 		items.LastKill.CoconutCrab=now
 	end

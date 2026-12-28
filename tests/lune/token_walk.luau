@@ -32,6 +32,7 @@ local cfg = {
 	ai_detour = true,
 	ai_side = 5,
 }
+local hasZone=true
 local modules = {
 	["@s/features/ai/route"] = require("../../src/features/ai/route"),
 	["@s/features/ai/session"] = require("../../src/features/ai/session"),
@@ -52,7 +53,7 @@ local modules = {
 	["@s/core/config"] = { State = cfg },
 	["@s/tasks/farm/check_range"] = require("../../src/tasks/farm/check_range"),
 	["@s/tasks/farm/avoid/32.overlap"] = function()
-		return true
+		return hasZone
 	end,
 	["@s/utils/hit"] = function(avoid, _, pos)
 		return avoid[pos.X]
@@ -274,3 +275,14 @@ blocked = false
 assert(tasks.flower({}) and waypoint ~= failed)
 assert(tasks.flower({ Origin = V.zero, Range = 16 }) and waypoint.Magnitude <= 16)
 print("46 pickup simulations, retries, cancellation, target selection and field coverage passed")
+
+hasZone,cfg.marks=false,true
+for _,ai in {true,false} do
+	cfg.ai_enabled=ai
+	for _=1,60 do
+		assert(tasks.flower({}))
+		assert((waypoint-root.Position).Magnitude>2)
+		root.Position=waypoint
+	end
+end
+print("Empty field movement without reachable buff zones passed")
