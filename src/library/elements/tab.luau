@@ -1,3 +1,4 @@
+const Ru = require("@s/library/ru")
 const Types = require("@s/types")
 const State = require("@s/state")
 const Motion = require("@s/library/motion")
@@ -159,7 +160,7 @@ end
 
 return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?, use_nav_bar: boolean?)
 	const button = clone_tab_button()
-	button.TextLabel.Text = title
+	button.TextLabel.Text = Ru(title)
 	button.ImageLabel.Image = icon or ""
 	if title == "Farming" or title == "Webhook" then
 		const section = Instance.new("TextLabel")
@@ -168,8 +169,8 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 		section.Font = Enum.Font.GothamMedium
 		section.TextSize = 10
 		section.TextXAlignment = Enum.TextXAlignment.Left
-		section.TextColor3 = Color3.fromRGB(149, 149, 163)
-		section.Text = if title == "Farming" then "   Activities" else "   Tools"
+		section.TextColor3 = Color3.fromRGB(154, 154, 154)
+		section.Text = if title == "Farming" then "   АКТИВНОСТИ" else "   ИНСТРУМЕНТЫ"
 		section.Visible = ui.TabButtons.Size.X.Offset > 40
 		section.Parent = ui.TabButtons
 	end
@@ -307,7 +308,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 
 	const function AddNavGroup(group_title: string, group_folders: { Types.Folder2 })
 		const button = clone_nav_button()
-		button.Text = group_title
+		button.Text = Ru(group_title)
 		button.Parent = row
 
 		const group: NavGroup = { Button = button, Folders = group_folders }
@@ -381,7 +382,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 				TextColor3 = if visible then Color3.new(1, 1, 1) else Utils.Muted,
 			})
 			Motion.Play(button.ImageLabel, Utils.Tween16, {
-				ImageColor3 = if visible then Color3.fromRGB(194, 179, 255) else Utils.Muted,
+				ImageColor3 = if visible then Color3.fromRGB(209, 209, 209) else Utils.Muted,
 			})
 			tween_button(button, if visible then 0.91 else 1)
 		end

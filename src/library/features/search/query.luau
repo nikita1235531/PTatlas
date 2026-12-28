@@ -1,4 +1,4 @@
--- Match the same English labels the user sees, with shortcuts for common Russian queries.
+-- Match the bilingual search index, with shortcuts for common Russian queries.
 const aliases: { [string]: string } = {
 	["главная"] = "home",
 	["мед"] = "honey",
@@ -47,23 +47,17 @@ const aliases: { [string]: string } = {
 }
 
 const function normalize(text: string): string
+	text = text:gsub(utf8.charpattern, function(c)
+		const n = utf8.codepoint(c)
+		if n == 1025 or n == 1105 then return "е" end
+		return if n >= 1040 and n <= 1071 then utf8.char(n + 32) else c
+	end)
 	return (text:lower():gsub("[_%s%p]+", " "):gsub("^ +", ""):gsub(" +$", ""))
 end
 
 const function parse(text: string): { string }
-	-- string.lower only folds ASCII in Luau.
-	const folded = text:gsub(utf8.charpattern, function(char)
-		const n = utf8.codepoint(char)
-		if n == 0x401 or n == 0x451 then
-			return "е"
-		end
-		if n >= 0x410 and n <= 0x42F then
-			return utf8.char(n + 32)
-		end
-		return char
-	end)
 	const words = {}
-	for word in normalize(folded):gmatch("%S+") do
+	for word in normalize(text):gmatch("%S+") do
 		table.insert(words, aliases[word] or word)
 	end
 	return words

@@ -34,7 +34,7 @@ const function CreateContents(parent: Frame)
 	text_box.ClearTextOnFocus = false
 	text_box.Font = Enum.Font.GothamMedium
 	text_box.PlaceholderColor3 = Color3.fromRGB(200, 200, 200)
-	text_box.PlaceholderText = "Find a page, section or setting…"
+	text_box.PlaceholderText = "Поиск по вкладкам и настройкам…"
 	text_box.TextColor3 = Color3.fromRGB(200, 200, 200)
 	text_box.TextSize = 13
 	text_box.TextXAlignment = Enum.TextXAlignment.Left
@@ -50,7 +50,7 @@ const function CreateContents(parent: Frame)
 	result_count.TextColor3 = Color3.fromRGB(200, 200, 200)
 	result_count.TextSize = 11
 	result_count.TextXAlignment = Enum.TextXAlignment.Left
-	result_count.Text = "Search settings by name or section."
+	result_count.Text = "Введите название или раздел."
 	result_count.Size = UDim2.new(1, -15, 0, 16)
 	result_count.Position = UDim2.fromOffset(2, 38)
 	result_count.TextTruncate = Enum.TextTruncate.AtEnd
@@ -135,7 +135,7 @@ const function CloneResult()
 			const stroke = Instance.new("Frame")
 			stroke.Name = "Stroke"
 			stroke.AnchorPoint = Vector2.new(0.5, 0.5)
-			stroke.BackgroundColor3 = Color3.fromRGB(165, 170, 178)
+			stroke.BackgroundColor3 = Color3.fromRGB(171, 171, 171)
 			stroke.BorderSizePixel = 0
 			stroke.Rotation = if i == 1 then 231 else 129
 			stroke.Position = UDim2.fromOffset(8, if i == 1 then 6 else 10)

@@ -44,10 +44,10 @@ const function refresh()
 		const capacity = stats.Capacity.Value
 		publish("home_backpack", if capacity > 0 then math.clamp(stats.Pollen.Value / capacity, 0, 1) else -1)
 		const field = FindField(State.Root.Position)
-		publish("home_field", field or "Outside field")
+		publish("home_field", field or "Вне поля")
 		publish(
 			"home_status",
-			if not Config.State.autofarm then "Idle" elseif State.Status == "farm" then "Gathering" else "Active"
+			if not Config.State.autofarm then "Ожидание" elseif State.Status == "farm" then "Сбор" else "В работе"
 		)
 	end
 	if page == "Home" or page == "Combat" then

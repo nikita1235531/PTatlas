@@ -164,7 +164,7 @@ return function(
 		end)
 	end
 
-	const outline = Utils.AddBorder(check, Color3.fromRGB(129, 129, 140))
+	const outline = Utils.AddBorder(check, Color3.fromRGB(133, 133, 133))
 	-- Set initial values without starting a tween for every switch on load.
 	check.BackgroundTransparency = if enabled then 0 else 1
 	check.TextTransparency = check.BackgroundTransparency

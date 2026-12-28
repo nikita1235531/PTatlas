@@ -63,7 +63,7 @@ end
 const function button(target: GuiButton)
 	target.AutoButtonColor = false
 	target.ClipsDescendants = true
-	const ring = Utils.AddBorder(target, Color3.fromRGB(228, 222, 255))
+	const ring = Utils.AddBorder(target, Color3.fromRGB(235, 235, 235))
 	ring.Transparency = 1
 	target.MouseEnter:Connect(function()
 		if target.Interactable then

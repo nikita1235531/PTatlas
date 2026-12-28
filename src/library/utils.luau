@@ -2,16 +2,16 @@ const INDICATOR = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420
 const SETTINGS_ICON = "rbxassetid://10734950309"
 const INDENT_ICON = "rbxassetid://10709812485"
 
-local MAIN_COLOR = Color3.fromRGB(125, 106, 192)
+local MAIN_COLOR = Color3.fromRGB(110, 110, 110)
 const ORIGINAL_COLOR = MAIN_COLOR
 
-const BACKGROUND_COLOR = Color3.fromRGB(20, 21, 23)
-const MODAL_BACKGROUND_COLOR = Color3.fromRGB(27, 27, 29)
-const TABS_BACK_COLOR = Color3.fromRGB(15, 16, 18)
+const BACKGROUND_COLOR = Color3.fromRGB(12, 12, 12)
+const MODAL_BACKGROUND_COLOR = Color3.fromRGB(28, 28, 28)
+const TABS_BACK_COLOR = Color3.fromRGB(6, 6, 6)
 const MODAL_TABS_BACK_COLOR = Color3.fromRGB(33, 33, 33)
-const FOLDER_COLOR = Color3.fromRGB(22, 23, 26)
-const OBJECT_COLOR = Color3.fromRGB(29, 30, 34)
-const OBJECT_LIGHT_COLOR = Color3.fromRGB(48, 49, 56)
+const FOLDER_COLOR = Color3.fromRGB(24, 24, 24)
+const OBJECT_COLOR = Color3.fromRGB(31, 31, 31)
+const OBJECT_LIGHT_COLOR = Color3.fromRGB(51, 51, 51)
 
 const function AddCorner(parent: Instance, radius: number)
 	const corner = Instance.new("UICorner")
@@ -108,8 +108,8 @@ return {
 	BindMainColor = BindMainColor,
 
 	AddBorder = AddBorder,
-	Muted = Color3.fromRGB(173, 174, 187),
-	Text = Color3.fromRGB(221, 221, 229),
+	Muted = Color3.fromRGB(178, 178, 178),
+	Text = Color3.fromRGB(224, 224, 224),
 	AddCorner = AddCorner,
 	AddListLayout = AddListLayout,
 	AddPadding = AddPadding,

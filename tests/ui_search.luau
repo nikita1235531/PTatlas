@@ -20,3 +20,10 @@ assert(match("field", "Field", "Farming") < match("field", "Farm In Field", "Pla
 assert(not match("combat backpack", "Backpack", "Home"))
 assert(not match("foo.*", "Clouds", "Farming"))
 print("Search checks passed")
+
+const Ru = require("../src/library/ru")
+assert(Ru("Home") == "Главная")
+assert(Ru("Planter 2") == "Горшок 2")
+assert(Ru("custom_id") == "custom_id")
+assert(match("ПЕРЕРАБОТКА", Ru("Convert Settings"), "Farming"))
+assert(match("ТВИН", "Tween Твин", "Movement"))

@@ -64,7 +64,7 @@ const function clone_dropdown()
 		value.Name = "Value"
 		value.AnchorPoint = Vector2.new(1, 0)
 		value.Font = Enum.Font.GothamBold
-		value.TextColor3 = Color3.fromRGB(239, 239, 246)
+		value.TextColor3 = Color3.fromRGB(241, 241, 241)
 		value.TextSize = 11
 		value.TextXAlignment = Enum.TextXAlignment.Right
 		value.Position = UDim2.new(1, -23, 0, 0)

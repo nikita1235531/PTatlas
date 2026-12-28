@@ -1,3 +1,4 @@
+const Ru = require("@s/library/ru")
 const Motion = require("@s/library/motion")
 const CreateLogo = require("@s/library/elements/logo")
 const Services = require("@s/services")
@@ -14,7 +15,7 @@ const function label(parent: Instance, text: string, size: number, x: number)
 	item.BackgroundTransparency = 1
 	item.Font = Enum.Font.GothamBold
 	item.TextSize = size
-	item.TextColor3 = Color3.fromRGB(241, 240, 248)
+	item.TextColor3 = Color3.fromRGB(243, 243, 243)
 	item.TextXAlignment = Enum.TextXAlignment.Left
 	item.Position = UDim2.fromOffset(x, 0)
 	item.Size = UDim2.new(1, -x, 1, 0)
@@ -27,7 +28,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	panel.BackgroundColor3 = Utils.BackgroundColor
 	panel.BorderSizePixel = 0
 	Utils.AddCorner(panel, 9)
-	Utils.AddBorder(panel, Color3.fromRGB(37, 38, 43))
+	Utils.AddBorder(panel, Color3.fromRGB(39, 39, 39))
 	panel.Parent = main
 
 	const content = Instance.new("Frame")
@@ -73,7 +74,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	handle.Position = UDim2.fromOffset(7, 9)
 	handle.Rotation = 45
 	handle.Parent = lens
-	const prompt = label(search, "Search", 12, 29)
+	const prompt = label(search, "Поиск", 12, 29)
 	prompt.Font = Enum.Font.GothamMedium
 	prompt.TextColor3 = Utils.Muted
 	const hint = label(search, "Ctrl K", 10, 0)
@@ -146,8 +147,8 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	refresh_cursor = function()
 		const active = main.Visible and screen.Enabled and not collapsed
 		cursor.Modal = active and free and Services.UserInputService.MouseEnabled
-		cursor.Text = if free then "Cursor  F8" else "Camera  F8"
-		cursor.TextColor3 = if free then Color3.fromRGB(198, 185, 255) else Utils.Muted
+		cursor.Text = if free then "Курсор F8" else "Камера F8"
+		cursor.TextColor3 = if free then Color3.fromRGB(213, 213, 213) else Utils.Muted
 		cursor.Visible = Services.UserInputService.MouseEnabled and not collapsed
 		nav.Visible = has_nav and not collapsed
 		content.Visible = not collapsed
@@ -225,7 +226,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		Cursor = cursor,
 		SetSection = function(name: string, navigation: boolean)
 			if heading.Text ~= name then
-				heading.Text = name
+				heading.Text = Ru(name)
 				if Motion.Enabled() then
 					heading.TextTransparency = 0.6
 					Motion.Play(heading, Utils.Tween16, { TextTransparency = 0 })

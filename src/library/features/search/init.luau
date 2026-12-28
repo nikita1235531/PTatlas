@@ -1,3 +1,13 @@
+const Ru = require("@s/library/ru")
+
+const function localPath(path: string): string
+	const parts = path:split(" / ")
+	for index, part in parts do
+		parts[index] = Ru(part)
+	end
+	return table.concat(parts, " / ")
+end
+
 const Motion = require("@s/library/motion")
 const Types = require("@s/types")
 const State = require("@s/state")
@@ -139,8 +149,8 @@ return function(ui: Types.UI): Search
 			if button_items[slot] ~= item then
 				button_items[slot] = item
 				button.Visible = true
-				button.Path.Text = item.Path
-				button.Title.Text = item.Title
+				button.Path.Text = localPath(item.Path)
+				button.Title.Text = Ru(item.Title)
 			end
 
 			const id = item.ID
@@ -148,9 +158,9 @@ return function(ui: Types.UI): Search
 			const value = if id and item.Kind ~= "TextBox" then StateConfig[id] else nil
 
 			if value == nil then
-				button.Value.Text = item.Kind
+				button.Value.Text = Ru(item.Kind)
 			elseif type(value) == "boolean" then
-				button.Value.Text = if value then "On" else "Off"
+				button.Value.Text = if value then "Вкл" else "Выкл"
 			elseif type(value) == "table" then
 				const selected = {}
 				for key, enabled in value do
@@ -160,7 +170,7 @@ return function(ui: Types.UI): Search
 				end
 
 				table.sort(selected)
-				button.Value.Text = if #selected > 0 then table.concat(selected, ", ") else "None"
+				button.Value.Text = if #selected > 0 then table.concat(selected, ", ") else "Нет"
 			else
 				button.Value.Text = tostring(value)
 			end
@@ -175,11 +185,11 @@ return function(ui: Types.UI): Search
 		contents.Next.TextTransparency = if offset + shown < total then 0 else 0.6
 		result_count.Size = UDim2.new(1, if paged then -110 else -4, 0, 16)
 		result_count.Text = if search_query == ""
-			then "Pages   /   ↑ ↓ select   ·   Enter open   ·   Esc back"
-			elseif total == 0 then "No results. Try a different name or section."
-			elseif paged then `{offset + 1}–{offset + shown} of {total} results`
-			elseif total == 1 then "1 match   ·   Enter to open"
-			else `{total} matches   ·   Enter to open`
+			then "↑ ↓ Выбор   ·   Enter Открыть   ·   Esc Назад"
+			elseif total == 0 then "Ничего не найдено. Измените запрос."
+			elseif paged then `{offset + 1}–{offset + shown} из {total}`
+			elseif total == 1 then "1 результат   ·   Enter Открыть"
+			else `Найдено {total}   ·   Enter Открыть`
 
 		for slot = shown + 1, old_shown do
 			result_buttons[slot].Visible = false
@@ -308,8 +318,8 @@ return function(ui: Types.UI): Search
 				Item = item,
 				Order = order,
 				Rank = 0,
-				Title = Query.Normalize(item.Title),
-				Context = Query.Normalize(item.Path .. " " .. (item.ID or "")),
+				Title = Query.Normalize(item.Title .. " " .. Ru(item.Title)),
+				Context = Query.Normalize(item.Path .. " " .. localPath(item.Path) .. " " .. (item.ID or "")),
 			}
 		end
 	end

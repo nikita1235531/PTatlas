@@ -28,7 +28,7 @@ const function clone_folder()
 		outline.Position = UDim2.fromOffset(1, 11)
 		outline.Size = UDim2.new(1, -2, 1, -12)
 		AddCorner(outline, 8)
-		Utils.AddBorder(outline, Color3.fromRGB(52, 53, 60))
+		Utils.AddBorder(outline, Color3.fromRGB(55, 55, 55))
 		outline.Parent = folder
 
 		const header = Instance.new("TextButton")
@@ -48,7 +48,7 @@ const function clone_folder()
 		title.RichText = true
 		AddPadding(title, { Left = 5, Right = 5 })
 		title.Font = Enum.Font.GothamBold
-		title.TextColor3 = Color3.fromRGB(233, 232, 241)
+		title.TextColor3 = Color3.fromRGB(235, 235, 235)
 		title.TextSize = 12
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		title.Position = UDim2.fromOffset(9, 0)
@@ -117,7 +117,7 @@ return function(
 	const escaped_title = title:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
 	const function SetCount(count: number)
 		header.TextLabel.Text = if count > 0
-			then `{escaped_title}  <font color="#B5A9E3" size="10">{count} on</font>`
+			then `{escaped_title}  <font color="#DADADA" size="10">{count} вкл.</font>`
 			else escaped_title
 	end
 	SetCount(0)

@@ -1,3 +1,4 @@
+const Ru = require("@s/library/ru")
 const Motion = require("@s/library/motion")
 const Types = require("@s/types")
 const Config = require("@s/core/config")
@@ -186,7 +187,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 
 			const folder = CreateFolder(
 				tab,
-				folder_data.Title,
+				Ru(folder_data.Title),
 				tab.Left.Frame,
 				if tab.Right then tab.Right.Frame else nil,
 				folder_data.Options
@@ -216,19 +217,19 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 				local kind: Types.SearchKind
 
 				if item.Kind == "label" then
-					CreateLabel(folder.Box, item.Text, item.ID, item.Options)
+					CreateLabel(folder.Box, Ru(item.Text), item.ID, item.Options)
 					continue
 				elseif item.Kind == "space" then
 					CreateSpace(folder.Box, item.Height)
 					continue
 				elseif item.Kind == "button" then
-					target = CreateButton(folder.Box, item.Title, item.ID, item.Options)
+					target = CreateButton(folder.Box, Ru(item.Title), item.ID, item.Options)
 					kind = "Button"
 				elseif item.Kind == "switch" then
 					const saved = Config.Values[item.ID]
 					const initial_value = if type(saved) == "boolean" then saved else item.Default
 
-					target = CreateSwitch(folder.Box, item.Title, item.ID, initial_value, set_value, item.Options)
+					target = CreateSwitch(folder.Box, Ru(item.Title), item.ID, initial_value, set_value, item.Options)
 					const row = target
 					const id = item.ID
 					local counted = false
@@ -254,7 +255,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 					local dropdown: Frame
 					dropdown = CreateDropdown(
 						folder.Box,
-						item.Title,
+						Ru(item.Title),
 						item.ID,
 						item.Values,
 						initial_value,
@@ -279,7 +280,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 
 					target = CreateSlider(
 						folder.Box,
-						item.Title,
+						Ru(item.Title),
 						item.ID,
 						item.Min,
 						item.Max,
@@ -296,7 +297,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 						then Config.RunAction
 						else set_value
 
-					target = CreateTextBox(folder.Box, item.Title, item.ID, initial_value, on_change, options)
+					target = CreateTextBox(folder.Box, Ru(item.Title), item.ID, initial_value, on_change, options)
 					kind = "TextBox"
 				elseif item.Kind == "colorpicker" then
 					const saved = Config.Values[item.ID]
@@ -306,7 +307,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 						else saved
 
 					-- stylua: ignore
-					target = CreateColorPicker(ui, folder.Box, item.Title, item.ID, initial_value, set_value, item.Options)
+					target = CreateColorPicker(ui, folder.Box, Ru(item.Title), item.ID, initial_value, set_value, item.Options)
 					kind = "ColorPicker"
 				else
 					warn(`Unknown item kind: {item.Kind}`)

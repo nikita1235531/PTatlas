@@ -1,5 +1,6 @@
+const Ru = require("@s/library/ru")
 const Motion = require("@s/library/motion")
-const CreateLogo = require("@s/library/elements/logo")
+const CreateLogo = require("@s/library/elements/bee")
 const Types = require("@s/types")
 const Config = require("@s/core/config")
 const Utils = require("@s/library/utils")
@@ -7,8 +8,8 @@ const Icons = require("@s/library/icons")
 const Highlight = require("@s/library/features/search/highlight")
 const Overview = require("@s/library/features/overview")
 
-const WHITE = Color3.fromRGB(248, 247, 255)
-const SUBTLE = Color3.fromRGB(212, 211, 231)
+const WHITE = Color3.fromRGB(250, 250, 250)
+const SUBTLE = Color3.fromRGB(218, 218, 218)
 const SHINE = TweenInfo.new(0.95, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 const POP = TweenInfo.new(0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 const FILL = TweenInfo.new(0.38, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out)
@@ -74,7 +75,7 @@ const function text(parent: Instance, value: string, x: number, y: number, width
 	label.Font = if bold then Enum.Font.GothamBold else Enum.Font.GothamMedium
 	label.TextColor3 = if bold then WHITE else SUBTLE
 	label.TextSize = size
-	label.Text = value
+	label.Text = Ru(value)
 	label.Position = UDim2.fromOffset(x, y)
 	label.Size = UDim2.fromOffset(width, size + 5)
 	label.Parent = parent
@@ -102,13 +103,13 @@ const function action(parent: Instance, title: string, x: number, y: number, wid
 	button.BackgroundColor3 = WHITE
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.GothamBold
-	button.TextColor3 = Color3.fromRGB(31, 30, 43)
+	button.TextColor3 = Color3.fromRGB(35, 35, 35)
 	button.TextSize = 11
 	button.Text = title
 	button.Position = UDim2.fromOffset(x, y)
 	button.Size = UDim2.fromOffset(width, 24)
 	Utils.AddCorner(button, 6)
-	tint(button, "FFFFFF", "CCCDE0")
+	tint(button, "FFFFFF", "DDDDDD")
 	Motion.Button(button)
 	button.Activated:Connect(fn)
 	button.Parent = parent
@@ -124,7 +125,7 @@ const function illustration(parent: Frame, chart: boolean)
 	tile.Position = UDim2.new(1, -22, 0.5, 0)
 	tile.Size = UDim2.fromOffset(83, 83)
 	tile.Rotation = 15
-	tint(tile, if chart then "C5B5FF" else "5587FF", if chart then "453496" else "112595")
+	tint(tile, if chart then "EAEAEA" else "AAAAAA", if chart then "575757" else "353535")
 	Utils.AddBorder(tile, WHITE).Transparency = 0.32
 	const rim = block(tile, WHITE, 21)
 	rim.Size = UDim2.new(1, 10, 1, 10)
@@ -150,7 +151,7 @@ const function illustration(parent: Frame, chart: boolean)
 		tail.Position = UDim2.fromOffset(10, 31)
 		tail.Size = UDim2.fromOffset(12, 12)
 		for i = 1, 3 do
-			const dot = block(bubble, Color3.fromRGB(45, 70, 201), 4)
+			const dot = block(bubble, Color3.fromRGB(105, 105, 105), 4)
 			dot.Position = UDim2.fromOffset(12 * i, 16)
 			dot.Size = UDim2.fromOffset(7, 7)
 		end
@@ -195,7 +196,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem })
 		})
 	end
 
-	const hero = card(root, "Session", "1D1C2A", "503992")
+	const hero = card(root, "Session", "101010", "505050")
 	const shine = add_shine(hero)
 	const mark = CreateLogo(hero, 76)
 	mark.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -216,20 +217,29 @@ return function(tab: Types.Tab, items: { Types.SearchItem })
 		value.TextXAlignment = Enum.TextXAlignment.Right
 		stats[i] = row
 	end
-	const stop = action(hero, "Stop farm", 16, 65, 92, function()
-		Config.Set("autofarm", false)
+	const stop = action(hero, "Stop farm", 16, 65, 70, function()
+		Config.Set("autofarm", not Config.State.autofarm)
 	end)
 	const function show_stop(value: Types.ConfigValue)
-		stop.Text = if value == true then "■  Stop farm" else "Stopped"
-		stop.Interactable = value == true
+		stop.Text = if value == true then "Стоп" else "Старт"
+		stop.Interactable = true
 		stop.BackgroundTransparency = if value == true then 0 else 0.35
 	end
 	show_stop(Config.State.autofarm)
 	stop.Destroying:Once(Config.Subscribe("autofarm", show_stop))
-	const reset = action(hero, "Reset stats", 116, 65, 99, function()
+	const travel = action(hero, "Tween", 92, 65, 88, function()
+		Config.Set("route_tween", not Config.State.route_tween)
+	end)
+	const function show_mode(value: Types.ConfigValue)
+		travel.Text = if value == true then "Tween · вкл" else "Tween · выкл"
+	end
+	show_mode(Config.State.route_tween)
+	travel.Destroying:Once(Config.Subscribe("route_tween", show_mode))
+	index("Tween", travel, "Button")
+	const reset = action(hero, "Сброс", 186, 65, 72, function()
 		Config.RunAction("reset_stats")
 	end)
-	reset.BackgroundColor3 = Color3.fromRGB(63, 61, 83)
+	reset.BackgroundColor3 = Color3.fromRGB(69, 69, 69)
 	reset.TextColor3 = WHITE
 	index("Stop farm", stop, "Button")
 	index("Reset stats", reset, "Button")
@@ -237,8 +247,8 @@ return function(tab: Types.Tab, items: { Types.SearchItem })
 	index("Server Uptime", hero, "Section")
 	index("Honey Last Hour", hero, "Section")
 
-	const now = card(root, "Now", "332310", "83541A")
-	text(now, "Now", 12, 4, 90, 11, true)
+	const now = card(root, "Now", "292929", "141414")
+	text(now, "Сейчас", 12, 4, 90, 11, true)
 	const field_icon = image(now, 10, 23, 24)
 	const field = text(now, "—", 40, 19, 132, 11, true)
 	field.Size = UDim2.new(1, -154, 0, 16)
@@ -247,20 +257,20 @@ return function(tab: Types.Tab, items: { Types.SearchItem })
 		field_icon.Image = Icons.Fields[field.Text] or Icons.Fields.None
 	end)
 	bind(text(now, "—", 40, 35, 108, 10), "home_status")
-	const bag = text(now, "Backpack    —", 0, 19, 98, 10)
+	const bag = text(now, "Рюкзак    —", 0, 19, 98, 10)
 	bag.Position = UDim2.new(1, -110, 0, 19)
 	bag.TextXAlignment = Enum.TextXAlignment.Right
-	const track = block(now, Color3.fromRGB(49, 33, 22), 3)
+	const track = block(now, Color3.fromRGB(35, 35, 35), 3)
 	track.Size = UDim2.fromOffset(94, 5)
 	track.Position = UDim2.new(1, -106, 0, 39)
-	const fill = block(track, Color3.fromRGB(254, 211, 136), 3)
+	const fill = block(track, Color3.fromRGB(200, 200, 200), 3)
 	fill.Size = UDim2.fromScale(0, 1)
 	local last_fill = 0
 	Config.BindUpdate(track, "home_backpack", function(value)
 		if type(value) ~= "number" then
 			return
 		end
-		bag.Text = if value < 0 then "Backpack   —" else `Backpack   {math.round(100 * value)}%`
+		bag.Text = if value < 0 then "Рюкзак   —" else `Рюкзак   {math.round(100 * value)}%`
 		const width = math.clamp(value, 0, 1)
 		if last_fill ~= width then
 			last_fill = width
@@ -270,11 +280,11 @@ return function(tab: Types.Tab, items: { Types.SearchItem })
 	index("Backpack", now, "Section")
 	index("Current field", now, "Section")
 
-	const bosses = card(root, "Bosses", "351320", "852741")
+	const bosses = card(root, "Bosses", "121212", "323232")
 	text(bosses, "Boss Timers", 12, 5, 160, 12, true)
 	for i, boss in Overview.Bosses do
 		const y = 24 + 18 * (i - 1)
-		const dot = block(bosses, Color3.fromRGB(247, 166, 187), 3)
+		const dot = block(bosses, Color3.fromRGB(200, 200, 200), 3)
 		dot.Position = UDim2.fromOffset(13, y + 5)
 		dot.Size = UDim2.fromOffset(5, 5)
 		text(bosses, boss[1], 26, y, 139, 11)
@@ -284,7 +294,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem })
 	end
 	index("Boss Timers", bosses, "Section")
 
-	const pots = card(root, "Planters", "153426", "226849")
+	const pots = card(root, "Planters", "292929", "171717")
 	text(pots, "Planters", 12, 4, 140, 12, true)
 	for i = 1, 3 do
 		const y = 23 + (i - 1) * 18
@@ -297,29 +307,29 @@ return function(tab: Types.Tab, items: { Types.SearchItem })
 		growth.Position = UDim2.new(1, -60, 0, y)
 		growth.TextXAlignment = Enum.TextXAlignment.Right
 		Config.BindUpdate(name, `home_pot_{i}`, function(value)
-			name.Text = if value == "" then "Empty slot" else tostring(value)
+			name.Text = if value == "" then "Пусто" else tostring(value)
 			icon.Image = Icons.Planters[tostring(value)] or ""
 		end)
 		name.Size = UDim2.new(0.5, -33, 0, 15)
 	end
 	index("Planter growth", pots, "Section")
 
-	const dashboard = card(root, "Dashboard", "302655", "8265DF")
-	const discord = card(root, "Discord", "151A69", "325DFB")
+	const dashboard = card(root, "Dashboard", "181818", "414141")
+	const discord = card(root, "Discord", "303030", "101010")
 	const charts, bars = illustration(dashboard, true)
 	const chat = illustration(discord, false)
 	text(dashboard, "Dashboard", 13, 11, 132, 15, true)
-	text(dashboard, "Track your sessions", 13, 37, 135, 11)
-	text(dashboard, "on Gumtune.", 13, 52, 126, 11)
-	text(dashboard, "By rosegoldisntgay", 13, 71, 134, 10)
-	const copy_link = action(dashboard, "Copy link", 13, 98, 90, function()
+	text(dashboard, "История сеансов", 13, 37, 135, 11)
+	text(dashboard, "на Gumtune", 13, 52, 126, 11)
+	text(dashboard, "от rosegoldisntgay", 13, 71, 134, 10)
+	const copy_link = action(dashboard, "Ссылка", 13, 98, 90, function()
 		Config.RunAction("dashboard_copy")
 	end)
 	text(discord, "Discord", 13, 11, 125, 15, true)
-	text(discord, "Atlas community", 13, 37, 132, 11)
-	text(discord, "and support", 13, 52, 132, 11)
-	text(discord, "Atlas by chris12089", 13, 71, 137, 10)
-	const copy_discord = action(discord, "Copy Discord", 13, 98, 110, function()
+	text(discord, "Сообщество Atlas", 13, 37, 132, 11)
+	text(discord, "и поддержка", 13, 52, 132, 11)
+	text(discord, "Atlas от chris12089", 13, 71, 137, 10)
+	const copy_discord = action(discord, "Приглашение", 13, 98, 110, function()
 		Config.RunAction("discord_copy")
 	end)
 	index("Dashboard · Copy link", copy_link, "Button")

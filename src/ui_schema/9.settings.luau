@@ -3,6 +3,10 @@ const Utils = require("@s/library/utils")
 
 return UI.Tab("Settings", Utils.SettingsIcon, {
 	UI.Folder("Movement", {
+		UI.Switch("Твин (Tween) по маршруту", "route_tween", false, {
+			Tooltip = "Плавное движение между точками. Возможна блокировка аккаунта.",
+		}),
+		UI.Slider("Скорость Tween", "route_tween_speed", 8, 60, 24, { ShowIf = { Id = "route_tween" } }),
 		UI.Switch("Use Red Cannon", "cannon", false),
 		UI.Switch("Use Jump Shortcuts", "jump_shortcuts", false),
 		UI.Switch("Use Glider", "glider", false),

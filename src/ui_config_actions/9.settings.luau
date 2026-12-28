@@ -16,7 +16,9 @@ OnChange("enable_websocket", Websocket.Connect)
 
 OnChange("color", function(value)
 	if type(value) == "string" then
-		Utils.SetMainColor(Color3.fromHex(value))
+		const color = Color3.fromHex(value)
+		-- Migrate the previous default while preserving custom accents.
+		Utils.SetMainColor(if color == Color3.fromRGB(125, 106, 192) then Utils.OriginalColor else color)
 	end
 end)
 

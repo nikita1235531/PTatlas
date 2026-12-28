@@ -433,6 +433,8 @@ export type StateConfig = {
 	webhook_graph_url: string,
 	dashboard: boolean,
 	dashboard_key: string,
+	route_tween: boolean,
+	route_tween_speed: number,
 	cannon: boolean,
 	jump_shortcuts: boolean,
 	glider: boolean,

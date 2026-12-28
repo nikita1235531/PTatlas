@@ -1,8 +1,8 @@
 -- PT monogram on a 64-unit grid. No upload or asset-loading delay.
 const Utils = require("@s/library/utils")
-const HONEY = Color3.fromHex("FFBE3C")
-const ICE = Color3.fromHex("ECE6FF")
-const VIOLET = Color3.fromHex("AE94FF")
+const HONEY = Color3.fromHex("DADADA")
+const ICE = Color3.fromHex("FFFFFF")
+const VIOLET = Color3.fromHex("AAAAAA")
 
 return function(parent: GuiObject, size: number)
 	const logo = Instance.new("Frame")
