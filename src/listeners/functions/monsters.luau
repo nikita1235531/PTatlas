@@ -13,6 +13,9 @@ const function on_event(data: Types.MonsterEventData, ...: unknown): ...unknown
 	const action = data.Action
 
 	if action == "Kill" then
+		local at = os.clock()
+		if data.MonsterType then StateHooks.Items.LastKill[data.MonsterType] = at end
+		if data.Spawner then StateHooks.Items.LastKill[data.Spawner] = at end
 		--[[ if webhook then
 			const mob_type = data.MonsterType
 			const amount = data.Amount or 1

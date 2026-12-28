@@ -4,6 +4,10 @@ const IsBeesmas = require("@s/remotes").IsBeesmas
 return UI.Tab("Combat", "rbxassetid://10734975692", {
 	UI.NavBar("Bosses", {
 		UI.Folder("Bosses", {
+			UI.Switch("Boss dodge Tween", "boss_tween", true),
+			UI.Slider("Dodge speed", "boss_speed", 15, 75, 42),
+			UI.Slider("Loot time (s)", "boss_loot_time", 8, 60, 30),
+			UI.Label("", "boss_status"),
 			UI.Switch("Wait For Baby Love", "baby_love", false),
 			UI.Switch("Farm Baby Love", "baby_love_farm", false, { Indent = true }),
 			UI.Switch("Auto Kill Tunnel Bear", "tunnel_bear", false),
@@ -59,7 +63,6 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		}, { Right = true, Enabled_D = true }),
 
 		UI.Folder("Windy Bee", {
-			UI.Label("This is not done yet"),
 			UI.Switch("Auto Kill Windy Bee", "windy", false),
 			UI.Slider("Min Level", "windy_min", 1, 25, 1),
 			UI.Slider("Max Level", "windy_max", 1, 25, 25),

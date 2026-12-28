@@ -47,12 +47,22 @@ return function(cfg,list,eggs,accessible,remaining,cursor)
 			end
 		end
 	elseif cfg.planters_method=="Cycles" and cfg.pot_repeat then
+		-- Finish all eligible slots in the current cycle before advancing.
 		for j=0,4 do
 			local index=((cursor.cycle or 1)+j-1)%5+1
 			local key="planters_cycles_cycle"..index.."_"
 			for slot=1,3 do
 				local name,field=cfg[key.."planter"..slot],cfg[key.."field"..slot]
-				if available(name,field) then return name,field,"cycle",index%5+1 end
+				if available(name,field) then
+					local more=false
+					for other=slot+1,3 do
+						local otherName,otherField=cfg[key.."planter"..other],cfg[key.."field"..other]
+						if otherField~=field and normalize(otherName)~=normalize(name) and available(otherName,otherField) then
+							more=true break
+						end
+					end
+					return name,field,"cycle",if more then index else index%5+1
+				end
 			end
 		end
 	elseif cfg.planters_method=="Nectar" and (cfg.pot_all or cfg.pot_repeat) then
@@ -61,7 +71,8 @@ return function(cfg,list,eggs,accessible,remaining,cursor)
 		for nectar,zones in fields do
 			local key="planters_nectar_"..nectar:lower()
 			if not cfg.pot_all and not cfg[key] then continue end
-			local score=(cfg[key.."_min"] or 16)-remaining(nectar)/3600-(cfg[key.."_p"] or 5)*0.05
+			local deficit=(cfg[key.."_min"] or 16)-remaining(nectar)/3600
+			local score=deficit-(cfg[key.."_p"] or 5)*0.05
 			for _,zone in zones do if occupied[zone] then score-=48 end end
 			if score<=best then continue end
 			for _,zone in zones do

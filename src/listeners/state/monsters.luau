@@ -34,6 +34,7 @@ export type MonstersState = {
 	StumpSnail: Model?,
 	TunnelBear: Model?,
 
+	LastKill: { [string]: number },
 	KillTime: { [string]: number },
 	Mob: MonsterBucket,
 
@@ -45,6 +46,7 @@ export type MonstersState = {
 }
 
 return function(items: Types.ItemsState)
+	items.LastKill = {}
 	items.KillTime = {}
 	items.Mob = {}
 

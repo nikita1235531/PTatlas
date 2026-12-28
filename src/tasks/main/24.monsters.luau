@@ -4,7 +4,9 @@ local cfg=require("@s/core/config").State
 local Field=require("@s/movement/field")
 local Movement=require("@s/movement")
 local Remotes=require("@s/remotes")
-local mobs=require("@s/listeners/state").Items.Mob
+local items=require("@s/listeners/state").Items
+local mobs=items.Mob
+local rewards=require("@s/features/rewards")
 local player=require("@s/services").LocalPlayer
 local kinds={ladybug="ladybug",rhino="beetle",beetle="beetle",spider="spider",mantis="mantis",scorpion="scorpion",werewolf="werewolf"}
 local function kind(name)
@@ -67,11 +69,13 @@ Manager.Add("monsters",function(ctx)
 	if not fighting and not Movement.Move(origin,chosen.Name) then retry[chosen]=now+8 return true end
 	local start=os.clock()
 	local engaged=false
+	local lastPos=origin
 	while cfg.autofarm and cfg[key] and not ctx.Cancelled and State.Humanoid.Health>0 and os.clock()-start<32 do
 		local body=live(key,origin)
 		if not body and (engaged or os.clock()-start>4) then break end
 		if body then
 			engaged=true
+			lastPos=body.Position
 			local diff=(State.Root.Position-body.Position)*Vector3.new(1,0,1)
 			local away=if diff.Magnitude>0.1 then diff.Unit else Vector3.xAxis
 			local heading=Vector3.new(-away.Z,0,away.X)+away*math.clamp((11-diff.Magnitude)/4,-2,2)
@@ -81,6 +85,15 @@ Manager.Add("monsters",function(ctx)
 		task.wait(0.1)
 	end
 	State.Humanoid:Move(Vector3.zero,false)
+	if engaged and cfg.autofarm and not ctx.Cancelled and State.Humanoid.Health>0 then
+		local confirmed=(items.LastKill[chosen.Name] or 0)>=start
+		for name,at in items.LastKill do
+			if at>=start and kind(name)==key then confirmed=true break end
+		end
+		if confirmed or not live(key,origin) then
+			rewards(ctx,lastPos,Field.Find(lastPos),false,os.clock(),6)
+		end
+	end
 	return false
 end)
 Manager.EnabledTasks.monsters=true

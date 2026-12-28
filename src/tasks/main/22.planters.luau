@@ -160,7 +160,7 @@ Manager.Add("planters", function(context)
 	if not cfg.autofarm or not cfg.planters_enabled or now < nextCheck then return true end
 	nextCheck = now + 1.5
 	local list, actors = read()
-	if not list then status("No local planters found") return true end
+	if not list then State.MapPots={} status("No local planters found") return true end
 	for id in seen do
 		if not actors[id] then seen[id], retry[id], samples[id] = nil, nil, nil end
 	end

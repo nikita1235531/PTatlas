@@ -17,6 +17,7 @@ export type BuffToken = {
 	read Name: string,
 }
 export type Token = {
+	read Born: number?,
 	read Field: string,
 	read Position: Vector3,
 	read Icon: string,

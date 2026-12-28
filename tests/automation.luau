@@ -56,3 +56,10 @@ cfg.planters_cycles_cycle1_planter1="Blue Clay Planter"
 cfg.planters_cycles_cycle1_field1="Bamboo"
 assert(select(2,choose({}))=="Bamboo")
 print("Field themes, active boost selection, planter inventory, manual rotation, nectar and cycles passed")
+cfg.planters_cycles_cycle1_planter2="Plastic Planter"
+cfg.planters_cycles_cycle1_field2="Rose"
+eggs.PlasticPlanter=1
+local _,_,cycle,first=choose({})
+assert(cycle=="cycle" and first==1)
+local secondPot,_,_,nextCycle=choose({{name="Blue Clay",field="Bamboo"}},{cycle=first})
+assert(secondPot=="Plastic Planter" and nextCycle==2)

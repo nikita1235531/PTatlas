@@ -78,6 +78,7 @@ const function on_event(name: string, t: unknown): ...unknown
 			end
 
 			TokensIdMap[id] = {
+				Born = clock(),
 				Field = field,
 				Position = pos,
 				Icon = icon,

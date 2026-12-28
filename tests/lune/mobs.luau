@@ -1,5 +1,6 @@
 local fs=require("@lune/fs")
 local V=require("@lune/roblox").Vector3
+local drops=0
 local now,run,moves,walks=0,nil,0,0
 local pos=V.new(40,0,40)
 local spawn={Name="Ladybug Bush",FindFirstChild=function() end,IsA=function() return true end,GetPivot=function() return {Position=pos} end}
@@ -9,12 +10,13 @@ local cfg={autofarm=true,ladybug=false}
 local mobs={}
 local state={Root={Position=V.zero},Humanoid={Health=100,Move=function(_,v) if v.Magnitude>0 then walks+=1 end end}}
 local mods={
+	["@s/features/rewards"]=function(_,origin,field,scatter) assert(origin==pos and field=="X" and not scatter) drops+=1 end,
 	["@s/core/manager"]={Add=function(_,fn) run=fn end,EnabledTasks={}},
 	["@s/state"]=state,["@s/core/config"]={State=cfg},
 	["@s/movement/field"]={FieldNames={X=true},Find=function() return "X" end},
 	["@s/movement"]={Move=function(p) moves+=1 state.Root.Position=p mobs[mob]=true return true end},
 	["@s/remotes"]={IsMobReady=function(name) return name==spawn.Name end},
-	["@s/listeners/state"]={Items={Mob=mobs}},["@s/services"]={LocalPlayer={}},
+	["@s/listeners/state"]={Items={Mob=mobs,LastKill={}}},["@s/services"]={LocalPlayer={}},
 }
 local chunk=assert(loadstring(fs.readFile("src/tasks/main/24.monsters.luau")))
 setfenv(chunk,setmetatable({require=function(k) return assert(mods[k]) end,Vector3=V,
@@ -40,3 +42,4 @@ spawn.Name="Ladybug Bush"
 now=80
 assert(not run({}) and moves==2 and walks==2)
 print("Spawn territory and boss separation passed")
+assert(drops==2)
