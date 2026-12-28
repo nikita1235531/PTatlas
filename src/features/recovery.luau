@@ -10,26 +10,32 @@ return function(screen)
 	local teleport = game:GetService("TeleportService")
 	local alive, pending, attempts = true, false, 0
 	local connections = {}
-	local function flush()
-		local ok, err = Config.SaveConfig(true)
-		if not ok then Log.Record("Config", err) end
+	local generation, inFlight = 0, false
+	local function reset()
+		generation += 1
+		pending, inFlight, attempts = false, false, 0
 	end
+	local unsubscribe = Config.Subscribe("auto_rejoin", reset)
 	screen.Destroying:Once(function()
 		alive = false
+		unsubscribe()
 		for _, c in connections do c:Disconnect() end
 		Tasks.Cancel("diagnostics")
-		flush()
+		Config.SaveConfig(true)
 	end)
 	local function retry()
 		if not alive or not Config.State.auto_rejoin or pending or attempts >= 3 then return end
 		pending = true
+		local ticket = generation
 		task.delay(3 * 2^attempts, function()
-			if not alive or not Config.State.auto_rejoin then pending = false return end
+			if not alive or generation ~= ticket or not Config.State.auto_rejoin then return end
 			attempts += 1
-			flush()
+			Config.SaveConfig(true)
+			if not alive or ticket ~= generation then return end
+			inFlight = true
 			local ok, err = pcall(teleport.Teleport, teleport, game.PlaceId, Player)
-			if not ok then
-				pending = false
+			if not ok and ticket == generation and inFlight then
+				pending, inFlight = false, false
 				Log.Record("Teleport", err)
 				retry()
 			end
@@ -37,14 +43,15 @@ return function(screen)
 	end
 	local supported, reason = pcall(function()
 		table.insert(connections, teleport.TeleportInitFailed:Connect(function(player, _, message)
-			if player == Player and pending and attempts > 0 then
-				pending = false
+			if player == Player and inFlight then
+				pending, inFlight = false, false
 				Log.Record("Teleport", message)
 				retry()
 			end
 		end))
 		table.insert(connections, gui.ErrorMessageChanged:Connect(function(message)
-			if not Config.State.auto_rejoin or not message or message == "" then return end
+			if not message or message == "" then reset() return end
+			if not Config.State.auto_rejoin then return end
 			local ok, code = pcall(function() return gui:GetErrorCode().Value end)
 			if not ok then Log.Record("Rejoin", code) return end
 			if code == 266 or code == 277 or code == 279 then retry() end
@@ -54,7 +61,7 @@ return function(screen)
 	Config.OnChange("diag_clear", Log.Clear)
 	local status = Config.GetUpdateEvent("diag_status")
 	local stats = Config.GetUpdateEvent("diag_stats")
-	local rows = {}
+	local rows, previous = {}, {}
 	for i = 1, 30 do rows[i] = Config.GetUpdateEvent("diag_row_" .. i) end
 	Tasks.Add("diagnostics", function()
 		while alive do
@@ -62,7 +69,10 @@ return function(screen)
 				local active = State.Task2 or State.Task1
 				if status then status(Text("Task") .. " · " .. (if active then active.Name else Text("Idle"))) end
 				if stats then stats(string.format("%s %d   ·   Lua %.1f MB", Text("Errors"), Log.Count(), gcinfo()/1024)) end
-				for i, update in rows do update(Log.Line(i)) end
+				for i, update in rows do
+					local line = Log.Line(i)
+					if line ~= previous[i] then update(line) previous[i] = line end
+				end
 			end
 			task.wait(1)
 		end

@@ -10692,59 +10692,69 @@ local ag = a.E()
 return function(ah)
 	local ai = game:GetService"GuiService"	local aj = game:GetService"TeleportService"	local ak, al, am = true, false, 0
 	local an = {}
-	local function ao()
-		local b, c = ab.SaveConfig(true)
-		if not b then ac.Record("Config", c) end
+	local ao, b = 0, false
+	local function c()
+		ao += 1
+		al, b, am = false, false, 0
 	end
+	local d = ab.Subscribe("auto_rejoin", c)
 	ah.Destroying:Once(function()
 		ak = false
-		for b, c in an do c:Disconnect() end
+		d()
+		for e, f in an do f:Disconnect() end
 		ae.Cancel"diagnostics"
-ao()
+ab.SaveConfig(true)
 	end)
-	local function b()
+	local function e()
 		if not ak or not ab.State.auto_rejoin or al or am >= 3 then return end
 		al = true
+		local f = ao
 		task.delay(3 * 2^am, function()
-			if not ak or not ab.State.auto_rejoin then al = false return end
+			if not ak or ao ~= f or not ab.State.auto_rejoin then return end
 			am += 1
-			ao()
-			local c, d = pcall(aj.Teleport, aj, game.PlaceId, af)
-			if not c then
-				al = false
-				ac.Record("Teleport", d)
-				b()
+			ab.SaveConfig(true)
+			if not ak or f ~= ao then return end
+			b = true
+			local g, h = pcall(aj.Teleport, aj, game.PlaceId, af)
+			if not g and f == ao and b then
+				al, b = false, false
+				ac.Record("Teleport", h)
+				e()
 			end
 		end)
 	end
-	local c, d = pcall(function()
-		table.insert(an, aj.TeleportInitFailed:Connect(function(c, d, e)
-			if c == af and al and am > 0 then
-				al = false
-				ac.Record("Teleport", e)
-				b()
+	local f, g = pcall(function()
+		table.insert(an, aj.TeleportInitFailed:Connect(function(f, g, h)
+			if f == af and b then
+				al, b = false, false
+				ac.Record("Teleport", h)
+				e()
 			end
 		end))
-		table.insert(an, ai.ErrorMessageChanged:Connect(function(c)
-			if not ab.State.auto_rejoin or not c or c == "" then return end
-			local d, e = pcall(function() return ai:GetErrorCode().Value end)
-			if not d then ac.Record("Rejoin", e) return end
-			if e == 266 or e == 277 or e == 279 then b() end
+		table.insert(an, ai.ErrorMessageChanged:Connect(function(f)
+			if not f or f == "" then c() return end
+			if not ab.State.auto_rejoin then return end
+			local g, h = pcall(function() return ai:GetErrorCode().Value end)
+			if not g then ac.Record("Rejoin", h) return end
+			if h == 266 or h == 277 or h == 279 then e() end
 		end))
 	end)
-	if not c then ac.Record("Rejoin", d) end
+	if not f then ac.Record("Rejoin", g) end
 	ab.OnChange("diag_clear", ac.Clear)
-	local e = ab.GetUpdateEvent"diag_status"
-local f = ab.GetUpdateEvent"diag_stats"
-local g = {}
-	for h = 1, 30 do g[h] = ab.GetUpdateEvent("diag_row_" .. h) end
+	local h = ab.GetUpdateEvent"diag_status"
+local i = ab.GetUpdateEvent"diag_stats"
+local j, k = {}, {}
+	for m = 1, 30 do j[m] = ab.GetUpdateEvent("diag_row_" .. m) end
 	ae.Add("diagnostics", function()
 		while ak do
 			if ad.SelectedTab and ad.SelectedTab.Name == "Diagnostics" then
-				local h = ad.Task2 or ad.Task1
-				if e then e(ag"Task".. " · " .. (if h then h.Name else ag"Idle")) end
-				if f then f(string.format("%s %d   ·   Lua %.1f MB", ag"Errors", ac.Count(), gcinfo()/1024)) end
-				for i, j in g do j(ac.Line(i)) end
+				local m = ad.Task2 or ad.Task1
+				if h then h(ag"Task".. " · " .. (if m then m.Name else ag"Idle")) end
+				if i then i(string.format("%s %d   ·   Lua %.1f MB", ag"Errors", ac.Count(), gcinfo()/1024)) end
+				for n, o in j do
+					local p = ac.Line(n)
+					if p ~= k[n] then o(p) k[n] = p end
+				end
 			end
 			task.wait(1)
 		end
@@ -17491,6 +17501,26 @@ local i
 if g.Kind == "label" then
 					if g.ID and g.ID:match"^planter_growth_%d+$"then
 a.bV()(c.Box, g.ID)
+					elseif g.ID and g.ID:match"^diag_row_%d+$"then
+						local j = ak(c.Box, "")
+						j.TextWrapped = true
+						j.TextTruncate = Enum.TextTruncate.None
+						j.Visible = false
+						local function k()
+							if not j.Visible then return end
+							local m = game:GetService"TextService":GetTextSize(j.Text, j.TextSize, j.Font,
+								Vector2.new(math.max(80, j.AbsoluteSize.X), 10000))
+							local n = math.ceil(m.Y) + 6
+							if n == j.Size.Y.Offset then return end
+							j.Size = UDim2.new(1, -11, 0, n)
+							c.SetChildHeight(j, n)
+						end
+						j:GetPropertyChangedSignal"AbsoluteSize":Connect(k)
+						ad.BindUpdate(j, g.ID, function(m)
+							j.Text = tostring(m)
+							j.Visible = m ~= ""
+							k()
+						end)
 					elseif g.ID == "decision_log" or g.ID == "pot_eta" or g.ID == "income_forecast" or g.ID == "report_fields" or g.ID == "report_daily" then
 						const j = ak(c.Box, "")
 						j.TextYAlignment = Enum.TextYAlignment.Top

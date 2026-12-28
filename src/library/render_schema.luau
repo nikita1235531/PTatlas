@@ -218,6 +218,26 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 				if item.Kind == "label" then
 					if item.ID and item.ID:match("^planter_growth_%d+$") then
 						require("@s/library/features/planter_row")(folder.Box, item.ID)
+					elseif item.ID and item.ID:match("^diag_row_%d+$") then
+						local label = CreateLabel(folder.Box, "")
+						label.TextWrapped = true
+						label.TextTruncate = Enum.TextTruncate.None
+						label.Visible = false
+						local function resize()
+							if not label.Visible then return end
+							local size = game:GetService("TextService"):GetTextSize(label.Text, label.TextSize, label.Font,
+								Vector2.new(math.max(80, label.AbsoluteSize.X), 10000))
+							local h = math.ceil(size.Y) + 6
+							if h == label.Size.Y.Offset then return end
+							label.Size = UDim2.new(1, -11, 0, h)
+							folder.SetChildHeight(label, h)
+						end
+						label:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+						Config.BindUpdate(label, item.ID, function(value)
+							label.Text = tostring(value)
+							label.Visible = value ~= ""
+							resize()
+						end)
 					elseif item.ID == "decision_log" or item.ID == "pot_eta" or item.ID == "income_forecast" or item.ID == "report_fields" or item.ID == "report_daily" then
 						const label = CreateLabel(folder.Box, "")
 						label.TextYAlignment = Enum.TextYAlignment.Top
