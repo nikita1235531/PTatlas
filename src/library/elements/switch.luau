@@ -47,7 +47,7 @@ const function clone_switch()
 
 		const label = Instance.new("TextLabel")
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.GothamMedium
+		label.Font = Enum.Font.BuilderSansMedium
 		label.TextColor3 = Utils.Text
 		label.TextSize = 12
 		label.TextXAlignment = Enum.TextXAlignment.Left

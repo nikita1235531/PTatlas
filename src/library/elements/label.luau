@@ -12,7 +12,7 @@ return function(parent: Instance, text: string, id: string?, options: Types.Labe
 		label_instance = label
 
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.GothamMedium
+		label.Font = Enum.Font.BuilderSansMedium
 		label.TextColor3 = Utils.Text
 		label.TextSize = 12
 		label.TextTruncate = Enum.TextTruncate.AtEnd

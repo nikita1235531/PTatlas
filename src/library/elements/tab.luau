@@ -57,13 +57,13 @@ const function clone_tab_button()
 
 	const title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.GothamMedium
+	title.Font = Enum.Font.BuilderSansMedium
 	title.TextColor3 = Utils.Muted
 	icon.ImageColor3 = Utils.Muted
 	title.TextSize = 12
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Position = UDim2.fromOffset(34, 0)
-	title.Size = UDim2.fromOffset(94, 26)
+	title.Size = UDim2.new(1, -34, 0, 26)
 	title.TextTruncate = Enum.TextTruncate.AtEnd
 	title.Parent = button
 
@@ -87,7 +87,7 @@ const function clone_tab_page()
 	tab.ScrollingDirection = Enum.ScrollingDirection.Y
 	tab.VerticalScrollBarInset = Enum.ScrollBarInset.None
 	tab.Size = UDim2.fromScale(1, 1)
-	AddPadding(tab, { Bottom = 8, Top = 2, Left = 5, Right = 5 })
+	AddPadding(tab, { Bottom = 12, Top = 5, Left = 6, Right = 6 })
 
 	const box = Instance.new("Frame")
 	box.BackgroundTransparency = 1
@@ -132,7 +132,7 @@ const function clone_nav_button(): TextButton
 	button.AutomaticSize = Enum.AutomaticSize.X
 	button.BackgroundColor3 = Utils.FolderColor
 	button.BorderSizePixel = 0
-	button.Font = Enum.Font.GothamMedium
+	button.Font = Enum.Font.BuilderSansMedium
 	button.TextColor3 = Utils.Muted
 	button.TextSize = 12
 	button.Size = UDim2.fromOffset(0, NAV_HEIGHT)
@@ -167,7 +167,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 		const section = Instance.new("TextLabel")
 		section.BackgroundTransparency = 1
 		section.Size = UDim2.new(1, 0, 0, 21)
-		section.Font = Enum.Font.GothamMedium
+		section.Font = Enum.Font.BuilderSansMedium
 		section.TextSize = 10
 		section.TextXAlignment = Enum.TextXAlignment.Left
 		section.TextColor3 = Color3.fromHex("91A4D0")
@@ -378,7 +378,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 				Size = UDim2.fromOffset(3, if visible then 16 else 0),
 				BackgroundTransparency = if visible then 0 else 1,
 			})
-			button.TextLabel.Font = if visible then Enum.Font.GothamBold else Enum.Font.GothamMedium
+			button.TextLabel.Font = if visible then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
 			Motion.Play(button.TextLabel, Utils.Tween16, {
 				TextColor3 = if visible then Color3.new(1, 1, 1) else Utils.Muted,
 			})

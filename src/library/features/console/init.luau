@@ -2,8 +2,7 @@ const SetupWindow = require("@s/library/elements/window")
 const Prefabs = require("@s/library/features/console/prefabs")
 const CreateOutput = require("@s/library/features/console/output")
 
-const Services = require("@s/services")
-const GuiService = Services.GuiService
+const Bounds = require("@s/library/elements/bounds")
 const GAP = 8
 
 export type Console = {
@@ -31,14 +30,10 @@ return function(parent: ScreenGui, main_window: GuiObject): Console
 			main.Visible = false
 		else
 			const size = window.SetSize(window.GetExpandedSize().X, main_window.AbsoluteSize.Y)
-			const width = size.X
-
-			-- clamp within viewport
 			const viewport = parent.AbsoluteSize
 			const right = main_window.AbsolutePosition.X + main_window.AbsoluteSize.X + GAP
-			const x = math.clamp(right, GAP, math.max(GAP, viewport.X - width - GAP))
-
-			main.Position = UDim2.fromOffset(x, main_window.AbsolutePosition.Y + GuiService:GetGuiInset().Y)
+			const x, y = Bounds(right, main_window.AbsolutePosition.Y, size.X, size.Y, viewport.X, viewport.Y, GAP)
+			main.Position = UDim2.fromOffset(x, y)
 			main.Visible = true
 		end
 	end

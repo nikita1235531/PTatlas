@@ -7,7 +7,7 @@ const function add_row(box: ScrollingFrame, text: string, heading: boolean)
 	const label = Instance.new("TextLabel")
 	label.AutomaticSize = Enum.AutomaticSize.Y
 	label.BackgroundTransparency = 1
-	label.Font = if heading then Enum.Font.GothamBold else Enum.Font.GothamMedium
+	label.Font = if heading then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextSize = if heading then 14 else 13
 	label.TextXAlignment = Enum.TextXAlignment.Left

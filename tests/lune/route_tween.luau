@@ -36,6 +36,8 @@ local function scenario(mode)
 	end
 	local state = {Active = true, Character = character, Root = root, Humanoid = humanoid}
 	local config = {route_tween = true, route_tween_speed = 10}
+	local fast = mode == "max" or mode == "cap"
+	if fast then config.route_tween_speed = if mode == "max" then 100 else 150 end
 	local tick = 0
 	local route
 	local function waitStep()
@@ -55,7 +57,7 @@ local function scenario(mode)
 			if mode == "error" then error("simulated failure") end
 			if mode == "stop" or mode == "wallstop" then state.cancel = true end
 		end
-		return 0.1
+		return if fast then 0.01 else 0.1
 	end
 	local mocks = {
 		["@s/types"] = {}, ["@s/state"] = state, ["@s/core/config"] = {State = config},
@@ -78,12 +80,13 @@ local function scenario(mode)
 	}, {__index = getfenv()}))
 	route = chunk()
 	local path = {{Position = Vector3.new(4, 0, 0)}, {Position = Vector3.new(8, 0, 0)}}
-	local success = mode == "pass" or mode == "r6"
+	local success = fast or mode == "pass" or mode == "r6"
 	assert(route.Run(character, humanoid, root, path, 1, 2) == success, mode)
 	assert(root.CanCollide and not accessory.CanCollide and hat.CanCollide and not added, mode)
 	assert(humanoid.AutoRotate == (mode ~= "off") and warnings == (if mode == "error" then 1 else 0))
+	if fast then assert(tick == 8, mode) end
 	local position = root.CFrame.Position
 	assert(position.Y == 3 and position.X == (if success then 8 elseif mode == "blocked" or mode == "wallstop" then 0 else 2), mode)
 end
-for _, mode in {"pass", "off", "stop", "death", "respawn", "error", "blocked", "unload", "r6", "wallstop"} do scenario(mode) end
-print("Route Tween passed 10 simulations")
+for _, mode in {"pass", "max", "cap", "off", "stop", "death", "respawn", "error", "blocked", "unload", "r6", "wallstop"} do scenario(mode) end
+print("Route Tween passed 12 simulations")

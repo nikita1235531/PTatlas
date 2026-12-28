@@ -8,7 +8,7 @@ local result_instance: any?
 const function pager(parent: Frame, name: string, offset: number)
 	const button = Instance.new("TextButton")
 	Prefs.Bind(button, name)
-	button.Font = Enum.Font.GothamMedium
+	button.Font = Enum.Font.BuilderSansMedium
 	button.TextSize = 11
 	button.TextColor3 = Utils.Text
 	button.BackgroundColor3 = Utils.ObjectLightColor
@@ -33,9 +33,10 @@ const function CreateContents(parent: Frame)
 	text_box.BackgroundColor3 = Utils.ObjectColor
 	text_box.BorderSizePixel = 0
 	text_box.ClearTextOnFocus = false
-	text_box.Font = Enum.Font.GothamMedium
+	text_box.ClipsDescendants = true
+	text_box.Font = Enum.Font.BuilderSansMedium
 	text_box.PlaceholderColor3 = Utils.Muted
-	Prefs.Watch(text_box, function() text_box.PlaceholderText = Prefs.Text("Find a setting to pin…") end)
+	Prefs.Watch(text_box, function() text_box.PlaceholderText = Prefs.Text("Type a setting, then tap ☆ to pin") end)
 	text_box.TextColor3 = Utils.Text
 	text_box.TextSize = 13
 	text_box.TextXAlignment = Enum.TextXAlignment.Left
@@ -47,7 +48,7 @@ const function CreateContents(parent: Frame)
 
 	const result_count = Instance.new("TextLabel")
 	result_count.BackgroundTransparency = 1
-	result_count.Font = Enum.Font.GothamMedium
+	result_count.Font = Enum.Font.BuilderSansMedium
 	result_count.TextColor3 = Utils.Text
 	result_count.TextSize = 11
 	result_count.TextXAlignment = Enum.TextXAlignment.Left
@@ -87,10 +88,9 @@ const function CloneResult()
 		const title = Instance.new("TextLabel")
 		title.Name = "Title"
 		title.BackgroundTransparency = 1
-		title.Font = Enum.Font.GothamMedium
 		title.TextColor3 = Utils.Text
 		title.TextSize = 13
-		title.Font = Enum.Font.GothamBold
+		title.Font = Enum.Font.BuilderSansBold
 		title.TextTruncate = Enum.TextTruncate.AtEnd
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		title.Position = UDim2.fromOffset(34, 4)
@@ -100,7 +100,7 @@ const function CloneResult()
 		const path = Instance.new("TextLabel")
 		path.Name = "Path"
 		path.BackgroundTransparency = 1
-		path.Font = Enum.Font.Gotham
+		path.Font = Enum.Font.BuilderSans
 		path.TextColor3 = Utils.Muted
 		path.TextTransparency = 0.1
 		path.TextSize = 11
@@ -114,7 +114,7 @@ const function CloneResult()
 		value.Name = "Value"
 		value.BackgroundColor3 = Utils.ObjectLightColor
 		value.BorderSizePixel = 0
-		value.Font = Enum.Font.GothamMedium
+		value.Font = Enum.Font.BuilderSansMedium
 		value.TextColor3 = Utils.Text
 		value.TextSize = 12
 		value.TextTruncate = Enum.TextTruncate.AtEnd

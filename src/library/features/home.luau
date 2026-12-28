@@ -36,7 +36,7 @@ const function tint(frame: GuiObject, a: string, b: string, vertical: boolean?)
 end
 
 const function card(parent: Instance, name: string, a: string, b: string)
-	const frame = block(parent, Color3.new(1, 1, 1), 9)
+	const frame = block(parent, Color3.new(1, 1, 1), 11)
 	frame.Name = name
 	frame.ClipsDescendants = true
 	const border = Utils.AddBorder(frame, Utils.Ice)
@@ -54,7 +54,7 @@ end
 -- One short sweep behind the text on entry. Its edges are fully transparent
 -- at rest and the gradient never runs a background loop.
 const function add_shine(hero: Frame)
-	const light = block(hero, WHITE, 9)
+	const light = block(hero, WHITE, 11)
 	light.Name = "Shine"
 	light.Interactable = false
 	light.Size = UDim2.fromScale(1, 1)
@@ -77,7 +77,7 @@ const function text(parent: Instance, value: string, x: number, y: number, width
 	label.BackgroundTransparency = 1
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextTruncate = Enum.TextTruncate.AtEnd
-	label.Font = if bold then Enum.Font.GothamBold else Enum.Font.GothamMedium
+	label.Font = if bold then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
 	label.TextColor3 = if bold then WHITE else SUBTLE
 	label.TextSize = size
 	if value == "—" or value == "" then
@@ -111,9 +111,10 @@ const function action(parent: Instance, title: string, x: number, y: number, wid
 	const button = Instance.new("TextButton")
 	button.BackgroundColor3 = WHITE
 	button.BorderSizePixel = 0
-	button.Font = Enum.Font.GothamBold
+	button.Font = Enum.Font.BuilderSansBold
 	button.TextColor3 = Color3.fromHex("101938")
-	button.TextSize = 11
+	button.TextSize = 12
+	button.TextTruncate = Enum.TextTruncate.AtEnd
 	button.Text = title
 	button.Position = UDim2.fromOffset(x, y)
 	button.Size = UDim2.fromOffset(width, 24)
@@ -170,7 +171,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		const row = block(hero, WHITE, 0)
 		row.Size = UDim2.fromOffset(166, 18)
 		row.BackgroundTransparency = 1
-		text(row, entry[1], 0, 0, 88, 10)
+		text(row, entry[1], 0, 0, 88, 11)
 		const value = bind(text(row, "—", 88, 0, 74, 11, true), entry[2])
 		value.TextXAlignment = Enum.TextXAlignment.Right
 		stats[i] = row
@@ -275,7 +276,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		const name = text(pots, "—", 30, y, 112, 10)
 		const zone = bind(text(pots, "", 0, y, 97, 10), `home_zone_{i}`)
 		zone.Position = UDim2.new(0.5, 0, 0, y)
-		zone.Size = UDim2.new(0.5, -59, 0, 15)
+		zone.Size = UDim2.new(0.5, -65, 0, 15)
 		const growth = bind(text(pots, "", 0, y, 49, 10, true), `home_growth_{i}`)
 		growth.Position = UDim2.new(1, -60, 0, y)
 		growth.TextXAlignment = Enum.TextXAlignment.Right
@@ -283,7 +284,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 			name.Text = if value == "" then Prefs.Text("Empty slot") else tostring(value)
 			icon.Image = Icons.Planters[tostring(value)] or ""
 		end)
-		name.Size = UDim2.new(0.5, -33, 0, 15)
+		name.Size = UDim2.new(0.5, -37, 0, 15)
 	end
 	index("Planter growth", pots, "Section")
 
@@ -381,7 +382,8 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	index("Copy Discord", copy_discord, "Button")
 
 	const function layout()
-		const width = root.AbsoluteSize.X
+		const width = math.floor(root.AbsoluteSize.X)
+		if width <= 0 then return end
 		const dims = HomeLayout(width)
 		for i, pair in totals do
 			const x = dims.Inset + dims.Span * (i-1)
@@ -404,7 +406,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		root.Size = UDim2.new(1, 0, 0, top + 280)
 		hero.Size = UDim2.new(1, 0, 0, height)
 		mark.Size = UDim2.fromOffset(dims.BeeWidth, dims.BeeHeight)
-		mark.Position = UDim2.new(1, -4 - dims.BeeWidth / 2, 0, dims.BeeY)
+		mark.Position = UDim2.new(1, -8 - dims.BeeWidth / 2, 0, dims.BeeY)
 		pattern.Visible = dims.BeeHeight >= 56 and dims.BeeY == 50
 		for i, row in stats do
 			row.Position = if wide

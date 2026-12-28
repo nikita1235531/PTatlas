@@ -2457,7 +2457,9 @@ Movement="Движение",
 	["Start Minimized"] = "Запускать свёрнутым",
 	["Window Title"] = "Заголовок окна",
 	["Window Background"] = "Фон окна",
-	["Window Scale"] = "Масштаб",
+	["Window Width (px)"] = "Ширина панели (пикс.)",
+	["Window Height (px)"] = "Высота панели (пикс.)",
+	["Reset Window Size"] = "Сбросить размер панели",
 	["Configure Color"] = "Цвет акцента",
 	["Anti Lag"] = "Оптимизация",
 	["Hide Tokens"] = "Скрыть токены",
@@ -2522,7 +2524,7 @@ All="Все",
 Prev="Назад",
 Next="Далее",
 of="из",
-	["Find a setting to pin…"] = "Найдите настройку и нажмите ☆…",
+	["Type a setting, then tap ☆ to pin"] = "Введите настройку и нажмите ☆",
 	["↑ ↓ Select   ·   Enter Open   ·   Esc Back"] = "↑ ↓ Выбор   ·   Enter Открыть   ·   Esc Назад",
 	["No results. Try a different name."] = "Ничего не найдено. Измените запрос.",
 	["1 result   ·   Enter to open"] = "1 результат   ·   Enter Открыть",
@@ -2591,65 +2593,85 @@ const d = a.A()
 const e = "atlas/_pt_ui.json"
 const f= {}
 local g = false
-const h = Instance.new"BindableEvent"
+local h const i = Instance.new"BindableEvent"
+
 pcall(function()
 	if not isfile(e) then return end
-	const i = c:JSONDecode(readfile(e))
-	g = i.english == true
-	if type(i.pins) == "table" then
-		for j, k in ipairs(i.pins) do
-			if type(k) == "string" and not table.find(f, k) then
-				table.insert(f, k)
+	const j = c:JSONDecode(readfile(e))
+	g = j.english == true
+	const k, l = j.width, j.height
+	if type(k) == "number" and type(l) == "number" and k > 0 and l > 0 and k < math.huge and l < math.huge then
+		h = Vector2.new(math.round(k), math.round(l))
+	end
+	if type(j.pins) == "table" then
+		for m, n in ipairs(j.pins) do
+			if type(n) == "string" and not table.find(f, n) then
+				table.insert(f, n)
 				if #f == 3 then break end
 			end
 		end
 	end
 end)
 
-const function i(j)
-	h:Fire(j)
-	const k = pcall(function()
-		if not isfolder"atlas"then makefolder"atlas"end
-		writefile(e, c:JSONEncode{english = g, pins = f})
-	end)
-	if not k then warn"PTatlas: UI preferences are available only for this session"end
-end
-
 const function j(k)
-return if g then k else d(k)
-end
-
-const function k(l, m, n)
-	const o = h.Event:Connect(function(o)
-		if o or n then m() end
+	if k ~= nil then i:Fire(k) end
+	const l = pcall(function()
+		if not isfolder"atlas"then makefolder"atlas"end
+		const l = h
+		writefile(e, c:JSONEncode{
+			english = g,
+			pins = f,
+			width = if l then l.X else nil,
+			height = if l then l.Y else nil,
+		})
 	end)
-	l.Destroying:Once(function() o:Disconnect() end)
-	m()
+	if not l then warn"PTatlas: UI preferences are available only for this session"end
 end
 
-const function l(m, n)
-	k(m, function() m.Text = j(n) end)
+const function k(l)
+return if g then l else d(l)
+end
+
+const function l(m, n, o)
+	const p = i.Event:Connect(function(p)
+		if p or o then n() end
+	end)
+	m.Destroying:Once(function() p:Disconnect() end)
+	n()
+end
+
+const function m(n, o)
+	l(n, function() n.Text = k(o) end)
 end
 
 return {
-	Text = j,
-	Bind = l,
-	Watch = k,
+	Text = k,
+	Bind = m,
+	Watch = l,
 	Pins = f,
+	WindowSize = function()
+return h or Vector2.new(800, 498)
+	end,
+	SetWindowSize = function(n)
+		if n ~= h then
+			h = n
+			j(nil)
+		end
+	end,
 	English = function() return g end,
 	ToggleLanguage = function()
 		g = not g
-		i(true)
+		j(true)
 	end,
-	TogglePin = function(m)
-		const n = table.find(f, m)
-		if n then
-			table.remove(f, n)
+	TogglePin = function(n)
+		const o = table.find(f, n)
+		if o then
+			table.remove(f, o)
 		else
 			if #f == 3 then table.remove(f, 1) end
-			table.insert(f, m)
+			table.insert(f, n)
 		end
-		i(false)
+		j(false)
 	end,
 }
 end a.B=function()local c=a.cache.B if not c then c={c=b()}a.cache.B=c end return c.c end end do local function b()
@@ -5362,8 +5384,12 @@ k(
 
 return i
 end a.ae=function()local c=a.cache.ae if not c then c={c=b()}a.cache.ae=c end return c.c end end do local function b()
-return function(c, d, e, f, g, h)
-	return math.clamp(c, 0, math.max(0, g - e)), math.clamp(d, 0, math.max(0, h - f))
+return function(c, d, e, f, g, h, i)
+	const j = math.max(0, g - e)
+	const k = math.max(0, h - f)
+	const l = math.min(i or 0, j / 2)
+	const m = math.min(i or 0, k / 2)
+	return math.clamp(c, l, j - l), math.clamp(d, m, k - m)
 end
 end a.af=function()local c=a.cache.af if not c then c={c=b()}a.cache.af=c end return c.c end end do local function b()
 const c = a.h()
@@ -5516,9 +5542,10 @@ k.Name = "Bar"
 
 const m = Instance.new"TextLabel"
 m.BackgroundTransparency = 1
-	m.Font = Enum.Font.GothamBold
+	m.Font = Enum.Font.BuilderSansBold
 	m.TextColor3 = Color3.new(1, 1, 1)
 	m.TextSize = 14
+	m.TextTruncate = Enum.TextTruncate.AtEnd
 	m.TextXAlignment = Enum.TextXAlignment.Left
 	m.Position = UDim2.fromOffset(10, -1.5)
 	m.Size = UDim2.new(1, -45, 1, 0)
@@ -5536,100 +5563,105 @@ i = k
 	return k:Clone()
 end
 
-return function(k, l, m, n)
-	const o = j()
-	o.BackgroundColor3 = d.TabsBackColor
+return function(
+	k,
+	l,
+	m,
+	n,
+	o,
+	p
+)
+	const q = j()
+	q.BackgroundColor3 = d.TabsBackColor
 
-const p = o.TextLabel
-	p.Text = l
+const r = q.TextLabel
+	r.Text = l
 
-local q = false
-	local r
+local s = false
+	local t
 do
-		const s = Instance.new"UIDragDetector"
-s.ResponseStyle = Enum.UIDragDetectorResponseStyle.CustomOffset
-		s.Parent = o
+		const u = Instance.new"UIDragDetector"
+u.ResponseStyle = Enum.UIDragDetectorResponseStyle.CustomOffset
+		u.Parent = q
 
-local t
-local u
 local v
-local w = false
+local w
+local x
+local y = false
 
-const function x(y)
-if t and u then
-				const z = y - t
-				if z.Magnitude >= 5 then w = true end
-				if n then
-					if not w then return u end
-					const A = k.AbsoluteSize
-					const B = n.AbsoluteSize
-					const C,D = c(u.X.Offset + z.X, u.Y.Offset + z.Y,
-						A.X, A.Y, B.X, B.Y)
-					return UDim2.fromOffset(C,D)
-				end
-				return u + UDim2.fromOffset(z.X, z.Y)
+const function z(A)
+if v and w then
+				const B = A - v
+				if B.Magnitude >= 5 then y = true end
+				if not y then return w end
+				const C = k.AbsoluteSize
+				const D = n.AbsoluteSize
+				const E, F = c(w.X.Offset + B.X, w.Y.Offset + B.Y,
+					C.X, C.Y, D.X, D.Y, 8)
+				return UDim2.fromOffset(E, F)
 			end
 			return nil
 		end
 
-const function y()
-			if v then
-				k.Position = v
-				v = nil
+const function A()
+			if x then
+				k.Position = x
+				x = nil
 			end
 		end
 
-s.DragStart:Connect(function(z)
-			w = false
-			t = z
-			u = k.Position
+u.DragStart:Connect(function(B)
+			o()
+			y = false
+			v = B
+			w = k.Position
+			x = nil
+		end)
+
+u.DragContinue:Connect(function(B)
+			const C = x ~= nil
+			x = z(B)
+
+if x and not C then
+				h:Once(A)
+			end
+		end)
+
+u.DragEnd:Connect(function(B)
+			x = z(B)
+			A()
+
+if p and s and v and not y then
+				t(false)
+			end
 			v = nil
-		end)
-
-s.DragContinue:Connect(function(z)
-			const A = v ~= nil
-			v = x(z)
-
-if v and not A then
-				h:Once(y)
-			end
-		end)
-
-s.DragEnd:Connect(function(z)
-			v = x(z)
-			y()
-
-if n and q and t and not w then
-				r(false)
-			end
-			t = nil
-			u = nil
+			w = nil
 		end)
 	end
 
-const s = o.UICorner
-	const t = o.ImageButton
+const u = q.UICorner
+	const v = q.ImageButton
 
-r = function(u)
+t = function(w)
 
-if q == u then return end
-		q = u
+if s == w then return end
+		s = w
 
-g.Play(t, d.Tween16, {
-			Rotation = if q then 180 else 90,
+g.Play(v, d.Tween16, {
+			Rotation = if s then 180 else 90,
 		})
 
-s.BottomLeftRadius = UDim.new(0, if q then 4 else 0)
-		s.BottomRightRadius = UDim.new(0, if q then 4 else 0)
-		m(q)
+u.BottomLeftRadius = UDim.new(0, if s then 4 else 0)
+		u.BottomRightRadius = UDim.new(0, if s then 4 else 0)
+		m(s)
 	end
 
-t.Activated:Connect(function()
-		r(not q)
+v.Activated:Connect(function()
+		t(not s)
 	end)
 
-o.Parent = k
-	return o, r
+q.Parent = k
+	return q, t
 end
 end a.ah=function()local c=a.cache.ah if not c then c={c=b()}a.cache.ah=c end return c.c end end do local function b()
 const c = a.af()
@@ -5637,128 +5669,221 @@ const d = a.ag()
 const e = a.ah()
 const f = a.Y()
 
-const function g(h, i, j)
-const k = math.max(120, h.X - 16)
-	const l = math.max(120, h.Y - 16)
-	const m = math.min(i.X, k)
-	const n = math.min(i.Y, l)
+const g = TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+const h = TweenInfo.new(0.26, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+
+const function i(j, k, l)
+const m = math.max(120, j.X - 16)
+	const n = math.max(120, j.Y - 16)
+	const o = math.min(k.X, m)
+	const p = math.min(k.Y, n)
 
 return Vector2.new(
-		math.clamp(j.X, m, k),
-		math.clamp(j.Y, n, l)
+		math.clamp(math.round(l.X), o, m),
+		math.clamp(math.round(l.Y), p, n)
 	)
 end
 
 return function(
-	h,
-	i,
 	j,
 	k,
 	l,
-	m
+	m,
+	n,
+	o
 )
-	local n = g(j.AbsoluteSize, l, k)
-	local o = false
-	const p = if m and m.HeaderHeight then m.HeaderHeight else 25
+	local p = i(l.AbsoluteSize, n, m)
+	local q = false
+	const r = if o and o.HeaderHeight then o.HeaderHeight else 25
 
-const function q()
-const r = if o and m and m.CompactWidth then math.min(n.X, m.CompactWidth) else n.X
-		return UDim2.fromOffset(r, if o then p else n.Y)
+const function s()
+const t = if q and o and o.CompactWidth then math.min(p.X, o.CompactWidth) else p.X
+		return UDim2.fromOffset(t, if q then r else p.Y)
 	end
 
-const r = if m then m.OnSizeChanged else nil
-	h.Size = q()
+const t = if o then o.OnSizeChanged else nil
+	j.Size = s()
 
-const s = Instance.new"Frame"
-s.AnchorPoint = Vector2.new(1, 1)
-	s.BackgroundTransparency = 1
-	s.Position = UDim2.fromScale(1, 1)
-	s.Size = UDim2.fromOffset(20, 20)
-	s.ZIndex = 5
-	s.Parent = h
-	for t = 1, 3 do
-		for u = 1, t do
-			const v = Instance.new"Frame"
-v.BorderSizePixel = 0
-			v.BackgroundColor3 = f.Muted
-			v.BackgroundTransparency = 0.4
-			v.Size = UDim2.fromOffset(2, 2)
-			v.Position = UDim2.fromOffset(19 - 4 * u, 3 + 4 * t)
-			v.Parent = s
+const u = Instance.new"Frame"
+u.Name = "ResizeHandle"
+	u.Active = true
+	u.AnchorPoint = Vector2.new(1, 1)
+	u.BackgroundTransparency = 1
+	u.Position = UDim2.fromScale(1, 1)
+	u.Size = UDim2.fromOffset(26, 26)
+	u.ZIndex = 5
+	u.Parent = j
+	for v = 1, 3 do
+		for w = 1, v do
+			const x = Instance.new"Frame"
+x.BorderSizePixel = 0
+			x.BackgroundColor3 = f.Ice
+			x.BackgroundTransparency = 0.12
+			x.Size = UDim2.fromOffset(3, 3)
+			x.Position = UDim2.fromOffset(23 - 5 * w, 3 + 5 * v)
+			f.AddCorner(x, 2)
+			x.Parent = u
 		end
 	end
 
-local t
-local u
-const v = m and m.CompactWidth ~= nil
-	const w, x = e(h, i, function(w)
-		if t then t:Cancel() end
-		o = w
-		s.Visible = not o
-		const x = q()
-		local y = h.Position
-		if v then
-			if not o then u = h.AbsolutePosition end
-			const z = if o and u then u else h.AbsolutePosition
-			const A = j.AbsoluteSize
-			const B, C = c(z.X, z.Y, x.X.Offset, x.Y.Offset, A.X, A.Y)
-			y = UDim2.fromOffset(B, C)
-			const D = h:FindFirstChildOfClass"UICorner"
-if D then
-				d.Play(D, d.Enter, {CornerRadius = UDim.new(0, if o then p / 2 else 10)})
+const v = Instance.new"TextLabel"
+v.Name = "Dimensions"
+	v.AnchorPoint = Vector2.new(1, 1)
+	v.Position = UDim2.new(1, -28, 1, -5)
+	v.Size = UDim2.fromOffset(104, 22)
+	v.BackgroundColor3 = f.ObjectLightColor
+	v.TextColor3 = f.Ice
+	v.Font = Enum.Font.BuilderSansBold
+	v.TextSize = 12
+	v.BorderSizePixel = 0
+	v.ZIndex = 9
+	v.Visible = false
+	f.AddCorner(v, 5)
+	v.Parent = j
+
+local w = false
+	local x
+local y
+const z = o and o.CompactWidth ~= nil
+	const A = j:FindFirstChildOfClass"UICorner"
+const B = if A then A.CornerRadius else UDim.new()
+	local C
+
+const function D(E, F)
+const G = l.AbsoluteSize
+		const H, I = c(E.X.Offset, E.Y.Offset, F.X.Offset, F.Y.Offset, G.X, G.Y, 8)
+		return UDim2.fromOffset(H, I)
+	end
+
+const function E(F)
+		if x then x:Cancel() end
+		const G = if z then (if q then h else g) else d.Enter
+		const H = d.Create(j, G, {
+			Size = s(),
+			Position = F,
+			BackgroundTransparency = if z then (if q then 0.18 else 0.09) else j.BackgroundTransparency,
+		})
+		x = H
+		C = F
+		H.Completed:Once(function()
+			if x == H then
+				x = nil
+				C = nil
+			end
+		end)
+		H:Play()
+		return H
+	end
+
+const function F()
+		const G = C
+		if not G or not x then return end
+		x:Cancel()
+		x = nil
+		C = nil
+		j.Size = s()
+		j.Position = G
+		if z then j.BackgroundTransparency = if q then 0.18 else 0.09 end
+	end
+
+const function G()
+		if not z or q then return end
+		F()
+		const H = D(j.Position, s())
+		j.Position = H
+		if not d.Enabled() then return end
+		const I = math.round(p.X * 0.035)
+		const J = math.round(p.Y * 0.035)
+		j.Size = UDim2.fromOffset(p.X - 2 * I, p.Y - 2 * J)
+		j.Position = UDim2.fromOffset(H.X.Offset + I, H.Y.Offset + J)
+		j.BackgroundTransparency = 0.4
+		E(H)
+	end
+
+const H, I = e(j, k, function(H)
+		q = H
+		u.Visible = not q
+		w = false
+		v.Visible = false
+		local I = C or j.Position
+		if z then
+			if not q then y = I end
+			if q and y then I = y end
+			if A then
+				d.Play(A, d.Enter, {
+					CornerRadius = if q then UDim.new(0, r / 2) else B,
+				})
 			end
 		end
-		if m and m.OnCollapsed then m.OnCollapsed(o) end
-		const z = if v then TweenInfo.new(0.32, Enum.EasingStyle.Quart, Enum.EasingDirection.Out) else d.Enter
-		const A = d.Create(h, z, {
-			Size = x,
-			Position = y,
-			BackgroundTransparency = if v then (if o then 0.18 else 0.09) else h.BackgroundTransparency,
-		})
-		t = A
-		A:Play()
-		return A
-	end, if v then j else nil)
+		if o and o.OnCollapsed then o.OnCollapsed(q) end
+		return E(D(I, s()))
+	end, l, F, z == true)
 
-const function y(z, A)
-if t then
-			t:Cancel()
-			t = nil
-		end
-		n = g(j.AbsoluteSize, l, Vector2.new(z, A))
-		h.Size = q()
+const function J(K, L)
+F()
+		p = i(l.AbsoluteSize, n, Vector2.new(K, L))
+		const M = s()
+		j.Size = M
+		j.Position = D(j.Position, M)
 
-if r then r(n) end
-		return n
+if t then t(p) end
+		return p
 	end
 
-const z = Instance.new"UIDragDetector"
-z.ResponseStyle = Enum.UIDragDetectorResponseStyle.CustomOffset
-	z.Parent = s
+const K = Instance.new"UIDragDetector"
+K.ResponseStyle = Enum.UIDragDetectorResponseStyle.CustomOffset
+	K.Parent = u
 
-local A
-local B
+local L
+local M
 
-z.DragStart:Connect(function(C)
-		A = C
-		B = h.AbsoluteSize
+const function N()
+		v.Text = `{p.X} × {p.Y}`
+		v.Visible = true
+	end
+
+u.MouseEnter:Connect(N)
+	u.MouseLeave:Connect(function()
+		if not w then v.Visible = false end
 	end)
 
-z.DragContinue:Connect(function(C)
-		const D = B + (C - A)
-		y(D.X, D.Y)
+K.DragStart:Connect(function(O)
+		F()
+		w = true
+		L = O
+		M = p
+		N()
 	end)
 
-const function C()
-return n
+const function O(P)
+		if not w then return end
+		const Q = M + (P - L)
+		J(Q.X, Q.Y)
+		N()
+	end
+
+K.DragContinue:Connect(O)
+	K.DragEnd:Connect(function(P)
+		if not w then return end
+		O(P)
+		w = false
+		v.Visible = false
+		if o and o.OnResizeEnd and p ~= M then
+			o.OnResizeEnd(p)
+		end
+	end)
+
+const function P()
+return p
 	end
 
 return {
-		Bar = w,
-		SetCollapsed = x,
+		Bar = H,
+		SetCollapsed = I,
 
-SetSize = y,
-		GetExpandedSize = C,
+Present = G,
+		SetSize = J,
+		GetExpandedSize = P,
 	}
 end
 end a.ai=function()local c=a.cache.ai if not c then c={c=b()}a.cache.ai=c end return c.c end end do local function b()
@@ -5774,7 +5899,7 @@ e = i
 i.BackgroundColor3 = d.ObjectColor
 		i.BackgroundTransparency = 0.35
 		i.BorderSizePixel = 0
-		i.Font = Enum.Font.GothamBold
+		i.Font = Enum.Font.BuilderSansBold
 		i.TextColor3 = Color3.new(1, 1, 1)
 		i.TextSize = 12
 		i.Size = UDim2.new(0, 60, 0.8, 0)
@@ -5789,95 +5914,90 @@ const i = e:Clone()
 	return i
 end
 end a.aj=function()local c=a.cache.aj if not c then c={c=b()}a.cache.aj=c end return c.c end end do local function b()
-const c = a.a()
-const d = c.GuiService
+const c = a.af()
 
-const e = a.Y()
-const f = e.AddCorner
-const g = e.AddPadding
-const h = e.AddListLayout
+const d = a.Y()
+const e = d.AddCorner
+const f = d.AddPadding
+const g = d.AddListLayout
 
-const i = a.ai()
-const j = a.aj()
+const h = a.ai()
+const i = a.aj()
 
-const k = 8
-local l
+const j = 8
+local k
 
-const function m()
-	if not l then
-		const n = Instance.new"Frame"
-n.Name = "Modal"
-		n.Active = true
-		n.BackgroundColor3 = e.ModalBackgroundColor
+const function l()
+	if not k then
+		const m = Instance.new"Frame"
+m.Name = "Modal"
+		m.Active = true
+		m.BackgroundColor3 = d.ModalBackgroundColor
+		m.BorderSizePixel = 0
+		m.ClipsDescendants = true
+		e(m, 4)
+
+const n = Instance.new"ScrollingFrame"
+n.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		n.BackgroundTransparency = 1
 		n.BorderSizePixel = 0
-		n.ClipsDescendants = true
-		f(n, 4)
+		n.CanvasSize = UDim2.new()
+		n.ScrollBarThickness = 6
+		n.ScrollingDirection = Enum.ScrollingDirection.Y
+		n.Size = UDim2.fromScale(1, 1)
 
-const o = Instance.new"ScrollingFrame"
-o.AutomaticCanvasSize = Enum.AutomaticSize.Y
-		o.BackgroundTransparency = 1
-		o.BorderSizePixel = 0
-		o.CanvasSize = UDim2.new()
-		o.ScrollBarThickness = 6
-		o.ScrollingDirection = Enum.ScrollingDirection.Y
-		o.Size = UDim2.fromScale(1, 1)
+const o = g(n, 4)
+		o.HorizontalAlignment = Enum.HorizontalAlignment.Center
 
-const p = h(o, 4)
-		p.HorizontalAlignment = Enum.HorizontalAlignment.Center
+f(n, { Left = 10, Right = 10, Top = 35, Bottom = 10 })
+		n.Parent = m
 
-g(o, { Left = 10, Right = 10, Top = 35, Bottom = 10 })
-		o.Parent = n
+const p = Instance.new"TextBox"
+p.BackgroundColor3 = d.ObjectColor
+		p.BorderSizePixel = 0
+		p.ClearTextOnFocus = true
+		p.Font = Enum.Font.BuilderSansBold
+		p.TextColor3 = Color3.new(1, 1, 1)
+		p.TextSize = 13
+		p.PlaceholderText = "Search"
+		p.Text = ""
+		p.Size = UDim2.fromOffset(150, 20)
+		e(p, 4)
+		f(p, { Bottom = 4 })
+		p.Parent = n
 
-const q = Instance.new"TextBox"
-q.BackgroundColor3 = e.ObjectColor
-		q.BorderSizePixel = 0
-		q.ClearTextOnFocus = true
-		q.Font = Enum.Font.GothamBold
-		q.TextColor3 = Color3.new(1, 1, 1)
-		q.TextSize = 13
-		q.PlaceholderText = "Search"
-		q.Text = ""
-		q.Size = UDim2.fromOffset(150, 20)
-		f(q, 4)
-		g(q, { Bottom = 4 })
-		q.Parent = o
-
-l = n
+k = m
 	end
 
-return (l
+return (k
 
 ):Clone()
 end
 
-return function(n, o, p, q)
-	const r = m()
-	const s = r.ScrollingFrame
+return function(m, n, o, p)
+	const q = l()
+	const r = q.ScrollingFrame
 
-const t = Vector2.new(300, if o then o.AbsoluteSize.Y else 520)
-	const u = i(r, p, n, t, q or Vector2.new(300, 200))
-	const v = u.GetExpandedSize().X
+const s = Vector2.new(300, if n then n.AbsoluteSize.Y else 520)
+	const t = h(q, o, m, s, p or Vector2.new(300, 200))
+	const u = t.GetExpandedSize()
+	const v = m.AbsoluteSize
+	const w = if n then n.AbsolutePosition.X + n.AbsoluteSize.X + j else j
+	const x = if n then n.AbsolutePosition.Y else j
+	const y, z = c(w, x, u.X, u.Y, v.X, v.Y, j)
+	q.Position = UDim2.fromOffset(y, z)
+	t.Bar.TextLabel.Size = UDim2.new(1, -108, 1, 0)
+	q.Parent = m
 
-const w = n.AbsoluteSize
-	local x = if o then o.AbsolutePosition.X + o.AbsoluteSize.X + k else k
-
-if x + v > w.X then
-		x = math.max(8, w.X - v - k)
-	end
-
-const y = if o then o.AbsolutePosition.Y + d:GetGuiInset().Y else k
-	r.Position = UDim2.fromOffset(x, y)
-	r.Parent = n
-
-const z = j(u.Bar, "Close", UDim2.new(1, -90, 0, 3.5))
-	z.Activated:Once(function()
-		r:Destroy()
+const A = i(t.Bar, "Close", UDim2.new(1, -90, 0, 3.5))
+	A.Activated:Once(function()
+		q:Destroy()
 	end)
 
 return {
-		Instance = r,
-		Box = s,
-		Bar = u.Bar,
+		Instance = q,
+		Box = r,
+		Bar = t.Bar,
 	}
 end
 end a.ak=function()local c=a.cache.ak if not c then c={c=b()}a.cache.ak=c end return c.c end end do local function b()
@@ -5908,7 +6028,7 @@ const function g(h, i, j)
 	const k = Instance.new"TextLabel"
 k.AutomaticSize = Enum.AutomaticSize.Y
 	k.BackgroundTransparency = 1
-	k.Font = if j then Enum.Font.GothamBold else Enum.Font.GothamMedium
+	k.Font = if j then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
 	k.TextColor3 = Color3.new(1, 1, 1)
 	k.TextSize = if j then 14 else 13
 	k.TextXAlignment = Enum.TextXAlignment.Left
@@ -6201,7 +6321,7 @@ t.Name = "Check"
 
 const u = Instance.new"TextLabel"
 u.BackgroundTransparency = 1
-		u.Font = Enum.Font.GothamMedium
+		u.Font = Enum.Font.BuilderSansMedium
 		u.TextColor3 = l.Text
 		u.TextSize = 12
 		u.TextXAlignment = Enum.TextXAlignment.Left
@@ -6411,7 +6531,7 @@ return function(i, j, k, l)
 h = m
 
 m.BackgroundTransparency = 1
-		m.Font = Enum.Font.GothamMedium
+		m.Font = Enum.Font.BuilderSansMedium
 		m.TextColor3 = g.Text
 		m.TextSize = 12
 		m.TextTruncate = Enum.TextTruncate.AtEnd
@@ -6762,7 +6882,7 @@ q.BackgroundColor3 = h.BackgroundColor
 		q.TextTruncate = Enum.TextTruncate.AtEnd
 		q.RichText = true
 		j(q, { Left = 5, Right = 5 })
-		q.Font = Enum.Font.GothamBold
+		q.Font = Enum.Font.BuilderSansBold
 		q.TextColor3 = Color3.fromRGB(235, 235, 235)
 		q.TextSize = 12
 		q.TextXAlignment = Enum.TextXAlignment.Left
@@ -7496,7 +7616,7 @@ o.BackgroundColor3 = i.ObjectLightColor
 const p = Instance.new"TextLabel"
 p.Name = "Title"
 		p.BackgroundTransparency = 1
-		p.Font = Enum.Font.GothamMedium
+		p.Font = Enum.Font.BuilderSansMedium
 		p.TextColor3 = i.Text
 		p.TextSize = 12
 		p.TextXAlignment = Enum.TextXAlignment.Left
@@ -7509,7 +7629,7 @@ const q = p:Clone()
 		q.Name = "Value"
 		q.TextXAlignment = Enum.TextXAlignment.Right
 		q.Text = "0"
-		q.Font = Enum.Font.GothamBold
+		q.Font = Enum.Font.BuilderSansBold
 		q.TextSize = 11
 		q.Position = UDim2.new(1, -50, 0.5, -10)
 		q.Size = UDim2.fromOffset(45, 20)
@@ -7873,7 +7993,7 @@ const t = Instance.new"TextButton"
 t.AutoButtonColor = false
 		t.BackgroundColor3 = i.ObjectColor
 		t.BorderSizePixel = 0
-		t.Font = Enum.Font.GothamMedium
+		t.Font = Enum.Font.BuilderSansMedium
 		t.TextColor3 = i.Text
 		t.TextSize = 12
 		t.TextXAlignment = Enum.TextXAlignment.Left
@@ -7894,7 +8014,7 @@ t.Text = ""
 		const v = Instance.new"TextLabel"
 v.Name = "Caption"
 		v.BackgroundTransparency = 1
-		v.Font = Enum.Font.GothamMedium
+		v.Font = Enum.Font.BuilderSansMedium
 		v.TextColor3 = i.Text
 		v.TextSize = 12
 		v.TextXAlignment = Enum.TextXAlignment.Left
@@ -7905,7 +8025,7 @@ v.Name = "Caption"
 const w = v:Clone()
 		w.Name = "Value"
 		w.AnchorPoint = Vector2.new(1, 0)
-		w.Font = Enum.Font.GothamBold
+		w.Font = Enum.Font.BuilderSansBold
 		w.TextColor3 = Color3.fromRGB(241, 241, 241)
 		w.TextSize = 11
 		w.TextXAlignment = Enum.TextXAlignment.Right
@@ -7924,7 +8044,7 @@ x.BackgroundColor3 = i.ObjectColor
 const y = Instance.new"TextBox"
 y.BackgroundColor3 = i.ObjectLightColor
 		y.BorderSizePixel = 0
-		y.Font = Enum.Font.GothamMedium
+		y.Font = Enum.Font.BuilderSansMedium
 		y.PlaceholderColor3 = Color3.fromRGB(165, 165, 165)
 		y.PlaceholderText = "Search..."
 		y.TextColor3 = i.Text
@@ -7966,7 +8086,7 @@ const t = Instance.new"TextButton"
 t.AutoButtonColor = false
 	t.BackgroundTransparency = 1
 	t.BorderSizePixel = 0
-	t.Font = Enum.Font.GothamMedium
+	t.Font = Enum.Font.BuilderSansMedium
 	t.TextColor3 = i.Text
 	t.TextSize = 12
 	t.TextXAlignment = Enum.TextXAlignment.Left
@@ -8095,7 +8215,7 @@ M.Text = if Z == 0 then c.Text"None"elseif Z == #D then c.Text"All"else `{Z} {c.
 		else
 			M.Text = if type(U) == "string" then U else ""
 		end
-		const aa = q:GetTextSize(M.Text, 11, Enum.Font.GothamBold, Vector2.new(1000, 20))
+		const aa = q:GetTextSize(M.Text, 11, Enum.Font.BuilderSansBold, Vector2.new(1000, 20))
 		N = if M.Text == "" then 0 else math.max(58, aa.X + 6)
 		O()
 
@@ -8423,7 +8543,7 @@ const o = Instance.new"TextLabel"
 o.BackgroundColor3 = Color3.fromRGB(1, 1, 1)
 	o.BackgroundTransparency = 0.3
 	o.BorderSizePixel = 0
-	o.Font = Enum.Font.Highway
+	o.Font = Enum.Font.BuilderSans
 	o.TextColor3 = Color3.new(1, 1, 1)
 	o.TextSize = 20
 	o.TextWrapped = true
@@ -10394,7 +10514,7 @@ return ab.Tab("Settings", ac.SettingsIcon, {
 		ab.Switch("Route Tween", "route_tween", false, {
 			Tooltip = "Fly straight to fields. Other destinations keep their routes. Your account may be banned.",
 		}),
-		ab.Slider("Tween Speed", "route_tween_speed", 8, 60, 24, { ShowIf = { Id = "route_tween" } }),
+		ab.Slider("Tween Speed", "route_tween_speed", 8, 100, 24, { ShowIf = { Id = "route_tween" } }),
 		ab.Switch("Use Red Cannon", "cannon", false),
 		ab.Switch("Use Jump Shortcuts", "jump_shortcuts", false),
 		ab.Switch("Use Glider", "glider", false),
@@ -10420,7 +10540,9 @@ ab.Folder("User Interface", {
 
 ab.TextBox("Window Title", "window_title", ""),
 		ab.TextBox("Window Background", "window_background", ""),
-		ab.TextBox("Window Scale", "window_scale", nil, { Number = true }),
+		ab.TextBox("Window Width (px)", "window_width", nil, { Number = true }),
+		ab.TextBox("Window Height (px)", "window_height", nil, { Number = true }),
+		ab.Button("Reset Window Size", "reset_window_size"),
 		ab.ColorPicker("Configure Color", "color", `#{ac.OriginalColor:ToHex()}`),
 	}, { Enabled_D = true }),
 
@@ -10574,12 +10696,12 @@ const aj = af(ai, "Message", 0)
 const ak = af(aj, "Header", 18)
 		ak.AutomaticSize = Enum.AutomaticSize.Y
 
-const al = ae(ak, "Title", Enum.Font.GothamBold, 14)
+const al = ae(ak, "Title", Enum.Font.BuilderSansBold, 14)
 		al.AutomaticSize = Enum.AutomaticSize.Y
 		al.Size = UDim2.fromScale(1, 0)
 		al.TextWrapped = true
 
-const am = ae(ak, "Countdown", Enum.Font.GothamMedium, 11)
+const am = ae(ak, "Countdown", Enum.Font.BuilderSansMedium, 11)
 		am.AnchorPoint = Vector2.new(1, 0)
 		am.TextXAlignment = Enum.TextXAlignment.Right
 		am.TextYAlignment = Enum.TextYAlignment.Center
@@ -10595,7 +10717,7 @@ b.AnchorPoint = Vector2.new(1, 0)
 		b.Size = UDim2.fromOffset(16, 16)
 		b.Parent = ak
 
-const c = ae(aj, "Description", Enum.Font.Gotham, 12)
+const c = ae(aj, "Description", Enum.Font.BuilderSans, 12)
 		c.AutomaticSize = Enum.AutomaticSize.Y
 		c.Size = UDim2.fromScale(1, 0)
 		c.TextWrapped = true
@@ -10623,7 +10745,7 @@ const am = Instance.new"TextButton"
 am.AutoButtonColor = true
 	am.BackgroundColor3 = if ak == 1 then ab.OriginalColor else ac
 	am.BorderSizePixel = 0
-	am.Font = Enum.Font.GothamMedium
+	am.Font = Enum.Font.BuilderSansMedium
 	am.TextColor3 = Color3.new(1, 1, 1)
 	am.TextSize = 12
 	am.Text = aj
@@ -10819,7 +10941,7 @@ const ah = ad
 const ai = Instance.new"TextLabel"
 ai.AutomaticSize = Enum.AutomaticSize.X
 	ai.BackgroundTransparency = 1
-	ai.Font = Enum.Font.Ubuntu
+	ai.Font = Enum.Font.BuilderSans
 	ai.RichText = true
 	ai.TextSize = 14
 	ai.TextXAlignment = Enum.TextXAlignment.Left
@@ -11332,49 +11454,45 @@ const ab = a.ai()
 const ac = a.ba()
 const ad = a.bc()
 
-const ae = a.a()
-const af = ae.GuiService
-const ag = 8
+const ae = a.af()
+const af = 8
 
-return function(ah, ai)
-const aj = ac.CreateConsole()
-	const ak = aj.Main
+return function(ag, ah)
+const ai = ac.CreateConsole()
+	const aj = ai.Main
 
-const al = Vector2.new(450, ai.AbsoluteSize.Y)
-	const am = ab(ak, "PTatlas Console", ah, al, Vector2.new(300, 180))
+const ak = Vector2.new(450, ah.AbsoluteSize.Y)
+	const al = ab(aj, "PTatlas Console", ag, ak, Vector2.new(300, 180))
 
-const b = ad(aj.Box, aj.Layout)
-	aj.CopyButton.Activated:Connect(b.Copy)
-	aj.ClearButton.Activated:Connect(b.Clear)
+const am = ad(ai.Box, ai.Layout)
+	ai.CopyButton.Activated:Connect(am.Copy)
+	ai.ClearButton.Activated:Connect(am.Clear)
 
-const function c()
-		if ak.Visible then
-			ak.Visible = false
+const function b()
+		if aj.Visible then
+			aj.Visible = false
 		else
-			const d = am.SetSize(am.GetExpandedSize().X, ai.AbsoluteSize.Y)
-			const e = d.X
-
-const f = ah.AbsoluteSize
-			const g = ai.AbsolutePosition.X + ai.AbsoluteSize.X + ag
-			const h = math.clamp(g, ag, math.max(ag, f.X - e - ag))
-
-ak.Position = UDim2.fromOffset(h, ai.AbsolutePosition.Y + af:GetGuiInset().Y)
-			ak.Visible = true
+			const c = al.SetSize(al.GetExpandedSize().X, ah.AbsoluteSize.Y)
+			const d = ag.AbsoluteSize
+			const e = ah.AbsolutePosition.X + ah.AbsoluteSize.X + af
+			const f, g = ae(e, ah.AbsolutePosition.Y, c.X, c.Y, d.X, d.Y, af)
+			aj.Position = UDim2.fromOffset(f, g)
+			aj.Visible = true
 		end
 	end
 
-const d= {
-		Toggle = c,
+const c= {
+		Toggle = b,
 
-Log = b.Log,
-		Warn = b.Warn,
-		Error = b.Error,
-		Table = b.Table,
-		Status = b.Status,
+Log = am.Log,
+		Warn = am.Warn,
+		Error = am.Error,
+		Table = am.Table,
+		Status = am.Status,
 	}
 
-ak.Parent = ah
-	return d
+aj.Parent = ag
+	return c
 end
 end a.bd=function()local ab=a.cache.bd if not ab then ab={c=aa()}a.cache.bd=ab end return ab.c end end do local function aa()
 const ab = a.ag()
@@ -11471,13 +11589,13 @@ e.BackgroundTransparency = 1
 
 const f = Instance.new"TextLabel"
 f.BackgroundTransparency = 1
-	f.Font = Enum.Font.GothamMedium
+	f.Font = Enum.Font.BuilderSansMedium
 	f.TextColor3 = af.Muted
 	e.ImageColor3 = af.Muted
 	f.TextSize = 12
 	f.TextXAlignment = Enum.TextXAlignment.Left
 	f.Position = UDim2.fromOffset(34, 0)
-	f.Size = UDim2.fromOffset(94, 26)
+	f.Size = UDim2.new(1, -34, 0, 26)
 	f.TextTruncate = Enum.TextTruncate.AtEnd
 	f.Parent = d
 
@@ -11501,7 +11619,7 @@ e.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	e.ScrollingDirection = Enum.ScrollingDirection.Y
 	e.VerticalScrollBarInset = Enum.ScrollBarInset.None
 	e.Size = UDim2.fromScale(1, 1)
-	ah(e, { Bottom = 8, Top = 2, Left = 5, Right = 5 })
+	ah(e, { Bottom = 12, Top = 5, Left = 6, Right = 6 })
 
 const f = Instance.new"Frame"
 f.BackgroundTransparency = 1
@@ -11546,7 +11664,7 @@ g.AutoButtonColor = false
 	g.AutomaticSize = Enum.AutomaticSize.X
 	g.BackgroundColor3 = af.FolderColor
 	g.BorderSizePixel = 0
-	g.Font = Enum.Font.GothamMedium
+	g.Font = Enum.Font.BuilderSansMedium
 	g.TextColor3 = af.Muted
 	g.TextSize = 12
 	g.Size = UDim2.fromOffset(0, aj)
@@ -11581,7 +11699,7 @@ return function(i, j, k, l, m)
 		const o = Instance.new"TextLabel"
 o.BackgroundTransparency = 1
 		o.Size = UDim2.new(1, 0, 0, 21)
-		o.Font = Enum.Font.GothamMedium
+		o.Font = Enum.Font.BuilderSansMedium
 		o.TextSize = 10
 		o.TextXAlignment = Enum.TextXAlignment.Left
 		o.TextColor3 = Color3.fromHex"91A4D0"
@@ -11791,7 +11909,7 @@ h(w, i.Content, G)
 				Size = UDim2.fromOffset(3, if G then 16 else 0),
 				BackgroundTransparency = if G then 0 else 1,
 			})
-			n.TextLabel.Font = if G then Enum.Font.GothamBold else Enum.Font.GothamMedium
+			n.TextLabel.Font = if G then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
 			ae.Play(n.TextLabel, af.Tween16, {
 				TextColor3 = if G then Color3.new(1, 1, 1) else af.Muted,
 			})
@@ -11859,7 +11977,7 @@ local ag
 const function ah(ai, aj, ak)
 	const al = Instance.new"TextButton"
 ab.Bind(al, aj)
-	al.Font = Enum.Font.GothamMedium
+	al.Font = Enum.Font.BuilderSansMedium
 	al.TextSize = 11
 	al.TextColor3 = ad.Text
 	al.BackgroundColor3 = ad.ObjectLightColor
@@ -11884,9 +12002,10 @@ const al = Instance.new"TextBox"
 al.BackgroundColor3 = ad.ObjectColor
 	al.BorderSizePixel = 0
 	al.ClearTextOnFocus = false
-	al.Font = Enum.Font.GothamMedium
+	al.ClipsDescendants = true
+	al.Font = Enum.Font.BuilderSansMedium
 	al.PlaceholderColor3 = ad.Muted
-	ab.Watch(al, function() al.PlaceholderText = ab.Text"Find a setting to pin…"end)
+	ab.Watch(al, function() al.PlaceholderText = ab.Text"Type a setting, then tap ☆ to pin"end)
 	al.TextColor3 = ad.Text
 	al.TextSize = 13
 	al.TextXAlignment = Enum.TextXAlignment.Left
@@ -11898,7 +12017,7 @@ al.BackgroundColor3 = ad.ObjectColor
 
 const am = Instance.new"TextLabel"
 am.BackgroundTransparency = 1
-	am.Font = Enum.Font.GothamMedium
+	am.Font = Enum.Font.BuilderSansMedium
 	am.TextColor3 = ad.Text
 	am.TextSize = 11
 	am.TextXAlignment = Enum.TextXAlignment.Left
@@ -11938,10 +12057,9 @@ al.Name = "SelectionOutline"
 const am = Instance.new"TextLabel"
 am.Name = "Title"
 		am.BackgroundTransparency = 1
-		am.Font = Enum.Font.GothamMedium
 		am.TextColor3 = ad.Text
 		am.TextSize = 13
-		am.Font = Enum.Font.GothamBold
+		am.Font = Enum.Font.BuilderSansBold
 		am.TextTruncate = Enum.TextTruncate.AtEnd
 		am.TextXAlignment = Enum.TextXAlignment.Left
 		am.Position = UDim2.fromOffset(34, 4)
@@ -11951,7 +12069,7 @@ am.Name = "Title"
 const b = Instance.new"TextLabel"
 b.Name = "Path"
 		b.BackgroundTransparency = 1
-		b.Font = Enum.Font.Gotham
+		b.Font = Enum.Font.BuilderSans
 		b.TextColor3 = ad.Muted
 		b.TextTransparency = 0.1
 		b.TextSize = 11
@@ -11965,7 +12083,7 @@ const c = Instance.new"TextLabel"
 c.Name = "Value"
 		c.BackgroundColor3 = ad.ObjectLightColor
 		c.BorderSizePixel = 0
-		c.Font = Enum.Font.GothamMedium
+		c.Font = Enum.Font.BuilderSansMedium
 		c.TextColor3 = ad.Text
 		c.TextSize = 12
 		c.TextTruncate = Enum.TextTruncate.AtEnd
@@ -12446,50 +12564,74 @@ Toggle = A,
 	}
 end
 end a.bj=function()local ab=a.cache.bj if not ab then ab={c=aa()}a.cache.bj=ab end return ab.c end end do local function aa()
-const ab = a.bf()
-const ac = Color3.new(1,1,1)
-const ad = Color3.fromRGB(12,12,12)
-const ae = ColorSequence.new(ac, Color3.fromRGB(192,192,192))
-const af = Color3.fromRGB(0,50,160)
-const ag = Color3.fromRGB(218,41,28)
-const ah = ColorSequence.new{
-	ColorSequenceKeypoint.new(0,ac),
-	ColorSequenceKeypoint.new(0.333,ac),
-	ColorSequenceKeypoint.new(0.334,af),
-	ColorSequenceKeypoint.new(0.666,af),
-	ColorSequenceKeypoint.new(0.667,ag),
-	ColorSequenceKeypoint.new(1,ag),
+const ab = a.ag()
+const ac = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+const ad = a.bf()
+const ae = Color3.new(1,1,1)
+const af = Color3.fromRGB(12,12,12)
+const ag = ColorSequence.new(ae, Color3.fromRGB(192,192,192))
+const ah = Color3.fromRGB(0,50,160)
+const ai = Color3.fromRGB(218,41,28)
+const aj = ColorSequence.new{
+	ColorSequenceKeypoint.new(0,ae),
+	ColorSequenceKeypoint.new(0.333,ae),
+	ColorSequenceKeypoint.new(0.334,ah),
+	ColorSequenceKeypoint.new(0.666,ah),
+	ColorSequenceKeypoint.new(0.667,ai),
+	ColorSequenceKeypoint.new(1,ai),
 }
 
-return function(ai, aj)
-	const ak = Instance.new"Frame"
-ak.Name = "PTatlas"
-	ak.BackgroundColor3 = ac
-	ak.BorderSizePixel = 0
-	ak.Size = UDim2.fromOffset(aj, aj)
-	const al = Instance.new"UICorner"
-al.CornerRadius = UDim.new(0.30, 0)
-	al.Parent = ak
-	const am = Instance.new"UIGradient"
-am.Parent = ak
-	const b = Instance.new"TextLabel"
-b.BackgroundTransparency = 1
-	b.Size = UDim2.fromScale(1,1)
-	b.Text = "PT"
-	b.TextSize = math.round(aj * 0.53)
-	b.Font = Enum.Font.GothamBlack
-	b.TextStrokeColor3 = ad
-	b.Parent = ak
-	const function c()
-		const d = ab.Active()
-		am.Color = if d then ah else ae
-		am.Rotation = if d then 90 else 55
-		b.TextColor3 = if d then ac else ad
-		b.TextStrokeTransparency = if d then 0.24 else 1
+return function(ak, al)
+	const am = Instance.new"Frame"
+am.Name = "PTatlas"
+	am.BackgroundColor3 = ae
+	am.BorderSizePixel = 0
+	am.Size = UDim2.fromOffset(al, al)
+	const b = Instance.new"UICorner"
+b.CornerRadius = UDim.new(0.30, 0)
+	b.Parent = am
+	const c = Instance.new"UIGradient"
+c.Color = ag
+	c.Rotation = 55
+	c.Parent = am
+
+const d = Instance.new"Frame"
+d.Name = "Tricolor"
+	d.Size = UDim2.fromScale(1, 1)
+	d.BorderSizePixel = 0
+	d.BackgroundColor3 = ae
+	d.BackgroundTransparency = if ad.Active() then 0 else 1
+	d.Interactable = false
+	b:Clone().Parent = d
+	const e = Instance.new"UIGradient"
+e.Color = aj
+	e.Rotation = 90
+	e.Parent = d
+	d.Parent = am
+
+const f = Instance.new"TextLabel"
+f.BackgroundTransparency = 1
+	f.Size = UDim2.fromScale(1,1)
+	f.Text = "PT"
+	f.TextSize = math.round(al * 0.53)
+	f.Font = Enum.Font.BuilderSansExtraBold
+	f.TextStrokeColor3 = af
+	f.Parent = am
+	local g = ad.Active()
+	f.TextColor3 = if g then ae else af
+	f.TextStrokeTransparency = if g then 0.24 else 1
+	const function h()
+		if g == ad.Active() then return end
+		g = ad.Active()
+		ab.Play(d, ac, { BackgroundTransparency = if g then 0 else 1 })
+		ab.Play(f, ac, {
+			TextColor3 = if g then ae else af,
+			TextStrokeTransparency = if g then 0.24 else 1,
+		})
 	end
-	ak.Destroying:Once(ab.Watch(c))
-	ak.Parent = ai
-	return ak
+	am.Destroying:Once(ad.Watch(h))
+	am.Parent = ak
+	return am
 end
 end a.bk=function()local ab=a.cache.bk if not ab then ab={c=aa()}a.cache.bk=ab end return ab.c end end do local function aa()
 const ab = a.bk()
@@ -12612,7 +12754,7 @@ aj.Size = UDim2.fromOffset(36,36)
 const function am(b, c, d)
 		const e = Instance.new"TextLabel"
 e.BackgroundTransparency = 1
-		e.Font = if d then Enum.Font.GothamBold else Enum.Font.GothamMedium
+		e.Font = if d then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
 		e.TextColor3 = if d then Color3.new(1,1,1) else ae.Muted
 		e.TextSize = c
 		e.TextXAlignment = Enum.TextXAlignment.Left
@@ -12655,303 +12797,339 @@ e.Text = if i < 0 then "—" else `{math.round(100*i)}%`
 	return ai
 end
 end a.bo=function()local ab=a.cache.bo if not ab then ab={c=aa()}a.cache.bo=ab end return ab.c end end do local function aa()
-const ab = a.B()
-const ac = a.bo()
-const ad = a.ag()
-const ae = a.bk()
-const af = a.a()
-const ag = a.Y()
-const ah = a.ai()
-const ai = a.aj()
+const ab = a.h()
+const ac = a.B()
+const ad = a.bo()
+const ae = a.ag()
+const af = a.bk()
+const ag = a.a()
+const ah = a.Y()
+const ai = a.ai()
+const aj = a.aj()
 
-const aj = 50
-const ak = 154
+const ak = 50
+const al = 154
 
-const function al(am, b, c, d)
-	const e = Instance.new"TextLabel"
-e.Text = b
-	e.BackgroundTransparency = 1
-	e.Font = Enum.Font.GothamBold
-	e.TextSize = c
-	e.TextColor3 = Color3.fromRGB(243, 243, 243)
-	e.TextXAlignment = Enum.TextXAlignment.Left
-	e.Position = UDim2.fromOffset(d, 0)
-	e.Size = UDim2.new(1, -d, 1, 0)
-	e.Parent = am
-	return e
+const function am(b, c, d, e)
+	const f = Instance.new"TextLabel"
+f.Text = c
+	f.BackgroundTransparency = 1
+	f.Font = Enum.Font.BuilderSansBold
+	f.TextSize = d
+	f.TextColor3 = Color3.fromRGB(243, 243, 243)
+	f.TextXAlignment = Enum.TextXAlignment.Left
+	f.Position = UDim2.fromOffset(e, 0)
+	f.Size = UDim2.new(1, -e, 1, 0)
+	f.Parent = b
+	return f
 end
 
-return function(am, b, c, d)
-	const e = Instance.new"Frame"
-e.BackgroundColor3 = Color3.new(1,1,1)
-	const f = Instance.new"UIGradient"
-f.Rotation = 80
-	f.Color = ColorSequence.new(Color3.fromHex"101B38", Color3.fromHex"080D1C")
-	f.Transparency = NumberSequence.new(0.06, 0.02)
-	f.Parent = e
-	e.BorderSizePixel = 0
-	ag.AddCorner(e, 9)
-	ag.AddBorder(e, Color3.fromHex"23345B")
-	e.Parent = am
-
-const g = Instance.new"Frame"
-g.Name = "Viewport"
-	g.ClipsDescendants = true
-	g.BackgroundTransparency = 1
-	g.Parent = e
+return function(b, c, d, e)
+	const f = Instance.new"Frame"
+f.BackgroundColor3 = Color3.new(1,1,1)
+	const g = Instance.new"UIGradient"
+g.Rotation = 80
+	g.Color = ColorSequence.new(Color3.fromHex"101B38", Color3.fromHex"080D1C")
+	g.Transparency = NumberSequence.new(0.06, 0.02)
+	g.Parent = f
+	f.BorderSizePixel = 0
+	ah.AddCorner(f, 12)
+	ah.AddBorder(f, Color3.fromHex"23345B")
+	f.Parent = b
 
 const h = Instance.new"Frame"
-h.Name = "Content"
-	h.Size = UDim2.fromScale(1, 1)
+h.Name = "Viewport"
+	h.ClipsDescendants = true
 	h.BackgroundTransparency = 1
-	h.Parent = g
+	h.Parent = f
 
-const i = Instance.new"ScrollingFrame"
-i.Name = "Sidebar"
-	i.AutomaticCanvasSize = Enum.AutomaticSize.Y
+const i = Instance.new"Frame"
+i.Name = "Content"
+	i.Size = UDim2.fromScale(1, 1)
 	i.BackgroundTransparency = 1
-	i.BorderSizePixel = 0
-	i.CanvasSize = UDim2.new()
-	i.ScrollBarThickness = 0
-	i.ScrollingDirection = Enum.ScrollingDirection.Y
-	i.Position = UDim2.fromOffset(8, aj + 32)
-	ag.AddPadding(i, { Bottom = 8 })
-	ag.AddListLayout(i, 2)
-	i.Parent = am
+	i.Parent = h
 
-const j = ai(am, "", UDim2.fromOffset(8, aj))
-	j.Name = "Search"
-	j.BackgroundTransparency = 0
-	j.ClipsDescendants = true
-	const k = Instance.new"Frame"
-k.BackgroundTransparency = 1
-	k.Size = UDim2.fromOffset(9, 9)
-	k.Position = UDim2.fromOffset(11, 7)
-	ag.AddCorner(k, 6)
-	ag.AddBorder(k, ag.Muted)
-	k.Parent = j
+const j = Instance.new"ScrollingFrame"
+j.Name = "Sidebar"
+	j.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	j.BackgroundTransparency = 1
+	j.BorderSizePixel = 0
+	j.CanvasSize = UDim2.new()
+	j.ScrollBarThickness = 0
+	j.ScrollingDirection = Enum.ScrollingDirection.Y
+	j.Position = UDim2.fromOffset(8, ak + 32)
+	ah.AddPadding(j, { Bottom = 8 })
+	ah.AddListLayout(j, 2)
+	j.Parent = b
+
+const k = aj(b, "", UDim2.fromOffset(8, ak))
+	k.Name = "Search"
+	k.BackgroundTransparency = 0
+	k.ClipsDescendants = true
 	const l = Instance.new"Frame"
-l.BorderSizePixel = 0
-	l.BackgroundColor3 = ag.Muted
-	l.Size = UDim2.fromOffset(6, 1)
-	l.Position = UDim2.fromOffset(7, 9)
-	l.Rotation = 45
+l.BackgroundTransparency = 1
+	l.Size = UDim2.fromOffset(9, 9)
+	l.Position = UDim2.fromOffset(11, 7)
+	ah.AddCorner(l, 6)
+	ah.AddBorder(l, ah.Muted)
 	l.Parent = k
-	const m = al(j, "Поиск", 12, 29)
-	ab.Bind(m, "Search")
-	m.Font = Enum.Font.GothamMedium
-	m.TextColor3 = ag.Muted
-	const n = al(j, "Ctrl K", 10, 0)
-	n.TextXAlignment = Enum.TextXAlignment.Center
-	n.TextColor3 = ag.Muted
-	n.BackgroundColor3 = ag.ObjectLightColor
-	n.BackgroundTransparency = 0
-	n.Position = UDim2.new(1, -47, 0, 5)
-	n.Size = UDim2.fromOffset(40, 16)
-	ag.AddCorner(n, 4)
+	const m = Instance.new"Frame"
+m.BorderSizePixel = 0
+	m.BackgroundColor3 = ah.Muted
+	m.Size = UDim2.fromOffset(6, 1)
+	m.Position = UDim2.fromOffset(7, 9)
+	m.Rotation = 45
+	m.Parent = l
+	const n = am(k, "Поиск", 12, 29)
+	ac.Bind(n, "Search")
+	n.Font = Enum.Font.BuilderSansMedium
+	n.TextColor3 = ah.Muted
+	const o = am(k, "Ctrl K", 10, 0)
+	o.TextXAlignment = Enum.TextXAlignment.Center
+	o.TextColor3 = ah.Muted
+	o.BackgroundColor3 = ah.ObjectLightColor
+	o.BackgroundTransparency = 0
+	o.Position = UDim2.new(1, -47, 0, 5)
+	o.Size = UDim2.fromOffset(40, 16)
+	ah.AddCorner(o, 4)
 
-local o = false
-	local p = true
-	local q
-local r
+local p = false
+	local q = true
+	local r
 local s
-const t = ah(am, c, b, Vector2.new(800, 498), Vector2.new(440, 280), {
-		HeaderHeight = aj,
+local t
+const u = ai(b, d, c, ac.WindowSize(), Vector2.new(320, 240), {
+		HeaderHeight = ak,
 		CompactWidth = 212,
-		OnSizeChanged = function(t)
-			r(t)
+		OnResizeEnd = ac.SetWindowSize,
+		OnSizeChanged = function(u)
+			s(u)
 		end,
-		OnCollapsed = function(t)
-			o = t
-			if not t then
-				p = true
-				ad.Reveal(h)
+		OnCollapsed = function(u)
+			p = u
+			if not u then
+				q = true
+				ae.Reveal(i)
 			end
-			s()
+			t()
 		end,
 	})
-	am.Position = ag.CenteredPosition(b.AbsoluteSize, t.GetExpandedSize())
-	const u = t.Bar
-	u.BackgroundTransparency = 1
-	u.Size = UDim2.new(1, 0, 0, aj)
-	u.ImageButton.Size = UDim2.fromOffset(14, 14)
-	u.ImageButton.Position = UDim2.new(1, -32, 0, 19)
-	u.ImageButton.ImageTransparency = 0.4
-	const v = ae(u, 32)
-	v.Position = UDim2.fromOffset(9, 9)
-	v.MouseEnter:Connect(function()
-		if ad.Enabled() then
-			ad.Play(v, ad.Enter, { Rotation = -10})
+	b.Position = ah.CenteredPosition(c.AbsoluteSize, u.GetExpandedSize())
+	const v = u.Bar
+	v.BackgroundTransparency = 1
+	v.ImageButton.Size = UDim2.fromOffset(14, 14)
+	v.ImageButton.Position = UDim2.new(1, -32, 0, 19)
+	v.ImageButton.ImageTransparency = 0.4
+	const w = af(v, 32)
+	w.Position = UDim2.fromOffset(9, 9)
+	w.MouseEnter:Connect(function()
+		if ae.Enabled() then
+			ae.Play(w, ae.Enter, { Rotation = -10})
 		end
 	end)
-	v.MouseLeave:Connect(function()
-		ad.Play(v, ad.Enter, { Rotation = 0 })
+	w.MouseLeave:Connect(function()
+		ae.Play(w, ae.Enter, { Rotation = 0 })
 	end)
-	const w = u.TextLabel
-	w.Size = UDim2.fromOffset(ak - 50, aj)
-	w.TextSize = 15
-	w.Position = UDim2.fromOffset(47, 0)
-	w.TextTruncate = Enum.TextTruncate.AtEnd
-	const x = al(u, "", 15, 0)
-	x.Size = UDim2.fromOffset(110, aj)
+	const x = v.TextLabel
+	x.Size = UDim2.fromOffset(al - 50, ak)
+	x.TextSize = 15
+	x.Position = UDim2.fromOffset(47, 0)
 	x.TextTruncate = Enum.TextTruncate.AtEnd
+	const y = am(v, "", 15, 0)
+	y.Size = UDim2.fromOffset(110, ak)
+	y.TextTruncate = Enum.TextTruncate.AtEnd
 
-const y = Instance.new"Frame"
-y.Name = "Navigation"
-	y.BackgroundTransparency = 1
-	y.Parent = am
-	local z = false
-	local A = ""
-	const B = ai(u, "", UDim2.new(1, -163, 0, 15))
-	B.Size = UDim2.fromOffset(36, 20)
-	B.TextSize = 10
-	B.TextColor3 = ag.Ice
-	B.Activated:Connect(ab.ToggleLanguage)
+const z = Instance.new"Frame"
+z.Name = "Navigation"
+	z.BackgroundTransparency = 1
+	z.Parent = b
+	z.ClipsDescendants = true
+	local A = false
+	local B = ""
+	const C = aj(v, "", UDim2.new(1, -163, 0, 15))
+	C.Size = UDim2.fromOffset(36, 20)
+	C.TextSize = 10
+	C.TextColor3 = ah.Ice
+	C.Activated:Connect(ac.ToggleLanguage)
 
-const C = ac(u)
+const D = ad(v)
 
-const D = ai(u, "", UDim2.new(1, -121, 0, 15))
-	D.Name = "Cursor"
-	D.Size = UDim2.fromOffset(78, 20)
-	D.TextSize = 10
-	D.Visible = af.UserInputService.MouseEnabled
-	s = function()
-		const E = am.Visible and b.Enabled and not o
-		D.Modal = E and p and af.UserInputService.MouseEnabled
-		D.Text = ab.Text(if p then "Cursor F8" else "Camera F8")
-		C.Visible = o
-		v.Visible = not o
-		u.ImageButton.Visible = not o
-		x.Visible = not o
-		B.Visible = not o
-		w.Visible = not q and not o
-		e.Visible = not o
-		D.TextColor3 = if p then ag.Ice else ag.Muted
-		D.Visible = af.UserInputService.MouseEnabled and not o
-		y.Visible = z and not o
-		g.Visible = not o
-		i.Visible = not o
-		j.Visible = not o
+const E = aj(v, "", UDim2.new(1, -121, 0, 15))
+	E.Name = "Cursor"
+	E.Size = UDim2.fromOffset(78, 20)
+	E.TextSize = 10
+	E.Visible = ag.UserInputService.MouseEnabled
+	t = function()
+		v.Size = if p then UDim2.new(1, 0, 0, ak) else UDim2.fromOffset(u.GetExpandedSize().X, ak)
+		const F = b.Visible and c.Enabled and not p
+		E.Modal = F and q and ag.UserInputService.MouseEnabled
+		E.Text = ac.Text(if q then "Cursor F8" else "Camera F8")
+		D.Visible = p
+		w.Visible = not p
+		v.ImageButton.Visible = not p
+		y.Visible = not p
+		C.Visible = not p
+		x.Visible = not r and not p
+		f.Visible = not p
+		E.TextColor3 = if q then ah.Ice else ah.Muted
+		E.Visible = ag.UserInputService.MouseEnabled and not p
+		z.Visible = A and not p
+		h.Visible = not p
+		j.Visible = not p
+		k.Visible = not p
 	end
-	const function E()
-		if am.Visible and not o and D.Visible then
-			p = not p
-			s()
+	const function F()
+		if b.Visible and not p and E.Visible then
+			q = not q
+			t()
 		end
 	end
-	ab.Watch(u, function()
-		B.Text = if ab.English() then "RU" else "EN"
-		x.Text = ab.Text(A)
-		s()
+	ac.Watch(v, function()
+		C.Text = if ac.English() then "RU" else "EN"
+		y.Text = ac.Text(B)
+		t()
 	end)
-	D.Activated:Connect(E)
-	am:GetPropertyChangedSignal"Visible":Connect(function()
-		if am.Visible then
-			p = true
-			if not o then
-				ad.Reveal(h)
-			end
+	E.Activated:Connect(F)
+	const function G()
+		if b.Visible and b.Parent and not p then
+			u.Present()
+			ae.Reveal(i)
 		end
-		s()
+	end
+	b:GetPropertyChangedSignal"Visible":Connect(function()
+		if b.Visible then
+			q = true
+			G()
+		end
+		t()
 	end)
-	b:GetPropertyChangedSignal"Enabled":Connect(s)
-	s()
+	task.defer(G)
+	c:GetPropertyChangedSignal"Enabled":Connect(t)
+	t()
 
-const function F(G)
-		const H = if q then 50 else ak
-		x.Size = UDim2.fromOffset(math.clamp(G.X - H - 182, 0, 110), aj)
-		const I = z and G.X - H < 620
-		const J = if I then 29 else 0
-		y.Position = if I then UDim2.fromOffset(H + 12, aj) else UDim2.fromOffset(H + 125, 13)
-		y.Size = UDim2.new(1, -H - (if I then 26 else 295), 0, 24)
-		y.Visible = z and not o
-		g.Position = UDim2.fromOffset(8, aj - 6 + J)
-		g.Size = UDim2.new(1, -16, 1, -aj + 2 - J)
+const function H(I)
+		const J = if r then 50 else al
+		y.Size = UDim2.fromOffset(math.clamp(I.X - J - 182, 0, 110), ak)
+		const K = A and I.X - J < 620
+		const L = if K then 29 else 0
+		z.Position = if K then UDim2.fromOffset(J + 12, ak) else UDim2.fromOffset(J + 125, 13)
+		z.Size = UDim2.fromOffset(math.max(0, I.X - J - (if K then 26 else 295)), 24)
+		z.Visible = A and not p
+		h.Position = UDim2.fromOffset(8, ak - 6 + L)
+		h.Size = UDim2.new(1, -16, 1, -ak + 2 - L)
 	end
 
-r = function(G)
-		const H = G.X < 540
-		if q ~= H then
-			q = H
-			const I = if H then 50 else ak
-			e.Position = UDim2.fromOffset(I, 6)
-			e.Size = UDim2.new(1, -I - 6, 1, -12)
-			i.Size = UDim2.new(0, I - 16, 1, -aj - 38)
-			j.Size = UDim2.fromOffset(I - 16, 26)
-			w.Visible = not H and not o
-			m.Visible = not H
-			n.Visible = not H
-			x.Position = UDim2.fromOffset(I + 14, 2)
-			for J, K in i:GetChildren() do
-				if K:IsA"TextLabel"then
-					K.Visible = not H
+s = function(I)
+
+ab.Set("window_width", I.X, true)
+		ab.Set("window_height", I.Y, true)
+		const J = I.X < 540
+
+const K = if J then 50 else al
+		if not p then v.Size = UDim2.fromOffset(I.X, ak) end
+		f.Size = UDim2.fromOffset(I.X - K - 6, I.Y - 12)
+		j.Size = UDim2.fromOffset(K - 16, I.Y - ak - 38)
+		if r ~= J then
+			r = J
+			f.Position = UDim2.fromOffset(K, 6)
+			k.Size = UDim2.fromOffset(K - 16, 26)
+			x.Visible = not J and not p
+			n.Visible = not J
+			o.Visible = not J
+			y.Position = UDim2.fromOffset(K + 14, 2)
+			for L, M in j:GetChildren() do
+				if M:IsA"TextLabel"then
+					M.Visible = not J
 				end
 			end
 		end
-		F(G)
-		d(G)
+		H(I)
+		e(I)
 	end
-	r(t.GetExpandedSize())
-	b:GetPropertyChangedSignal"AbsoluteSize":Connect(function()
-		const G = t.GetExpandedSize()
-		t.SetSize(G.X, G.Y)
-		const H = t.GetExpandedSize()
-		const I = if o then Vector2.new(math.min(212, H.X), aj) else H
-		const J = b.AbsoluteSize
-		am.Position = UDim2.fromOffset(
-			math.clamp(am.Position.X.Offset, 0, math.max(0, J.X - I.X)),
-			math.clamp(am.Position.Y.Offset, 0, math.max(0, J.Y - I.Y))
-		)
+	s(u.GetExpandedSize())
+	const function I()
+		const J = ac.WindowSize()
+		u.SetSize(J.X, J.Y)
+	end
+	c:GetPropertyChangedSignal"AbsoluteSize":Connect(I)
+
+const function J(K, L)
+		const M = u.GetExpandedSize()
+		if type(L) ~= "number" or L <= 0 or L >= math.huge or L ~= L then
+			s(M)
+			return
+		end
+		const N = if K == "width" then u.SetSize(L, M.Y) else u.SetSize(M.X, L)
+		ac.SetWindowSize(N)
+	end
+	ab.OnChange("window_width", function(K)
+		J("width", K)
+	end)
+	ab.OnChange("window_height", function(K)
+		J("height", K)
+	end)
+	ab.OnChange("reset_window_size", function()
+		ac.SetWindowSize(nil)
+		I()
+		b.Position = ah.CenteredPosition(c.AbsoluteSize, u.GetExpandedSize())
 	end)
 
 return {
-		Tabs = i,
-		Content = h,
-		Navigation = y,
-		Search = j,
-		Cursor = D,
-		SetSection = function(G, H)
-			if A ~= G then
-				A = G
-				x.Text = ab.Text(G)
-				if ad.Enabled() then
-					x.TextTransparency = 0.6
-					ad.Play(x, ag.Tween16, { TextTransparency = 0 })
-					ad.Reveal(h)
+		Tabs = j,
+		Content = i,
+		Navigation = z,
+		Search = k,
+		Cursor = E,
+		SetSection = function(K, L)
+			if B ~= K then
+				B = K
+				y.Text = ac.Text(K)
+				if ae.Enabled() then
+					y.TextTransparency = 0.6
+					ae.Play(y, ah.Tween16, { TextTransparency = 0 })
+					ae.Reveal(i)
 				end
-				ad.Play(j, ag.Tween16, {
-					BackgroundColor3 = if G == "Search" then ag.ObjectLightColor else ag.ObjectColor,
+				ae.Play(k, ah.Tween16, {
+					BackgroundColor3 = if K == "Search" then ah.ObjectLightColor else ah.ObjectColor,
 				})
 			end
-			z = H
-			F(t.GetExpandedSize())
+			A = L
+			H(u.GetExpandedSize())
 		end,
-		SetTitle = function(G)
-			w.Text = if G and G:match"%S"then G else c
+		SetTitle = function(K)
+			x.Text = if K and K:match"%S"then K else d
 		end,
-		ToggleCursor = E,
+		ToggleCursor = F,
+		ToggleMenu = function()
+			if p then
+				b.Visible = true
+				u.SetCollapsed(false)
+			else
+				b.Visible = not b.Visible
+			end
+		end,
 		ToggleMini = function()
-			am.Visible = true
-			t.SetCollapsed(not o)
+			b.Visible = true
+			u.SetCollapsed(not p)
 		end,
 		Open = function()
-			am.Visible = true
-			t.SetCollapsed(false)
-			p = true
-			s()
+			b.Visible = true
+			u.SetCollapsed(false)
+			q = true
+			t()
 		end,
 	}
 end
 end a.bp=function()local ab=a.cache.bp if not ab then ab={c=aa()}a.cache.bp=ab end return ab.c end end do local function aa()
 
 return function(ab)
-	const ac = ab < 273
+	const ac = ab < 288
 	const ad = ab >= 522
 	const ae = if ad then math.floor((ab - 10) * 0.52) else ab
 	const af = if ad then ae + 10 else 0
 	const ag = not ad and ab < 368
-	const ah = ab - (if ad then 458 elseif ag then 189 else 284)
-	const ai = math.max(0, math.min(if ag then 56 else 96, math.floor(ah / 1.5)))
+	const ah = ab - (if ad then 461 elseif ag then 190 else 290)
+	const ai = math.max(0, math.min(if ag then 48 else 84, math.floor(ah / 1.5)))
 	const aj = math.max(0, math.floor((ab - 108) / 2))
 	return {
 		Wide = ad,
@@ -13365,7 +13543,7 @@ o.Color = ColorSequence.new(Color3.fromHex(l), Color3.fromHex(m))
 end
 
 const function k(l, m, n, o)
-	const p = i(l, Color3.new(1, 1, 1), 9)
+	const p = i(l, Color3.new(1, 1, 1), 11)
 	p.Name = m
 	p.ClipsDescendants = true
 	const q = al.AddBorder(p, al.Ice)
@@ -13381,7 +13559,7 @@ const function k(l, m, n, o)
 end
 
 const function l(m)
-	const n = i(m, d, 9)
+	const n = i(m, d, 11)
 	n.Name = "Shine"
 	n.Interactable = false
 	n.Size = UDim2.fromScale(1, 1)
@@ -13404,7 +13582,7 @@ const function m(n, o, p, q, r, s, t)
 u.BackgroundTransparency = 1
 	u.TextXAlignment = Enum.TextXAlignment.Left
 	u.TextTruncate = Enum.TextTruncate.AtEnd
-	u.Font = if t then Enum.Font.GothamBold else Enum.Font.GothamMedium
+	u.Font = if t then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
 	u.TextColor3 = if t then d else e
 	u.TextSize = s
 	if o == "—" or o == "" then
@@ -13438,9 +13616,10 @@ const function p(q, r, s, t, u, v)
 	const w = Instance.new"TextButton"
 w.BackgroundColor3 = d
 	w.BorderSizePixel = 0
-	w.Font = Enum.Font.GothamBold
+	w.Font = Enum.Font.BuilderSansBold
 	w.TextColor3 = Color3.fromHex"101938"
-w.TextSize = 11
+w.TextSize = 12
+	w.TextTruncate = Enum.TextTruncate.AtEnd
 	w.Text = r
 	w.Position = UDim2.fromOffset(s, t)
 	w.Size = UDim2.fromOffset(u, 24)
@@ -13497,7 +13676,7 @@ A.Parent = z
 		const F = i(w, d, 0)
 		F.Size = UDim2.fromOffset(166, 18)
 		F.BackgroundTransparency = 1
-		m(F, E[1], 0, 0, 88, 10)
+		m(F, E[1], 0, 0, 88, 11)
 		const G = o(m(F, "—", 88, 0, 74, 11, true), E[2])
 		G.TextXAlignment = Enum.TextXAlignment.Right
 		C[D] = F
@@ -13602,7 +13781,7 @@ const U = k(u, "Planters", "18284A", "101A34")
 		const Y = m(U, "—", 30, W, 112, 10)
 		const Z = o(m(U, "", 0, W, 97, 10), `home_zone_{V}`)
 		Z.Position = UDim2.new(0.5, 0, 0, W)
-		Z.Size = UDim2.new(0.5, -59, 0, 15)
+		Z.Size = UDim2.new(0.5, -65, 0, 15)
 		const _ = o(m(U, "", 0, W, 49, 10, true), `home_growth_{V}`)
 		_.Position = UDim2.new(1, -60, 0, W)
 		_.TextXAlignment = Enum.TextXAlignment.Right
@@ -13610,7 +13789,7 @@ const U = k(u, "Planters", "18284A", "101A34")
 			Y.Text = if an == "" then ac.Text"Empty slot"else tostring(an)
 			X.Image = am.Planters[tostring(an)] or ""
 		end)
-		Y.Size = UDim2.new(0.5, -33, 0, 15)
+		Y.Size = UDim2.new(0.5, -37, 0, 15)
 	end
 	v("Planter growth", U, "Section")
 
@@ -13708,7 +13887,8 @@ end
 	v("Copy Discord", au, "Button")
 
 const function av()
-		const _ = u.AbsoluteSize.X
+		const _ = math.floor(u.AbsoluteSize.X)
+		if _ <= 0 then return end
 		const aw = ab(_)
 		for ax, ay in B do
 			const az = aw.Inset + aw.Span * (ax-1)
@@ -13731,7 +13911,7 @@ const function av()
 		u.Size = UDim2.new(1, 0, 0, aC + 280)
 		w.Size = UDim2.new(1, 0, 0, ay)
 		z.Size = UDim2.fromOffset(aw.BeeWidth, aw.BeeHeight)
-		z.Position = UDim2.new(1, -4- aw.BeeWidth / 2, 0, aw.BeeY)
+		z.Position = UDim2.new(1, -8- aw.BeeWidth / 2, 0, aw.BeeY)
 		x.Visible = aw.BeeHeight >= 56 and aw.BeeY == 50
 		for aD, aE in C do
 			aE.Position = if ax
@@ -13814,7 +13994,7 @@ ak.BackgroundColor3 = ag.ObjectColor
 const al = Instance.new"TextBox"
 al.BackgroundTransparency = 1
 		al.ClearTextOnFocus = false
-		al.Font = Enum.Font.GothamBold
+		al.Font = Enum.Font.BuilderSansBold
 		al.MultiLine = false
 		al.PlaceholderColor3 = ag.Text
 		al.TextColor3 = ag.Text
@@ -13938,7 +14118,7 @@ ak = ap
 ap.AutoButtonColor = false
 		ap.BorderSizePixel = 0
 		ap.ClipsDescendants = true
-		ap.Font = Enum.Font.GothamBold
+		ap.Font = Enum.Font.BuilderSansBold
 		ap.TextColor3 = Color3.new(1, 1, 1)
 		ap.TextSize = 12
 		ap.Size = UDim2.fromOffset(91, 20)
@@ -13954,10 +14134,12 @@ const ap = ak:Clone()
 const aq = if ao then ao.Confirm else nil
 	const ar = if aq then ag(am, aq) else nil
 
-ab.Watch(ap, function()
-		const as = ae:GetTextSize(ab.Text(am), 12, Enum.Font.GothamBold, Vector2.new(300, 0)).X
-		ap.Size = if al:IsA"GuiObject"and al.AbsoluteSize.X > 0 and as + 30 > al.AbsoluteSize.X
-			then UDim2.new(1, -10, 0, 20) else UDim2.fromOffset(as + 20, 20)
+ap.Size = UDim2.new(1, -10, 0, 20)
+	const as = Instance.new"UISizeConstraint"
+as.Parent = ap
+	ab.Watch(ap, function()
+		const at = ae:GetTextSize(ab.Text(am), 12, Enum.Font.BuilderSansBold, Vector2.new(300, 0)).X
+		as.MaxSize = Vector2.new(at + 20, 20)
 	end)
 
 ap.Activated:Connect(function()
@@ -14617,7 +14799,7 @@ const c = workspace:Raycast(b + Vector3.yAxis, -Vector3.yAxis * (aB + 1), az)
 						i.CanCollide = false
 					end
 				end
-				g = math.min(e, g + h * math.clamp(ad.route_tween_speed or 24, 8, 60))
+				g = math.min(e, g + h * math.clamp(ad.route_tween_speed or 24, 8, 100))
 				const i = aC:Lerp(b, g / e)
 				av(CFrame.lookAt(i, i + aD))
 			end
@@ -14672,7 +14854,7 @@ af.Name = "Welcome"
 	af.Size = UDim2.fromScale(1,1)
 	af.ZIndex = 20
 	af.Interactable = false
-	ad.AddCorner(af, 10)
+	ad.AddCorner(af, 15)
 	af.Parent = ae
 	const ag, ah = ac(af, 68, true)
 	ag.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -14683,7 +14865,7 @@ ai.Size = UDim2.new(1,0,0,20)
 	ai.Position = UDim2.new(0,0,0.5,20)
 	ai.BackgroundTransparency = 1
 	ai.TextColor3 = ad.Ice
-	ai.Font = Enum.Font.GothamBold
+	ai.Font = Enum.Font.BuilderSansBold
 	ai.TextSize = 14
 	ai.Text = "PTatlas    /    Digital Bee"
 	ai.Parent = af
@@ -14748,7 +14930,7 @@ az.Active = true
 	am.AddBorder(az, Color3.fromHex"304571")
 	az.BorderSizePixel = 0
 	az.ClipsDescendants = true
-	an(az, 10)
+	an(az, 15)
 	az.Parent = ax
 
 const function aA(aB)
@@ -14775,7 +14957,13 @@ ad.Notify = ap(ax)
 const aE = aq(ax, az)
 	ad.Console = aE
 
-ai.Add("keybinds", ag.InputBegan:Connect(function(b)
+ai.Add("keybinds", ag.InputBegan:Connect(function(b, c)
+		if b.KeyCode == Enum.KeyCode.P then
+			if not c and not ag:GetFocusedTextBox() then
+				aB.ToggleMenu()
+			end
+			return
+		end
 		if b.KeyCode == Enum.KeyCode.F7 and not ag:GetFocusedTextBox() then
 			aB.ToggleMini()
 			return
@@ -14803,8 +14991,8 @@ if (b.KeyCode == Enum.KeyCode.F or b.KeyCode == Enum.KeyCode.K) and (
 				ag:IsKeyDown(Enum.KeyCode.LeftControl)
 				or ag:IsKeyDown(Enum.KeyCode.RightControl)
 			) then
-				const c = ag:GetFocusedTextBox()
-				if not c or c == aD.TextBox then
+				const d = ag:GetFocusedTextBox()
+				if not d or d == aD.TextBox then
 					aB.Open()
 					aD.Toggle()
 				end
@@ -14865,7 +15053,7 @@ a.bF()(az)
 		aD.SetItems(d)
 		const e = ao(aB.Tabs, "    >_     Console", UDim2.new())
 		ab.Bind(e, "    >_     Console")
-		e.Font = Enum.Font.GothamMedium
+		e.Font = Enum.Font.BuilderSansMedium
 		e.TextColor3 = am.Muted
 		e.TextXAlignment = Enum.TextXAlignment.Left
 		e.BackgroundTransparency = 1

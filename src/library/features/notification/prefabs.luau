@@ -51,12 +51,12 @@ const function clone_notification()
 		const header = row(message, "Header", 18)
 		header.AutomaticSize = Enum.AutomaticSize.Y
 
-		const title = label(header, "Title", Enum.Font.GothamBold, 14)
+		const title = label(header, "Title", Enum.Font.BuilderSansBold, 14)
 		title.AutomaticSize = Enum.AutomaticSize.Y
 		title.Size = UDim2.fromScale(1, 0)
 		title.TextWrapped = true
 
-		const countdown = label(header, "Countdown", Enum.Font.GothamMedium, 11)
+		const countdown = label(header, "Countdown", Enum.Font.BuilderSansMedium, 11)
 		countdown.AnchorPoint = Vector2.new(1, 0)
 		countdown.TextXAlignment = Enum.TextXAlignment.Right
 		countdown.TextYAlignment = Enum.TextYAlignment.Center
@@ -72,7 +72,7 @@ const function clone_notification()
 		close.Size = UDim2.fromOffset(16, 16)
 		close.Parent = header
 
-		const description = label(message, "Description", Enum.Font.Gotham, 12)
+		const description = label(message, "Description", Enum.Font.BuilderSans, 12)
 		description.AutomaticSize = Enum.AutomaticSize.Y
 		description.Size = UDim2.fromScale(1, 0)
 		description.TextWrapped = true
@@ -109,7 +109,7 @@ const function create_action(text: string, order: number, count: number): TextBu
 	button.AutoButtonColor = true
 	button.BackgroundColor3 = if order == 1 then Utils.OriginalColor else BUTTON
 	button.BorderSizePixel = 0
-	button.Font = Enum.Font.GothamMedium
+	button.Font = Enum.Font.BuilderSansMedium
 	button.TextColor3 = Color3.new(1, 1, 1)
 	button.TextSize = 12
 	button.Text = text

@@ -1,5 +1,4 @@
-const Services = require("@s/services")
-const GuiService = Services.GuiService
+const Bounds = require("@s/library/elements/bounds")
 
 const Utils = require("@s/library/utils")
 const AddCorner = Utils.AddCorner
@@ -41,7 +40,7 @@ const function clone_modal()
 		search.BackgroundColor3 = Utils.ObjectColor
 		search.BorderSizePixel = 0
 		search.ClearTextOnFocus = true
-		search.Font = Enum.Font.GothamBold
+		search.Font = Enum.Font.BuilderSansBold
 		search.TextColor3 = Color3.new(1, 1, 1)
 		search.TextSize = 13
 		search.PlaceholderText = "Search"
@@ -71,18 +70,13 @@ return function(parent: ScreenGui, main_window: GuiObject?, title: string, min_s
 
 	const size = Vector2.new(300, if main_window then main_window.AbsoluteSize.Y else 520)
 	const window = SetupWindow(main, title, parent, size, min_size or Vector2.new(300, 200))
-	const width = window.GetExpandedSize().X
-
-	-- clamp within viewport
+	const fit = window.GetExpandedSize()
 	const viewport = parent.AbsoluteSize
-	local x = if main_window then main_window.AbsolutePosition.X + main_window.AbsoluteSize.X + GAP else GAP
-
-	if x + width > viewport.X then
-		x = math.max(8, viewport.X - width - GAP)
-	end
-
-	const y = if main_window then main_window.AbsolutePosition.Y + GuiService:GetGuiInset().Y else GAP
+	const right = if main_window then main_window.AbsolutePosition.X + main_window.AbsoluteSize.X + GAP else GAP
+	const top = if main_window then main_window.AbsolutePosition.Y else GAP
+	const x, y = Bounds(right, top, fit.X, fit.Y, viewport.X, viewport.Y, GAP)
 	main.Position = UDim2.fromOffset(x, y)
+	window.Bar.TextLabel.Size = UDim2.new(1, -108, 1, 0)
 	main.Parent = parent
 
 	const close_btn = CreateBarButton(window.Bar, "Close", UDim2.new(1, -90, 0, 3.5))

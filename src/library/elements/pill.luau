@@ -34,7 +34,7 @@ return function(bar: Frame)
 	const function line(y: number, size: number, bold: boolean)
 		const label = Instance.new("TextLabel")
 		label.BackgroundTransparency = 1
-		label.Font = if bold then Enum.Font.GothamBold else Enum.Font.GothamMedium
+		label.Font = if bold then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
 		label.TextColor3 = if bold then Color3.new(1,1,1) else Utils.Muted
 		label.TextSize = size
 		label.TextXAlignment = Enum.TextXAlignment.Left

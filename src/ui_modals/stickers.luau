@@ -72,7 +72,7 @@ return function(library: Types.UI, mode: "stacker" | "discard"): Frame
 	tooltip.BackgroundColor3 = Color3.fromRGB(1, 1, 1)
 	tooltip.BackgroundTransparency = 0.3
 	tooltip.BorderSizePixel = 0
-	tooltip.Font = Enum.Font.Highway
+	tooltip.Font = Enum.Font.BuilderSans
 	tooltip.TextColor3 = Color3.new(1, 1, 1)
 	tooltip.TextSize = 20
 	tooltip.TextWrapped = true

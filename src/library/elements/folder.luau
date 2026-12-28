@@ -48,7 +48,7 @@ const function clone_folder()
 		title.TextTruncate = Enum.TextTruncate.AtEnd
 		title.RichText = true
 		AddPadding(title, { Left = 5, Right = 5 })
-		title.Font = Enum.Font.GothamBold
+		title.Font = Enum.Font.BuilderSansBold
 		title.TextColor3 = Color3.fromRGB(235, 235, 235)
 		title.TextSize = 12
 		title.TextXAlignment = Enum.TextXAlignment.Left

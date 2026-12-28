@@ -10,7 +10,7 @@ return function(main: Frame)
 	veil.Size = UDim2.fromScale(1,1)
 	veil.ZIndex = 20
 	veil.Interactable = false
-	Utils.AddCorner(veil, 10)
+	Utils.AddCorner(veil, 15)
 	veil.Parent = main
 	const bee, sprite = Bee(veil, 68, true)
 	bee.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -21,7 +21,7 @@ return function(main: Frame)
 	title.Position = UDim2.new(0,0,0.5,20)
 	title.BackgroundTransparency = 1
 	title.TextColor3 = Utils.Ice
-	title.Font = Enum.Font.GothamBold
+	title.Font = Enum.Font.BuilderSansBold
 	title.TextSize = 14
 	title.Text = "PTatlas    /    Digital Bee"
 	title.Parent = veil

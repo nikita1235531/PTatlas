@@ -4,12 +4,17 @@ const Ru = require("@s/library/ru")
 const path = "atlas/_pt_ui.json"
 const pins: {string} = {}
 local english = false
+local windowSize: Vector2? = nil
 const changed = Instance.new("BindableEvent")
 
 pcall(function()
 	if not isfile(path) then return end
 	const data = Http:JSONDecode(readfile(path))
 	english = data.english == true
+	const w, h = data.width, data.height
+	if type(w) == "number" and type(h) == "number" and w > 0 and h > 0 and w < math.huge and h < math.huge then
+		windowSize = Vector2.new(math.round(w), math.round(h))
+	end
 	if type(data.pins) == "table" then
 		for _, id in ipairs(data.pins) do
 			if type(id) == "string" and not table.find(pins, id) then
@@ -20,11 +25,17 @@ pcall(function()
 	end
 end)
 
-const function save(language: boolean)
-	changed:Fire(language)
+const function save(language: boolean?)
+	if language ~= nil then changed:Fire(language) end
 	const ok = pcall(function()
 		if not isfolder("atlas") then makefolder("atlas") end
-		writefile(path, Http:JSONEncode({english = english, pins = pins}))
+		const size = windowSize
+		writefile(path, Http:JSONEncode({
+			english = english,
+			pins = pins,
+			width = if size then size.X else nil,
+			height = if size then size.Y else nil,
+		}))
 	end)
 	if not ok then warn("PTatlas: UI preferences are available only for this session") end
 end
@@ -50,6 +61,15 @@ return {
 	Bind = bind,
 	Watch = watch,
 	Pins = pins,
+	WindowSize = function(): Vector2
+		return windowSize or Vector2.new(800, 498)
+	end,
+	SetWindowSize = function(size: Vector2?)
+		if size ~= windowSize then
+			windowSize = size
+			save(nil)
+		end
+	end,
 	English = function() return english end,
 	ToggleLanguage = function()
 		english = not english

@@ -31,7 +31,7 @@ const function clone_slider()
 		const title = Instance.new("TextLabel")
 		title.Name = "Title"
 		title.BackgroundTransparency = 1
-		title.Font = Enum.Font.GothamMedium
+		title.Font = Enum.Font.BuilderSansMedium
 		title.TextColor3 = Utils.Text
 		title.TextSize = 12
 		title.TextXAlignment = Enum.TextXAlignment.Left
@@ -44,7 +44,7 @@ const function clone_slider()
 		value.Name = "Value"
 		value.TextXAlignment = Enum.TextXAlignment.Right
 		value.Text = "0"
-		value.Font = Enum.Font.GothamBold
+		value.Font = Enum.Font.BuilderSansBold
 		value.TextSize = 11
 		value.Position = UDim2.new(1, -50, 0.5, -10)
 		value.Size = UDim2.fromOffset(45, 20)

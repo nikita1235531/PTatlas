@@ -32,7 +32,7 @@ const function clone_dropdown()
 		button.AutoButtonColor = false
 		button.BackgroundColor3 = Utils.ObjectColor
 		button.BorderSizePixel = 0
-		button.Font = Enum.Font.GothamMedium
+		button.Font = Enum.Font.BuilderSansMedium
 		button.TextColor3 = Utils.Text
 		button.TextSize = 12
 		button.TextXAlignment = Enum.TextXAlignment.Left
@@ -53,7 +53,7 @@ const function clone_dropdown()
 		const caption = Instance.new("TextLabel")
 		caption.Name = "Caption"
 		caption.BackgroundTransparency = 1
-		caption.Font = Enum.Font.GothamMedium
+		caption.Font = Enum.Font.BuilderSansMedium
 		caption.TextColor3 = Utils.Text
 		caption.TextSize = 12
 		caption.TextXAlignment = Enum.TextXAlignment.Left
@@ -64,7 +64,7 @@ const function clone_dropdown()
 		const value = caption:Clone()
 		value.Name = "Value"
 		value.AnchorPoint = Vector2.new(1, 0)
-		value.Font = Enum.Font.GothamBold
+		value.Font = Enum.Font.BuilderSansBold
 		value.TextColor3 = Color3.fromRGB(241, 241, 241)
 		value.TextSize = 11
 		value.TextXAlignment = Enum.TextXAlignment.Right
@@ -83,7 +83,7 @@ const function clone_dropdown()
 		const search_box = Instance.new("TextBox")
 		search_box.BackgroundColor3 = Utils.ObjectLightColor
 		search_box.BorderSizePixel = 0
-		search_box.Font = Enum.Font.GothamMedium
+		search_box.Font = Enum.Font.BuilderSansMedium
 		search_box.PlaceholderColor3 = Color3.fromRGB(165, 165, 165)
 		search_box.PlaceholderText = "Search..."
 		search_box.TextColor3 = Utils.Text
@@ -138,7 +138,7 @@ const function clone_option()
 	button.AutoButtonColor = false
 	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
-	button.Font = Enum.Font.GothamMedium
+	button.Font = Enum.Font.BuilderSansMedium
 	button.TextColor3 = Utils.Text
 	button.TextSize = 12
 	button.TextXAlignment = Enum.TextXAlignment.Left
@@ -267,7 +267,7 @@ return function(
 		else
 			value_label.Text = if type(current_value) == "string" then current_value else ""
 		end
-		const measured = TextService:GetTextSize(value_label.Text, 11, Enum.Font.GothamBold, Vector2.new(1000, 20))
+		const measured = TextService:GetTextSize(value_label.Text, 11, Enum.Font.BuilderSansBold, Vector2.new(1000, 20))
 		desired_width = if value_label.Text == "" then 0 else math.max(58, measured.X + 6)
 		layout()
 

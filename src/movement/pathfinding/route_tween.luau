@@ -88,7 +88,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 						part.CanCollide = false
 					end
 				end
-				travelled = math.min(distance, travelled + dt * math.clamp(Config.route_tween_speed or 24, 8, 60))
+				travelled = math.min(distance, travelled + dt * math.clamp(Config.route_tween_speed or 24, 8, 100))
 				const here = position:Lerp(target, travelled / distance)
 				place(CFrame.lookAt(here, here + forward))
 			end

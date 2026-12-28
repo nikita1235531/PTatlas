@@ -20,7 +20,7 @@ return function(parent: Instance, title: string, id: string?, options: Types.But
 		button.AutoButtonColor = false
 		button.BorderSizePixel = 0
 		button.ClipsDescendants = true
-		button.Font = Enum.Font.GothamBold
+		button.Font = Enum.Font.BuilderSansBold
 		button.TextColor3 = Color3.new(1, 1, 1)
 		button.TextSize = 12
 		button.Size = UDim2.fromOffset(91, 20)
@@ -36,10 +36,13 @@ return function(parent: Instance, title: string, id: string?, options: Types.But
 	const confirm_msg = if options then options.Confirm else nil
 	const confirm = if confirm_msg then CreateConfirm(title, confirm_msg) else nil
 
+	-- Use the available row width even after resizing or moving to two columns.
+	instance.Size = UDim2.new(1, -10, 0, 20)
+	const limit = Instance.new("UISizeConstraint")
+	limit.Parent = instance
 	Prefs.Watch(instance, function()
-		const width = TextService:GetTextSize(Prefs.Text(title), 12, Enum.Font.GothamBold, Vector2.new(300, 0)).X
-		instance.Size = if parent:IsA("GuiObject") and parent.AbsoluteSize.X > 0 and width + 30 > parent.AbsoluteSize.X
-			then UDim2.new(1, -10, 0, 20) else UDim2.fromOffset(width + 20, 20)
+		const width = TextService:GetTextSize(Prefs.Text(title), 12, Enum.Font.BuilderSansBold, Vector2.new(300, 0)).X
+		limit.MaxSize = Vector2.new(width + 20, 20)
 	end)
 
 	instance.Activated:Connect(function()

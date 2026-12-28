@@ -10,7 +10,7 @@ return function(parent: GuiObject, text: string, position: UDim2)
 		button.BackgroundColor3 = Utils.ObjectColor
 		button.BackgroundTransparency = 0.35
 		button.BorderSizePixel = 0
-		button.Font = Enum.Font.GothamBold
+		button.Font = Enum.Font.BuilderSansBold
 		button.TextColor3 = Color3.new(1, 1, 1)
 		button.TextSize = 12
 		button.Size = UDim2.new(0, 60, 0.8, 0)

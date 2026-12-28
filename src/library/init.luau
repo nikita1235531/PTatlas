@@ -53,7 +53,7 @@ return function(title_text: string): Types.UI
 	Utils.AddBorder(main, Color3.fromHex("304571"))
 	main.BorderSizePixel = 0
 	main.ClipsDescendants = true
-	AddCorner(main, 10)
+	AddCorner(main, 15)
 	main.Parent = screen
 
 	const function update_layout_mode(size: Vector2)
@@ -81,7 +81,13 @@ return function(title_text: string): Types.UI
 	State.Console = console
 
 	-- stylua: ignore
-	Listeners.Add("keybinds", UserInputService.InputBegan:Connect(function(input: InputObject)
+	Listeners.Add("keybinds", UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if input.KeyCode == Enum.KeyCode.P then
+			if not processed and not UserInputService:GetFocusedTextBox() then
+				shell.ToggleMenu()
+			end
+			return
+		end
 		if input.KeyCode == Enum.KeyCode.F7 and not UserInputService:GetFocusedTextBox() then
 			shell.ToggleMini()
 			return
@@ -189,7 +195,7 @@ return function(title_text: string): Types.UI
 		search.SetItems(search_items)
 		const console_btn = CreateBarButton(shell.Tabs, "    >_     Console", UDim2.new())
 		Prefs.Bind(console_btn, "    >_     Console")
-		console_btn.Font = Enum.Font.GothamMedium
+		console_btn.Font = Enum.Font.BuilderSansMedium
 		console_btn.TextColor3 = Utils.Muted
 		console_btn.TextXAlignment = Enum.TextXAlignment.Left
 		console_btn.BackgroundTransparency = 1

@@ -32,9 +32,10 @@ const function clone_bar()
 
 	const title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.GothamBold
+	title.Font = Enum.Font.BuilderSansBold
 	title.TextColor3 = Color3.new(1, 1, 1)
 	title.TextSize = 14
+	title.TextTruncate = Enum.TextTruncate.AtEnd
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Position = UDim2.fromOffset(10, -1.5)
 	title.Size = UDim2.new(1, -45, 1, 0)
@@ -52,7 +53,14 @@ const function clone_bar()
 	return bar:Clone()
 end
 
-return function(parent: GuiObject, title: string, on_toggle: (boolean) -> Tween?, viewport: ScreenGui?)
+return function(
+	parent: GuiObject,
+	title: string,
+	on_toggle: (boolean) -> Tween?,
+	viewport: ScreenGui,
+	on_drag_start: () -> (),
+	pill: boolean
+)
 	const Bar = clone_bar()
 	Bar.BackgroundColor3 = Utils.TabsBackColor
 
@@ -75,15 +83,12 @@ return function(parent: GuiObject, title: string, on_toggle: (boolean) -> Tween?
 			if drag_start and position_start then
 				const delta = position - drag_start
 				if delta.Magnitude >= 5 then moved = true end
-				if viewport then
-					if not moved then return position_start end
-					const size = parent.AbsoluteSize
-					const screen = viewport.AbsoluteSize
-					const x,y = Bounds(position_start.X.Offset + delta.X, position_start.Y.Offset + delta.Y,
-						size.X, size.Y, screen.X, screen.Y)
-					return UDim2.fromOffset(x,y)
-				end
-				return position_start + UDim2.fromOffset(delta.X, delta.Y)
+				if not moved then return position_start end
+				const size = parent.AbsoluteSize
+				const screen = viewport.AbsoluteSize
+				const x, y = Bounds(position_start.X.Offset + delta.X, position_start.Y.Offset + delta.Y,
+					size.X, size.Y, screen.X, screen.Y, 8)
+				return UDim2.fromOffset(x, y)
 			end
 			return nil
 		end
@@ -96,6 +101,7 @@ return function(parent: GuiObject, title: string, on_toggle: (boolean) -> Tween?
 		end
 
 		drag.DragStart:Connect(function(position: Vector2)
+			on_drag_start()
 			moved = false
 			drag_start = position
 			position_start = parent.Position
@@ -115,7 +121,7 @@ return function(parent: GuiObject, title: string, on_toggle: (boolean) -> Tween?
 			next_position = get_position(position)
 			apply_position()
 
-			if viewport and collapsed and drag_start and not moved then
+			if pill and collapsed and drag_start and not moved then
 				SetCollapsed(false)
 			end
 			drag_start = nil

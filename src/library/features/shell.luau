@@ -1,3 +1,4 @@
+const Config = require("@s/core/config")
 const Prefs = require("@s/library/preferences")
 const CreatePill = require("@s/library/elements/pill")
 const Motion = require("@s/library/motion")
@@ -14,7 +15,7 @@ const function label(parent: Instance, text: string, size: number, x: number)
 	const item = Instance.new("TextLabel")
 	item.Text = text
 	item.BackgroundTransparency = 1
-	item.Font = Enum.Font.GothamBold
+	item.Font = Enum.Font.BuilderSansBold
 	item.TextSize = size
 	item.TextColor3 = Color3.fromRGB(243, 243, 243)
 	item.TextXAlignment = Enum.TextXAlignment.Left
@@ -33,7 +34,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	glass.Transparency = NumberSequence.new(0.06, 0.02)
 	glass.Parent = panel
 	panel.BorderSizePixel = 0
-	Utils.AddCorner(panel, 9)
+	Utils.AddCorner(panel, 12)
 	Utils.AddBorder(panel, Color3.fromHex("23345B"))
 	panel.Parent = main
 
@@ -82,7 +83,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	handle.Parent = lens
 	const prompt = label(search, "Поиск", 12, 29)
 	Prefs.Bind(prompt, "Search")
-	prompt.Font = Enum.Font.GothamMedium
+	prompt.Font = Enum.Font.BuilderSansMedium
 	prompt.TextColor3 = Utils.Muted
 	const hint = label(search, "Ctrl K", 10, 0)
 	hint.TextXAlignment = Enum.TextXAlignment.Center
@@ -98,9 +99,10 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	local compact: boolean? = nil
 	local layout: (Vector2) -> ()
 	local refresh_cursor: () -> ()
-	const window = SetupWindow(main, title, screen, Vector2.new(800, 498), Vector2.new(440, 280), {
+	const window = SetupWindow(main, title, screen, Prefs.WindowSize(), Vector2.new(320, 240), {
 		HeaderHeight = HEADER,
 		CompactWidth = 212,
+		OnResizeEnd = Prefs.SetWindowSize,
 		OnSizeChanged = function(size)
 			layout(size)
 		end,
@@ -116,7 +118,6 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	main.Position = Utils.CenteredPosition(screen.AbsoluteSize, window.GetExpandedSize())
 	const bar = window.Bar
 	bar.BackgroundTransparency = 1
-	bar.Size = UDim2.new(1, 0, 0, HEADER)
 	bar.ImageButton.Size = UDim2.fromOffset(14, 14)
 	bar.ImageButton.Position = UDim2.new(1, -32, 0, 19)
 	bar.ImageButton.ImageTransparency = 0.4
@@ -143,6 +144,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	nav.Name = "Navigation"
 	nav.BackgroundTransparency = 1
 	nav.Parent = main
+	nav.ClipsDescendants = true
 	local has_nav = false
 	local currentPage = ""
 	const language = CreateBarButton(bar, "", UDim2.new(1, -163, 0, 15))
@@ -160,6 +162,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	cursor.TextSize = 10
 	cursor.Visible = Services.UserInputService.MouseEnabled
 	refresh_cursor = function()
+		bar.Size = if collapsed then UDim2.new(1, 0, 0, HEADER) else UDim2.fromOffset(window.GetExpandedSize().X, HEADER)
 		const active = main.Visible and screen.Enabled and not collapsed
 		cursor.Modal = active and free and Services.UserInputService.MouseEnabled
 		cursor.Text = Prefs.Text(if free then "Cursor F8" else "Camera F8")
@@ -189,15 +192,20 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		refresh_cursor()
 	end)
 	cursor.Activated:Connect(toggle_cursor)
+	const function present()
+		if main.Visible and main.Parent and not collapsed then
+			window.Present()
+			Motion.Reveal(stage)
+		end
+	end
 	main:GetPropertyChangedSignal("Visible"):Connect(function()
 		if main.Visible then
 			free = true
-			if not collapsed then
-				Motion.Reveal(stage)
-			end
+			present()
 		end
 		refresh_cursor()
 	end)
+	task.defer(present)
 	screen:GetPropertyChangedSignal("Enabled"):Connect(refresh_cursor)
 	refresh_cursor()
 
@@ -207,20 +215,26 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		const stacked = has_nav and size.X - width < 620
 		const offset = if stacked then 29 else 0
 		nav.Position = if stacked then UDim2.fromOffset(width + 12, HEADER) else UDim2.fromOffset(width + 125, 13)
-		nav.Size = UDim2.new(1, -width - (if stacked then 26 else 295), 0, 24)
+		nav.Size = UDim2.fromOffset(math.max(0, size.X - width - (if stacked then 26 else 295)), 24)
 		nav.Visible = has_nav and not collapsed
 		content.Position = UDim2.fromOffset(8, HEADER - 6 + offset)
 		content.Size = UDim2.new(1, -16, 1, -HEADER + 2 - offset)
 	end
 
 	layout = function(size)
+		-- These fields have no profile defaults. Keep the displayed values in
+		-- sync without firing a second resize or writing on every drag step.
+		Config.Set("window_width", size.X, true)
+		Config.Set("window_height", size.Y, true)
 		const narrow = size.X < 540
+		-- Keep the expanded layout stable while the outer window animates.
+		const width = if narrow then 50 else SIDEBAR
+		if not collapsed then bar.Size = UDim2.fromOffset(size.X, HEADER) end
+		panel.Size = UDim2.fromOffset(size.X - width - 6, size.Y - 12)
+		tabs.Size = UDim2.fromOffset(width - 16, size.Y - HEADER - 38)
 		if compact ~= narrow then
 			compact = narrow
-			const width = if narrow then 50 else SIDEBAR
 			panel.Position = UDim2.fromOffset(width, 6)
-			panel.Size = UDim2.new(1, -width - 6, 1, -12)
-			tabs.Size = UDim2.new(0, width - 16, 1, -HEADER - 38)
 			search.Size = UDim2.fromOffset(width - 16, 26)
 			brand.Visible = not narrow and not collapsed
 			prompt.Visible = not narrow
@@ -236,16 +250,31 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		on_layout(size)
 	end
 	layout(window.GetExpandedSize())
-	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		const size = window.GetExpandedSize()
+	const function fit_preferred_size()
+		const size = Prefs.WindowSize()
 		window.SetSize(size.X, size.Y)
-		const resized = window.GetExpandedSize()
-		const fit = if collapsed then Vector2.new(math.min(212, resized.X), HEADER) else resized
-		const viewport = screen.AbsoluteSize
-		main.Position = UDim2.fromOffset(
-			math.clamp(main.Position.X.Offset, 0, math.max(0, viewport.X - fit.X)),
-			math.clamp(main.Position.Y.Offset, 0, math.max(0, viewport.Y - fit.Y))
-		)
+	end
+	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit_preferred_size)
+
+	const function change_dimension(axis: string, value: Config.ConfigValue?)
+		const size = window.GetExpandedSize()
+		if type(value) ~= "number" or value <= 0 or value >= math.huge or value ~= value then
+			layout(size)
+			return
+		end
+		const fit = if axis == "width" then window.SetSize(value, size.Y) else window.SetSize(size.X, value)
+		Prefs.SetWindowSize(fit)
+	end
+	Config.OnChange("window_width", function(value)
+		change_dimension("width", value)
+	end)
+	Config.OnChange("window_height", function(value)
+		change_dimension("height", value)
+	end)
+	Config.OnChange("reset_window_size", function()
+		Prefs.SetWindowSize(nil)
+		fit_preferred_size()
+		main.Position = Utils.CenteredPosition(screen.AbsoluteSize, window.GetExpandedSize())
 	end)
 
 	return {
@@ -274,6 +303,14 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 			brand.Text = if value and value:match("%S") then value else title
 		end,
 		ToggleCursor = toggle_cursor,
+		ToggleMenu = function()
+			if collapsed then
+				main.Visible = true
+				window.SetCollapsed(false)
+			else
+				main.Visible = not main.Visible
+			end
+		end,
 		ToggleMini = function()
 			main.Visible = true
 			window.SetCollapsed(not collapsed)

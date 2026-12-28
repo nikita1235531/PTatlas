@@ -59,7 +59,7 @@ const function CloneLogLabel(): TextLabel
 	const label = Instance.new("TextLabel")
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.Ubuntu
+	label.Font = Enum.Font.BuilderSans
 	label.RichText = true
 	label.TextSize = 14
 	label.TextXAlignment = Enum.TextXAlignment.Left

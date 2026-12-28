@@ -6,7 +6,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Switch("Route Tween", "route_tween", false, {
 			Tooltip = "Fly straight to fields. Other destinations keep their routes. Your account may be banned.",
 		}),
-		UI.Slider("Tween Speed", "route_tween_speed", 8, 60, 24, { ShowIf = { Id = "route_tween" } }),
+		UI.Slider("Tween Speed", "route_tween_speed", 8, 100, 24, { ShowIf = { Id = "route_tween" } }),
 		UI.Switch("Use Red Cannon", "cannon", false),
 		UI.Switch("Use Jump Shortcuts", "jump_shortcuts", false),
 		UI.Switch("Use Glider", "glider", false),
@@ -32,7 +32,9 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 
 		UI.TextBox("Window Title", "window_title", ""),
 		UI.TextBox("Window Background", "window_background", ""),
-		UI.TextBox("Window Scale", "window_scale", nil, { Number = true }),
+		UI.TextBox("Window Width (px)", "window_width", nil, { Number = true }),
+		UI.TextBox("Window Height (px)", "window_height", nil, { Number = true }),
+		UI.Button("Reset Window Size", "reset_window_size"),
 		UI.ColorPicker("Configure Color", "color", `#{Utils.OriginalColor:ToHex()}`),
 	}, { Enabled_D = true }),
 

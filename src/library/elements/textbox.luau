@@ -21,7 +21,7 @@ const function clone_textbox()
 		const textbox = Instance.new("TextBox")
 		textbox.BackgroundTransparency = 1
 		textbox.ClearTextOnFocus = false
-		textbox.Font = Enum.Font.GothamBold
+		textbox.Font = Enum.Font.BuilderSansBold
 		textbox.MultiLine = false
 		textbox.PlaceholderColor3 = Utils.Text
 		textbox.TextColor3 = Utils.Text

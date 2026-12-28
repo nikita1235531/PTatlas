@@ -1,12 +1,12 @@
 -- Available width excludes the sidebar, viewport gutter and page padding.
 return function(width: number)
-	const slim = width < 273
+	const slim = width < 288
 	const wide = width >= 522
 	const left = if wide then math.floor((width - 10) * 0.52) else width
 	const right = if wide then left + 10 else 0
 	const lower = not wide and width < 368
-	const space = width - (if wide then 458 elseif lower then 189 else 284)
-	const beeHeight = math.max(0, math.min(if lower then 56 else 96, math.floor(space / 1.5)))
+	const space = width - (if wide then 461 elseif lower then 190 else 290)
+	const beeHeight = math.max(0, math.min(if lower then 48 else 84, math.floor(space / 1.5)))
 	const side = math.max(0, math.floor((width - 108) / 2))
 	return {
 		Wide = wide,
