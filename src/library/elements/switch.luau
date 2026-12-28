@@ -1,3 +1,4 @@
+const Prefs = require("@s/library/preferences")
 const Types = require("@s/types")
 const State = require("@s/state")
 const Cache = require("@s/remotes").Cache
@@ -84,7 +85,7 @@ return function(
 	Utils.BindMainColor(check)
 
 	const text_label = text_btn.TextLabel
-	text_label.Text = title
+	Prefs.Bind(text_label, title)
 
 	const indent = if options then options.Indent else nil
 	const tooltip = if options then options.Tooltip else nil

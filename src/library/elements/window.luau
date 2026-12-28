@@ -1,3 +1,4 @@
+const Bounds = require("@s/library/elements/bounds")
 const Motion = require("@s/library/motion")
 const CreateBar = require("@s/library/elements/bar")
 const Utils = require("@s/library/utils")
@@ -17,6 +18,7 @@ end
 
 type Options = {
 	HeaderHeight: number?,
+	CompactWidth: number?,
 	OnCollapsed: ((boolean) -> ())?,
 	OnSizeChanged: ((Vector2) -> ())?,
 }
@@ -34,7 +36,8 @@ return function(
 	const header_height = if options and options.HeaderHeight then options.HeaderHeight else 25
 
 	const function window_size(): UDim2
-		return UDim2.fromOffset(expanded_size.X, if collapsed then header_height else expanded_size.Y)
+		const width = if collapsed and options and options.CompactWidth then math.min(expanded_size.X, options.CompactWidth) else expanded_size.X
+		return UDim2.fromOffset(width, if collapsed then header_height else expanded_size.Y)
 	end
 
 	const on_size_changed = if options then options.OnSizeChanged else nil
@@ -60,21 +63,36 @@ return function(
 	end
 
 	local resizing: Tween?
+	local dock: Vector2? = nil
+	const pill = options and options.CompactWidth ~= nil
 	const Bar, SetCollapsed = CreateBar(window, title, function(is_collapsed)
+		if resizing then resizing:Cancel() end
 		collapsed = is_collapsed
 		resize.Visible = not collapsed
-		if options and options.OnCollapsed then
-			options.OnCollapsed(collapsed)
+		const target = window_size()
+		local position = window.Position
+		if pill then
+			if not collapsed then dock = window.AbsolutePosition end
+			const origin = if collapsed and dock then dock else window.AbsolutePosition
+			const screen = viewport.AbsoluteSize
+			const x, y = Bounds(origin.X, origin.Y, target.X.Offset, target.Y.Offset, screen.X, screen.Y)
+			position = UDim2.fromOffset(x, y)
+			const corner = window:FindFirstChildOfClass("UICorner")
+			if corner then
+				Motion.Play(corner, Motion.Enter, {CornerRadius = UDim.new(0, if collapsed then header_height / 2 else 10)})
+			end
 		end
-
-		const tween = Motion.Create(window, Motion.Enter, {
-			Size = window_size(),
+		if options and options.OnCollapsed then options.OnCollapsed(collapsed) end
+		const info = if pill then TweenInfo.new(0.32, Enum.EasingStyle.Quart, Enum.EasingDirection.Out) else Motion.Enter
+		const tween = Motion.Create(window, info, {
+			Size = target,
+			Position = position,
+			BackgroundTransparency = if pill then (if collapsed then 0.18 else 0.09) else window.BackgroundTransparency,
 		})
-
 		resizing = tween
 		tween:Play()
 		return tween
-	end)
+	end, if pill then viewport else nil)
 
 	const function SetSize(width: number, height: number): Vector2
 		if resizing then

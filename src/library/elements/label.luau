@@ -1,3 +1,4 @@
+const Prefs = require("@s/library/preferences")
 const Types = require("@s/types")
 const Config = require("@s/core/config")
 const ShowIf = require("@s/library/show_if")
@@ -14,17 +15,25 @@ return function(parent: Instance, text: string, id: string?, options: Types.Labe
 		label.Font = Enum.Font.GothamMedium
 		label.TextColor3 = Utils.Text
 		label.TextSize = 12
+		label.TextTruncate = Enum.TextTruncate.AtEnd
 		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.Size = UDim2.new(1, 0, 0, 17)
+		label.Size = UDim2.new(1, -10, 0, 17)
 	end
 
 	const label = label_instance:Clone()
-	label.Text = text
+	if #text > 100 then
+		label.TextWrapped = true
+		label.TextTruncate = Enum.TextTruncate.None
+		label.Size = UDim2.new(1, -10, 0, 96)
+	end
+	local current = text
+	Prefs.Watch(label, function() label.Text = Prefs.Text(current) end)
 
 	if id then
 		Config.GetEvents(id).Update = function(new_text)
 			if type(new_text) == "string" then
-				label.Text = new_text
+				current = new_text
+				label.Text = Prefs.Text(current)
 			end
 		end
 	end

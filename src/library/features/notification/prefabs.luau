@@ -1,6 +1,6 @@
 const Utils = require("@s/library/utils")
 
-const BUTTON = Color3.fromRGB(44, 47, 61)
+const BUTTON = Color3.fromRGB(48, 48, 48)
 const GAP = 8
 
 const function label(parent: Instance, name: string, font: Enum.Font, size: number): TextLabel
@@ -39,7 +39,8 @@ const function clone_notification()
 		frame.BackgroundTransparency = 0.05
 		frame.BorderSizePixel = 0
 		frame.Size = UDim2.fromScale(1, 0)
-		Utils.AddCorner(frame, 10)
+		Utils.AddCorner(frame, 12)
+		Utils.AddBorder(frame, Utils.Muted).Transparency = 0.72
 		Utils.AddPadding(frame, { Top = 14, Bottom = 14, Left = 14, Right = 14 })
 		Utils.AddListLayout(frame, 8)
 

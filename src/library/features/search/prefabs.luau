@@ -1,3 +1,4 @@
+const Prefs = require("@s/library/preferences")
 const Motion = require("@s/library/motion")
 const Utils = require("@s/library/utils")
 const AddCorner = Utils.AddCorner
@@ -6,7 +7,7 @@ local result_instance: any?
 
 const function pager(parent: Frame, name: string, offset: number)
 	const button = Instance.new("TextButton")
-	button.Text = name
+	Prefs.Bind(button, name)
 	button.Font = Enum.Font.GothamMedium
 	button.TextSize = 11
 	button.TextColor3 = Utils.Text
@@ -34,7 +35,7 @@ const function CreateContents(parent: Frame)
 	text_box.ClearTextOnFocus = false
 	text_box.Font = Enum.Font.GothamMedium
 	text_box.PlaceholderColor3 = Color3.fromRGB(200, 200, 200)
-	text_box.PlaceholderText = "Поиск по вкладкам и настройкам…"
+	Prefs.Watch(text_box, function() text_box.PlaceholderText = Prefs.Text("Find a setting to pin…") end)
 	text_box.TextColor3 = Color3.fromRGB(200, 200, 200)
 	text_box.TextSize = 13
 	text_box.TextXAlignment = Enum.TextXAlignment.Left
@@ -92,8 +93,8 @@ const function CloneResult()
 		title.Font = Enum.Font.GothamBold
 		title.TextTruncate = Enum.TextTruncate.AtEnd
 		title.TextXAlignment = Enum.TextXAlignment.Left
-		title.Position = UDim2.fromOffset(10, 4)
-		title.Size = UDim2.new(0.68, -26, 0, 18)
+		title.Position = UDim2.fromOffset(34, 4)
+		title.Size = UDim2.new(0.68, -50, 0, 18)
 		title.Parent = button
 
 		const path = Instance.new("TextLabel")
@@ -105,8 +106,8 @@ const function CloneResult()
 		path.TextSize = 11
 		path.TextTruncate = Enum.TextTruncate.AtEnd
 		path.TextXAlignment = Enum.TextXAlignment.Left
-		path.Position = UDim2.fromOffset(10, 23)
-		path.Size = UDim2.new(0.68, -26, 0, 16)
+		path.Position = UDim2.fromOffset(34, 23)
+		path.Size = UDim2.new(0.68, -50, 0, 16)
 		path.Parent = button
 
 		const value = Instance.new("TextLabel")
@@ -121,6 +122,13 @@ const function CloneResult()
 		value.Size = UDim2.new(0.32, -26, 0.5, 0)
 		AddCorner(value, 4)
 		value.Parent = button
+
+		const pin = Instance.new("TextButton")
+		pin.Name = "Pin"
+		pin.TextSize = 17
+		pin.BackgroundTransparency = 1
+		pin.Size = UDim2.fromOffset(32, 44)
+		pin.Parent = button
 
 		const arrow = Instance.new("TextButton")
 		arrow.Name = "Back"
@@ -147,6 +155,7 @@ const function CloneResult()
 	end
 
 	return (result_instance :: TextButton & {
+		read Pin: TextButton,
 		read SelectionOutline: UIStroke,
 		read Title: TextLabel,
 		read Path: TextLabel,

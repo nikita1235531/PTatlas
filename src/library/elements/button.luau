@@ -1,3 +1,4 @@
+const Prefs = require("@s/library/preferences")
 const Types = require("@s/types")
 const Config = require("@s/core/config")
 
@@ -29,13 +30,17 @@ return function(parent: Instance, title: string, id: string?, options: Types.But
 	const instance = button_instance:Clone()
 	instance.BackgroundColor3 = Utils.ObjectLightColor
 	Motion.Button(instance)
-	instance.Text = title
+	instance.TextTruncate = Enum.TextTruncate.AtEnd
+	Prefs.Bind(instance, title)
 
 	const confirm_msg = if options then options.Confirm else nil
 	const confirm = if confirm_msg then CreateConfirm(title, confirm_msg) else nil
 
-	const label_width = TextService:GetTextSize(title, 12, Enum.Font.GothamBold, Vector2.new(300, 0)).X + 20
-	instance.Size = UDim2.fromOffset(label_width, 20)
+	Prefs.Watch(instance, function()
+		const width = TextService:GetTextSize(Prefs.Text(title), 12, Enum.Font.GothamBold, Vector2.new(300, 0)).X
+		instance.Size = if parent:IsA("GuiObject") and parent.AbsoluteSize.X > 0 and width + 30 > parent.AbsoluteSize.X
+			then UDim2.new(1, -10, 0, 20) else UDim2.fromOffset(width + 20, 20)
+	end)
 
 	instance.Activated:Connect(function()
 		if id and (not confirm or confirm()) then

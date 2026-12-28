@@ -1,3 +1,4 @@
+const Prefs = require("@s/library/preferences")
 const Types = require("@s/types")
 const Config = require("@s/core/config")
 
@@ -203,7 +204,7 @@ return function(
 	const button = instance.TextButton
 	const indicator = button.ImageLabel
 	const caption = button.Caption
-	caption.Text = title
+	Prefs.Bind(caption, title)
 	const value_label = button.Value
 	local desired_width = 0
 	const function layout()
@@ -262,7 +263,7 @@ return function(
 				end
 			end
 
-			value_label.Text = if count == 0 then "None" elseif count == #choices then "All" else `{count} of {#choices}`
+			value_label.Text = if count == 0 then Prefs.Text("None") elseif count == #choices then Prefs.Text("All") else `{count} {Prefs.Text("of")} {#choices}`
 		else
 			value_label.Text = if type(current_value) == "string" then current_value else ""
 		end
@@ -413,7 +414,10 @@ return function(
 		end)
 	end
 
-	render()
+	Prefs.Watch(instance, function()
+		search_box.PlaceholderText = Prefs.Text("Search...")
+		render()
+	end)
 	local refresh_options = true
 
 	button.Activated:Connect(function()

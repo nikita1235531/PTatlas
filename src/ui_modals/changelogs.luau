@@ -1,3 +1,4 @@
+const Prefs = require("@s/library/preferences")
 const Types = require("@s/types")
 const CreateModal = require("@s/library/elements/modal")
 const Releases = require("@s/ui_modals/schema/changelogs")
@@ -25,7 +26,7 @@ return function(library: Types.UI)
 		return
 	end
 
-	const modal = CreateModal(library.Screen, library.Main, "Changelogs")
+	const modal = CreateModal(library.Screen, library.Main, Prefs.Text("Changelogs"))
 	modal_instance = modal.Instance
 
 	const box = modal.Box
@@ -35,7 +36,7 @@ return function(library: Types.UI)
 		add_row(box, release.Version, true)
 
 		for _, change in release.Changes do
-			add_row(box, `• {change}`, false)
+			add_row(box, `• {Prefs.Text(change)}`, false)
 		end
 	end
 end

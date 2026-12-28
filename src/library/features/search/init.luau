@@ -1,9 +1,11 @@
+const LogoMode = require("@s/library/elements/logo_mode")
+const Prefs = require("@s/library/preferences")
 const Ru = require("@s/library/ru")
 
-const function localPath(path: string): string
+const function localPath(path: string, forIndex: boolean?): string
 	const parts = path:split(" / ")
 	for index, part in parts do
-		parts[index] = Ru(part)
+		parts[index] = if forIndex then Ru(part) else Prefs.Text(part)
 	end
 	return table.concat(parts, " / ")
 end
@@ -135,6 +137,10 @@ return function(ui: Types.UI): Search
 					navigate_to(slot)
 				end
 
+				btn.Pin.Activated:Connect(function()
+					const selected = button_items[slot]
+					if selected and selected.ID then Prefs.TogglePin(selected.ID) end
+				end)
 				btn.Activated:Connect(activate)
 				btn.Back.Activated:Connect(activate)
 
@@ -150,17 +156,21 @@ return function(ui: Types.UI): Search
 				button_items[slot] = item
 				button.Visible = true
 				button.Path.Text = localPath(item.Path)
-				button.Title.Text = Ru(item.Title)
+				button.Title.Text = Prefs.Text(item.Title)
 			end
 
 			const id = item.ID
+			button.Pin.Visible = id ~= nil
+			const pinned = id and table.find(Prefs.Pins, id)
+			button.Pin.Text = if pinned then "★" else "☆"
+			button.Pin.TextColor3 = if pinned then Color3.new(1,1,1) else Utils.Muted
 			-- Never put webhook addresses, keys or other free text in results.
 			const value = if id and item.Kind ~= "TextBox" then StateConfig[id] else nil
 
 			if value == nil then
-				button.Value.Text = Ru(item.Kind)
+				button.Value.Text = Prefs.Text(item.Kind)
 			elseif type(value) == "boolean" then
-				button.Value.Text = if value then "Вкл" else "Выкл"
+				button.Value.Text = Prefs.Text(if value then "On" else "Off")
 			elseif type(value) == "table" then
 				const selected = {}
 				for key, enabled in value do
@@ -170,7 +180,7 @@ return function(ui: Types.UI): Search
 				end
 
 				table.sort(selected)
-				button.Value.Text = if #selected > 0 then table.concat(selected, ", ") else "Нет"
+				button.Value.Text = if #selected > 0 then table.concat(selected, ", ") else Prefs.Text("None")
 			else
 				button.Value.Text = tostring(value)
 			end
@@ -185,11 +195,11 @@ return function(ui: Types.UI): Search
 		contents.Next.TextTransparency = if offset + shown < total then 0 else 0.6
 		result_count.Size = UDim2.new(1, if paged then -110 else -4, 0, 16)
 		result_count.Text = if search_query == ""
-			then "↑ ↓ Выбор   ·   Enter Открыть   ·   Esc Назад"
-			elseif total == 0 then "Ничего не найдено. Измените запрос."
-			elseif paged then `{offset + 1}–{offset + shown} из {total}`
-			elseif total == 1 then "1 результат   ·   Enter Открыть"
-			else `Найдено {total}   ·   Enter Открыть`
+			then Prefs.Text("↑ ↓ Select   ·   Enter Open   ·   Esc Back")
+			elseif total == 0 then Prefs.Text("No results. Try a different name.")
+			elseif paged then `{offset + 1}–{offset + shown} {Prefs.Text("of")} {total}`
+			elseif total == 1 then Prefs.Text("1 result   ·   Enter to open")
+			else `{total}   ·   {Prefs.Text("Enter to open")}`
 
 		for slot = shown + 1, old_shown do
 			result_buttons[slot].Visible = false
@@ -290,6 +300,7 @@ return function(ui: Types.UI): Search
 
 		const query = string.lower(cleaned:match("^%s*(.-)%s*$") or "")
 		if query ~= search_query then
+			LogoMode.Command(query)
 			search_query = query
 			refresh()
 		end
@@ -311,6 +322,23 @@ return function(ui: Types.UI): Search
 		end
 	end
 
+	Prefs.Watch(contents.Header, function()
+		for slot = 1, shown do
+			const item = button_items[slot]
+			if item then
+				const button = result_buttons[slot]
+				button.Path.Text = localPath(item.Path)
+				button.Title.Text = Prefs.Text(item.Title)
+				const pinned = item.ID and table.find(Prefs.Pins, item.ID)
+				button.Pin.Text = if pinned then "★" else "☆"
+				button.Pin.TextColor3 = if pinned then Color3.new(1,1,1) else Utils.Muted
+			end
+		end
+	end, true)
+	Prefs.Watch(contents.Header, function()
+		if is_open() then display(offset) end
+	end)
+
 	const function SetItems(new_items: { SearchItem })
 		table.clear(index)
 		for order, item in new_items do
@@ -319,7 +347,7 @@ return function(ui: Types.UI): Search
 				Order = order,
 				Rank = 0,
 				Title = Query.Normalize(item.Title .. " " .. Ru(item.Title)),
-				Context = Query.Normalize(item.Path .. " " .. localPath(item.Path) .. " " .. (item.ID or "")),
+				Context = Query.Normalize(item.Path .. " " .. localPath(item.Path, true) .. " " .. (item.ID or "")),
 			}
 		end
 	end

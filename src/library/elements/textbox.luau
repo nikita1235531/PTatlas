@@ -1,3 +1,4 @@
+const Prefs = require("@s/library/preferences")
 const Motion = require("@s/library/motion")
 const Types = require("@s/types")
 const Config = require("@s/core/config")
@@ -26,6 +27,7 @@ const function clone_textbox()
 		textbox.TextColor3 = Utils.Text
 		textbox.TextSize = 12
 		textbox.TextXAlignment = Enum.TextXAlignment.Left
+		textbox.TextTruncate = Enum.TextTruncate.AtEnd
 		textbox.Text = ""
 		textbox.Position = UDim2.fromOffset(10, 0)
 		textbox.Size = UDim2.new(1, -10, 1, 0)
@@ -61,11 +63,13 @@ return function(
 	local text = if initial_value == nil then "" else tostring(initial_value)
 
 	const function render_text(editing: boolean)
-		textbox.Text = if editing then text elseif text == "" then placeholder else `{placeholder}: {text}`
+		textbox.TextTruncate = if editing then Enum.TextTruncate.None else Enum.TextTruncate.AtEnd
+		const caption = Prefs.Text(placeholder)
+		textbox.Text = if editing then text elseif text == "" then caption else `{caption}: {text}`
 	end
 
 	-- stylua: ignore start
-	render_text(false)
+	Prefs.Watch(instance, function() if not textbox:IsFocused() then render_text(false) end end)
 	textbox.Focused:Connect(function() render_text(true) end)
 	-- stylua: ignore end
 

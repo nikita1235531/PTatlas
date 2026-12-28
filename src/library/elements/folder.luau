@@ -1,3 +1,4 @@
+const Prefs = require("@s/library/preferences")
 const Types = require("@s/types")
 const State = require("@s/state")
 
@@ -44,7 +45,7 @@ const function clone_folder()
 		const title = Instance.new("TextLabel")
 		title.BackgroundColor3 = Utils.BackgroundColor
 		title.BorderSizePixel = 0
-		title.AutomaticSize = Enum.AutomaticSize.X
+		title.TextTruncate = Enum.TextTruncate.AtEnd
 		title.RichText = true
 		AddPadding(title, { Left = 5, Right = 5 })
 		title.Font = Enum.Font.GothamBold
@@ -52,7 +53,7 @@ const function clone_folder()
 		title.TextSize = 12
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		title.Position = UDim2.fromOffset(9, 0)
-		title.Size = UDim2.fromOffset(0, 20)
+		title.Size = UDim2.new(1, -38, 0, 20)
 		title.Parent = header
 
 		const indicator = Instance.new("ImageLabel")
@@ -114,13 +115,15 @@ return function(
 	const enabled = if options then options.Enabled else nil
 	const enabled_when_desktop = if options then options.Enabled_D else nil
 
-	const escaped_title = title:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+	local activeCount = 0
 	const function SetCount(count: number)
+		activeCount = count
+		const escaped_title = Prefs.Text(title):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
 		header.TextLabel.Text = if count > 0
-			then `{escaped_title}  <font color="#DADADA" size="10">{count} вкл.</font>`
+			then `{escaped_title}  <font color="#DADADA" size="10">{count} {Prefs.Text("on")}</font>`
 			else escaped_title
 	end
-	SetCount(0)
+	Prefs.Watch(header, function() SetCount(activeCount) end)
 	instance.Parent = if State.Desktop and right then right_parent else left_parent
 
 	local is_open = false

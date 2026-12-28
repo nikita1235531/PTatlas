@@ -1,5 +1,6 @@
 -- Match the bilingual search index, with shortcuts for common Russian queries.
 const aliases: { [string]: string } = {
+	["твин"] = "tween",
 	["главная"] = "home",
 	["мед"] = "honey",
 	["рюкзак"] = "backpack",

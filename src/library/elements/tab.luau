@@ -1,4 +1,4 @@
-const Ru = require("@s/library/ru")
+const Prefs = require("@s/library/preferences")
 const Types = require("@s/types")
 const State = require("@s/state")
 const Motion = require("@s/library/motion")
@@ -64,6 +64,7 @@ const function clone_tab_button()
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Position = UDim2.fromOffset(34, 0)
 	title.Size = UDim2.fromOffset(94, 26)
+	title.TextTruncate = Enum.TextTruncate.AtEnd
 	title.Parent = button
 
 	tab_btn_instance = button
@@ -160,7 +161,7 @@ end
 
 return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?, use_nav_bar: boolean?)
 	const button = clone_tab_button()
-	button.TextLabel.Text = Ru(title)
+	Prefs.Bind(button.TextLabel, title)
 	button.ImageLabel.Image = icon or ""
 	if title == "Farming" or title == "Webhook" then
 		const section = Instance.new("TextLabel")
@@ -170,7 +171,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 		section.TextSize = 10
 		section.TextXAlignment = Enum.TextXAlignment.Left
 		section.TextColor3 = Color3.fromRGB(154, 154, 154)
-		section.Text = if title == "Farming" then "   АКТИВНОСТИ" else "   ИНСТРУМЕНТЫ"
+		Prefs.Bind(section, if title == "Farming" then "   ACTIVITIES" else "   TOOLS")
 		section.Visible = ui.TabButtons.Size.X.Offset > 40
 		section.Parent = ui.TabButtons
 	end
@@ -181,7 +182,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 	marker.Size = UDim2.fromOffset(3, 0)
 	marker.Position = UDim2.fromScale(0, 0.5)
 	marker.BackgroundTransparency = 1
-	Utils.BindMainColor(marker)
+	marker.BackgroundColor3 = Color3.new(1,1,1)
 	AddCorner(marker, 2)
 	marker.Parent = button
 	button.Parent = ui.TabButtons
@@ -308,7 +309,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 
 	const function AddNavGroup(group_title: string, group_folders: { Types.Folder2 })
 		const button = clone_nav_button()
-		button.Text = Ru(group_title)
+		Prefs.Bind(button, group_title)
 		button.Parent = row
 
 		const group: NavGroup = { Button = button, Folders = group_folders }

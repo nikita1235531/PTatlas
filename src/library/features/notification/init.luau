@@ -1,12 +1,14 @@
+const Prefs = require("@s/library/preferences")
+const Motion = require("@s/library/motion")
 const Prefabs = require("@s/library/features/notification/prefabs")
 const RunService = require("@s/services").RunService
 const Utils = require("@s/library/utils")
 
 const COLORS = {
 	info = Utils.OriginalColor,
-	success = Color3.fromRGB(94, 196, 139),
-	warning = Color3.fromRGB(240, 177, 79),
-	error = Color3.fromRGB(234, 107, 112),
+	success = Color3.fromRGB(244, 244, 244),
+	warning = Color3.fromRGB(187, 187, 187),
+	error = Color3.fromRGB(255, 255, 255),
 }
 
 export type NotificationOptions = {
@@ -65,11 +67,12 @@ return function(parent: ScreenGui): Notify
 		progress.Visible = timed
 
 		const message = notification.Message
-		message.Description.Text = description
+		Prefs.Bind(message.Description, description)
 		message.Description.Visible = description ~= ""
 
 		const header = message.Header
-		header.Title.Text = title
+		const prefix = if type_name == "warning" or type_name == "error" then "!  " elseif type_name == "success" then "✓  " else ""
+		Prefs.Watch(header, function() header.Title.Text = prefix .. Prefs.Text(title) end)
 		header.Title.Size = UDim2.new(1, if timed then -84 else -23, 0, 18)
 		header.Countdown.Visible = timed
 
@@ -81,7 +84,7 @@ return function(parent: ScreenGui): Notify
 
 		if actions then
 			for i, action in actions do
-				const button = Prefabs.CreateAction(action.Text, i, action_count)
+				const button = Prefabs.CreateAction(Prefs.Text(action.Text), i, action_count)
 				button.Parent = notification.Actions
 
 				button.Activated:Once(function()
@@ -122,7 +125,11 @@ return function(parent: ScreenGui): Notify
 		end
 
 		header.ImageButton.Activated:Once(dismiss)
+		const scale = Instance.new("UIScale")
+		scale.Scale = if Motion.Enabled() then 0.94 else 1
+		scale.Parent = notification
 		notification.Parent = container
+		Motion.Play(scale, Motion.Enter, {Scale = 1})
 		return dismiss
 	end
 

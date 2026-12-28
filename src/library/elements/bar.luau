@@ -1,3 +1,4 @@
+const Bounds = require("@s/library/elements/bounds")
 const Utils = require("@s/library/utils")
 const AddCorner = Utils.AddCorner
 
@@ -51,13 +52,15 @@ const function clone_bar()
 	return bar:Clone()
 end
 
-return function(parent: GuiObject, title: string, on_toggle: (boolean) -> Tween?)
+return function(parent: GuiObject, title: string, on_toggle: (boolean) -> Tween?, viewport: ScreenGui?)
 	const Bar = clone_bar()
 	Bar.BackgroundColor3 = Utils.TabsBackColor
 
 	const title_label = Bar.TextLabel
 	title_label.Text = title
 
+	local collapsed = false
+	local SetCollapsed: (boolean) -> ()
 	do -- Drag
 		const drag = Instance.new("UIDragDetector")
 		drag.ResponseStyle = Enum.UIDragDetectorResponseStyle.CustomOffset
@@ -66,10 +69,20 @@ return function(parent: GuiObject, title: string, on_toggle: (boolean) -> Tween?
 		local drag_start: Vector2?
 		local position_start: UDim2?
 		local next_position: UDim2?
+		local moved = false
 
 		const function get_position(position: Vector2): UDim2?
 			if drag_start and position_start then
 				const delta = position - drag_start
+				if delta.Magnitude >= 5 then moved = true end
+				if viewport then
+					if not moved then return position_start end
+					const size = parent.AbsoluteSize
+					const screen = viewport.AbsoluteSize
+					const x,y = Bounds(position_start.X.Offset + delta.X, position_start.Y.Offset + delta.Y,
+						size.X, size.Y, screen.X, screen.Y)
+					return UDim2.fromOffset(x,y)
+				end
 				return position_start + UDim2.fromOffset(delta.X, delta.Y)
 			end
 			return nil
@@ -83,6 +96,7 @@ return function(parent: GuiObject, title: string, on_toggle: (boolean) -> Tween?
 		end
 
 		drag.DragStart:Connect(function(position: Vector2)
+			moved = false
 			drag_start = position
 			position_start = parent.Position
 			next_position = nil
@@ -101,16 +115,18 @@ return function(parent: GuiObject, title: string, on_toggle: (boolean) -> Tween?
 			next_position = get_position(position)
 			apply_position()
 
+			if viewport and collapsed and drag_start and not moved then
+				SetCollapsed(false)
+			end
 			drag_start = nil
 			position_start = nil
 		end)
 	end
 
-	local collapsed = false
 	const ui_corner = Bar.UICorner
 	const indicator = Bar.ImageButton
 
-	const function SetCollapsed(value: boolean)
+	SetCollapsed = function(value: boolean)
 		-- stylua: ignore start
 		if collapsed == value then return end
 		collapsed = value

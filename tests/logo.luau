@@ -1,0 +1,13 @@
+const Mode = require("../src/library/elements/logo_mode")
+local draws = 0
+const disconnect = Mode.Watch(function() draws += 1 end)
+assert(not Mode.Active() and draws == 1)
+assert(not Mode.Command("other zov") and not Mode.Command("zova"))
+assert(Mode.Command("  ZoV ") and Mode.Active() and draws == 2)
+assert(Mode.Command("zov") and draws == 2)
+assert(not Mode.Command("") and Mode.Active())
+assert(Mode.Command("MONO") and not Mode.Active() and draws == 3)
+disconnect()
+assert(Mode.Command("zov") and draws == 3)
+Mode.Command("mono")
+print("Logo checks passed")

@@ -5,6 +5,7 @@ const Config = require("@s/core/config")
 const GetUpdateEvent = Config.GetUpdateEvent
 const OnChange = Config.OnChange
 
+const Metrics = require("@s/library/features/metrics")
 const Overview = require("@s/library/features/overview")
 const format = require("@s/utils/format")
 const FormatNum = format.FormatNum
@@ -71,7 +72,11 @@ Tasks.Add("home", function()
 		uptime(FormatTime(elapsed))
 		server_uptime(FormatTime(server_time.Value))
 		session_honey(FormatNum(gained))
-		honey_per_hour(FormatNum(gained / math.max(elapsed, 1) * 3600))
+		const rate = FormatNum(gained / math.max(elapsed, 1) * 3600)
+		honey_per_hour(rate)
+		const stats = Player.CoreStats
+		const bag = if stats.Capacity.Value > 0 then math.clamp(stats.Pollen.Value / stats.Capacity.Value, 0, 1) else -1
+		Metrics.Update(elapsed, delta, rate, FormatNum(gained), bag)
 		honey_last_hour(FormatNum(math.max(0, last_hour_honey)))
 		Overview.Refresh()
 		task.wait(1)
@@ -80,6 +85,7 @@ end)
 
 OnChange("reset_stats", function()
 	start = os.clock()
+	Metrics.Reset()
 	const current_honey = honey.Value
 	honey_start = current_honey
 	last_honey = current_honey

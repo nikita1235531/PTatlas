@@ -1,3 +1,4 @@
+const Prefs = require("@s/library/preferences")
 -- Read the same public timer and growth labels that are displayed in the world.
 -- A streamed-out spawner is different from an available boss.
 const Config = require("@s/core/config")
@@ -21,7 +22,7 @@ const function timer(spawners: Instance?, name: string): string
 		return "—"
 	end
 	if not label.Visible then
-		return "Ready"
+		return Prefs.Text("Ready")
 	end
 	return label.Text:match("^.-:%s*(.+)$") or "—"
 end
@@ -44,10 +45,10 @@ const function refresh()
 		const capacity = stats.Capacity.Value
 		publish("home_backpack", if capacity > 0 then math.clamp(stats.Pollen.Value / capacity, 0, 1) else -1)
 		const field = FindField(State.Root.Position)
-		publish("home_field", field or "Вне поля")
+		publish("home_field", field or Prefs.Text("Outside field"))
 		publish(
 			"home_status",
-			if not Config.State.autofarm then "Ожидание" elseif State.Status == "farm" then "Сбор" else "В работе"
+			if not Config.State.autofarm then Prefs.Text("Idle") elseif State.Status == "farm" then Prefs.Text("Gathering") else Prefs.Text("Active")
 		)
 	end
 	if page == "Home" or page == "Combat" then
@@ -55,7 +56,7 @@ const function refresh()
 		for index, boss in BOSSES do
 			const value = timer(spawners, boss[2])
 			publish(`home_boss_{index}`, value)
-			publish(`boss_timer_{index}`, `{boss[1]}: {value}`)
+			publish(`boss_timer_{index}`, `{Prefs.Text(boss[1])}: {value}`)
 		end
 	end
 	if page == "Home" or page == "Planters" then
@@ -92,7 +93,7 @@ const function refresh()
 			publish(`home_pot_{i}`, if folder then "" else "—")
 			publish(`home_zone_{i}`, "")
 			publish(`home_growth_{i}`, "")
-			publish(`planter_growth_{i}`, `Planter {i}: —`)
+			publish(`planter_growth_{i}`, `{Prefs.Text("Planter")} {i}: —`)
 		end
 	end
 end

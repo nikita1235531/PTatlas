@@ -1,3 +1,4 @@
+const Prefs = require("@s/library/preferences")
 const Types = require("@s/types")
 const State = require("@s/state")
 
@@ -48,14 +49,15 @@ return function(title_text: string): Types.UI
 	const main = Instance.new("Frame") :: UIMainFrame
 	main.Active = true
 	main.BackgroundColor3 = Utils.TabsBackColor
-	Utils.AddBorder(main, Color3.fromRGB(42, 43, 49))
+	main.BackgroundTransparency = 0.09
+	Utils.AddBorder(main, Color3.fromRGB(65, 65, 65))
 	main.BorderSizePixel = 0
 	main.ClipsDescendants = true
 	AddCorner(main, 10)
 	main.Parent = screen
 
 	const function update_layout_mode(size: Vector2)
-		const new_desktop = size.X >= 700 and size.Y >= 350
+		const new_desktop = size.X >= 760 and size.Y >= 350
 
 		if new_desktop ~= State.Desktop then
 			State.Desktop = new_desktop
@@ -80,6 +82,10 @@ return function(title_text: string): Types.UI
 
 	-- stylua: ignore
 	Listeners.Add("keybinds", UserInputService.InputBegan:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.F7 and not UserInputService:GetFocusedTextBox() then
+			shell.ToggleMini()
+			return
+		end
 		if input.KeyCode == Enum.KeyCode.F8 and not UserInputService:GetFocusedTextBox() then
 			shell.ToggleCursor()
 			return
@@ -151,6 +157,7 @@ return function(title_text: string): Types.UI
 		read Content: Frame,
 		read SetSection: (string, boolean) -> (),
 		read Navigation: Frame,
+		read OpenSearch: () -> (),
 		read Tabs: { Types.Tab? },
 		read SetTitle: (string?) -> (),
 		read SetMobileToggle: (boolean) -> (),
@@ -161,6 +168,7 @@ return function(title_text: string): Types.UI
 		search = CreateSearch(self)
 		shell.Search.Activated:Connect(search.Toggle)
 		const search_items = RenderSchema(self, schema)
+		require("@s/library/features/intro")(main)
 		table.insert(search_items, {
 			Title = "Free cursor · F8",
 			Path = "Shift Lock",
@@ -179,6 +187,7 @@ return function(title_text: string): Types.UI
 		})
 		search.SetItems(search_items)
 		const console_btn = CreateBarButton(shell.Tabs, "    >_     Console", UDim2.new())
+		Prefs.Bind(console_btn, "    >_     Console")
 		console_btn.Font = Enum.Font.GothamMedium
 		console_btn.TextColor3 = Utils.Muted
 		console_btn.TextXAlignment = Enum.TextXAlignment.Left
@@ -195,6 +204,9 @@ return function(title_text: string): Types.UI
 		Content = shell.Content,
 		SetSection = shell.SetSection,
 		Navigation = shell.Navigation,
+		OpenSearch = function()
+			if search and not search.IsOpen() then search.Toggle() end
+		end,
 		Tabs = tabs,
 
 		SetTitle = shell.SetTitle,

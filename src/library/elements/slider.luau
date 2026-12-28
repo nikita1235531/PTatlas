@@ -1,3 +1,4 @@
+const Prefs = require("@s/library/preferences")
 const Motion = require("@s/library/motion")
 const Types = require("@s/types")
 const Config = require("@s/core/config")
@@ -35,7 +36,7 @@ const function clone_slider()
 		title.TextSize = 12
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		title.Position = UDim2.new(0, 0, 0.5, -10)
-		title.Size = UDim2.new(1, -44, 0, 20)
+		title.Size = UDim2.new(1, -54, 0, 20)
 		title.TextTruncate = Enum.TextTruncate.AtEnd
 		title.Parent = frame
 
@@ -108,7 +109,7 @@ return function(
 	const text_box = instance.TextBox
 
 	const title_label = instance.Title
-	title_label.Text = `   {title}`
+	Prefs.Watch(title_label, function() title_label.Text = "   " .. Prefs.Text(title) end)
 
 	const indent = if options then options.Indent else nil
 	const step = if options then options.Step else nil
@@ -175,7 +176,7 @@ return function(
 			const show = new_value == true
 			drag_frame.Size = UDim2.new(1, if show then -TEXT_BOX_WIDTH - 2 else 0, 1, 0)
 
-			title_label.Size = UDim2.new(1, if show then -TEXT_BOX_WIDTH - 5 else -44, 0, 20)
+			title_label.Size = UDim2.new(1, if show then -TEXT_BOX_WIDTH - 5 else -54, 0, 20)
 			value_label.Visible = not show
 			text_box.Visible = show
 			apply_indicator_size()
