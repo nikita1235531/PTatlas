@@ -33,7 +33,9 @@ return UI.Tab("RBC", "rbxassetid://113324128574355", {
 		UI.Slider("Maximum Round (Gold Cog)", "rbc_gold_cog_max", 1, 22, 6),
 		UI.Switch("Auto Use Materials", "rbc_materials", false),
 		UI.Button("Configure Materials (RBC)", "rbc_materials_open"),
-		UI.Button("Configure Bee Priority", "rbc_beepriority_open"),
+		UI.Slider("Robo passes per session","robo_limit",0,10,0),
+		UI.TextBox("Preferred bees (comma separated)","robo_bees","Digital Bee, Tabby Bee",{Width=230}),
+		UI.Label("", "robo_action"),
 	}, { Enabled = true }),
 
 	UI.Folder("Toys", {
@@ -83,7 +85,7 @@ return UI.Tab("RBC", "rbxassetid://113324128574355", {
 		UI.Switch("Reroll After Buying", "rbc_reroll_upgrades", false),
 		UI.Slider("Maximum Rerolls (Upgrades)", "rbc_reroll_upgrades_max", 0, 5, 2),
 		UI.Switch("Buy Custom Upgrades", "rbc_upgrades", false),
-		UI.Button("Configure Upgrades", "rbc_upgrades_open"),
+		UI.TextBox("Upgrades (comma separated)","rbc_choices","",{Width=230}),
 	}, { Right = true }),
 
 	UI.Folder("Equipment Settings", {

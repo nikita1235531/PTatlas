@@ -27,6 +27,8 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 			UI.Switch("Auto Stick Bug","stick_bug",false),
 			UI.Switch("Prefer Gifted Vicious","gifted_first",true),
 			UI.Slider("Combat reserve","combat_reserve",0,1000,10),
+			UI.Switch("Replace only strict upgrades","amulet_replace",false,{Confirm="Replace the current amulet when every listed bonus is equal or better and one improves?"}),
+			UI.Label("","amulet_result"),
 			UI.Label("Wins / loot"),
 			UI.Label("","boss_summary"),
 		}, {Right=true,Enabled=true}),
@@ -179,6 +181,7 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 	UI.NavBar("Challenges", {
 		UI.Folder("Ant Challenge", {
 			UI.Switch("Auto Ant Challenge", "ant", false),
+			UI.Slider("Ant passes per session","ant_session_limit",0,20,0),
 			UI.Switch("Auto Buy Ant Pass", "ant_buy_pass", false),
 			UI.Switch("Auto Ant Amulet", "amulet_ant", false),
 			UI.Switch("Auto Keep Old", "amulet_ant_old", false),

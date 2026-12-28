@@ -26,23 +26,12 @@ const STALL_COOLDOWN = 15
 local next_dialog, next_match = 0, 0
 
 const function DoDialog(): boolean
-	const rbc = false --todo rbc:  quests.rbc and os.clock() - quests.rbc < 0.1
+	local rbc=StateConfig.rbc_enabled and os.clock()<(State.RoboDialogUntil or 0)
 	local cancel = not rbc
 	local first = rbc
-
 	local last_text = Dialog.TextBox.Text
 	local last_options = Options.Visible
 	local last_change = os.clock()
-
-	--[[ if
-		rbc
-		and not string.find(Dialog.TextBox.Text, "BEEP", 1, true)
-		and not string.find(Dialog.TextBox.Text, "Welcome User", 1, true)
-	then
-		window.ToggleSwitch(tabs.rbc.enabled, false)
-		cancel = true
-		first = nil
-	end ]]
 
 	while Dialog.Visible and RunService.Heartbeat:Wait() do
 		if Context.Cancelled then
@@ -62,7 +51,12 @@ const function DoDialog(): boolean
 			return false
 		end
 
-		if Options.Visible then
+		if Options.Visible and rbc then
+			if not StateConfig.rbc_enabled or os.clock()>=State.RoboDialogUntil then return false end
+			if not require("@s/features/game_panel").Exact(Options,{"start challenge","start robo bear challenge","use 1 robo pass","start robo bear challenge (1 robo pass)"}) then return false end
+			State.RoboDialogUntil=0
+			return true
+		elseif Options.Visible then
 			local option = Options.Option1
 			local found_cancel = false
 
