@@ -16,7 +16,6 @@ const Overview = require("@s/library/features/overview")
 const WHITE = Color3.fromRGB(250, 250, 250)
 const SUBTLE = Color3.fromHex("C3D4EF")
 const SHINE = TweenInfo.new(0.95, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-const POP = TweenInfo.new(0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 const FILL = TweenInfo.new(0.38, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out)
 
 const function block(parent: Instance, color: Color3, radius: number)
@@ -155,10 +154,8 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	const hero = card(root, "Session", "101D40", "2638CA")
 	const pattern = Grid(hero)
 	const shine = add_shine(hero)
-	const mark = DigitalBee(hero, 96)
+	const mark, _, replayBee = DigitalBee(hero, 96)
 	mark.AnchorPoint = Vector2.new(0.5, 0.5)
-	const scale = Instance.new("UIScale")
-	scale.Parent = mark
 	const totals = {}
 	const stats = {}
 	for i, entry in { { "Session Honey", "session_honey" }, { "Honey per Hour", "honey_per_hour" } } do
@@ -442,8 +439,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 
 		shine.Offset = Vector2.new(-1, 0)
 		Motion.Play(shine, SHINE, { Offset = Vector2.new(1, 0) })
-		scale.Scale = 0.82
-		Motion.Play(scale, POP, { Scale = 1 })
+		if replayBee then replayBee() end
 	end
 
 	host:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)

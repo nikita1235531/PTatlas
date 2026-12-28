@@ -3,104 +3,152 @@ local fs = require("@lune/fs")
 local r = require("@lune/roblox")
 local atlas = require("../../src/library/elements/bee_atlas")
 local function event()
-	local function connect(self, callback) self.fire = callback end
+	local function connect(self, callback)
+		self.fire = callback
+	end
 	return { Connect = connect, Once = connect }
 end
 local nodes, queue = {}, {}
 local function make(class)
-	local x = {ZIndex = 1, ImageRectOffset = r.Vector2.zero, ClassName = class}
-	for _, k in {"MouseEnter","MouseLeave","InputBegan","InputEnded","AncestryChanged","Destroying"} do x[k] = event() end
+	local x = { ZIndex = 1, ImageRectOffset = r.Vector2.zero, ClassName = class }
+	for _, k in { "MouseEnter", "MouseLeave", "InputBegan", "InputEnded", "AncestryChanged", "Destroying" } do
+		x[k] = event()
+	end
+	x.theme = event()
+	function x:GetAttributeChangedSignal()
+		return self.theme
+	end
+	function x:GetAttribute()
+		return self.value
+	end
+	function x:Destroy()
+		self.Parent = nil
+	end
 	table.insert(nodes, x)
 	return x
 end
-local enabled = true
-local motion = {
-	Enabled = function() return enabled end,
-	Play = function(obj, _, values) obj.Rotation = values.Rotation end,
-}
-local modules = {
-	["@s/library/elements/bee_atlas"] = atlas,
-	["@s/library/motion"] = motion,
-	["@s/library/elements/bee_texture"] = function(art) art.bound = true return true end,
-}
-local chunk = assert(loadstring(fs.readFile("src/library/elements/bee.luau")))
-setfenv(chunk, setmetatable({
-	require = function(name) return assert(modules[name]) end,
-	Instance = {new = function(class) return make(class) end}, Enum = r.Enum, TweenInfo = {new = function() return {} end},
-	Vector2 = r.Vector2, UDim2 = r.UDim2, Color3 = r.Color3,
-	task = {delay = function(dt, fn) table.insert(queue, {dt,fn}) end},
-}, {__index = getfenv()}))
-local create = chunk()
-local root, sprite = create({}, 96)
-assert(sprite.bound and #nodes == 5 and sprite.ImageRectSize == r.Vector2.new(352,220))
-local function step(dt)
-	local p = table.remove(queue,1)
-	assert(p[1] == dt)
-	p[2]()
-end
-local function check(y, deg, visible)
-	assert(sprite.ImageRectOffset.Y == y and sprite.Rotation == deg)
-	for i = 3, 5 do
-		local strip = nodes[i]
-		assert(strip.Visible == visible and strip.bound)
-		assert(strip.ImageRectOffset.Y + strip.ImageRectSize.Y <= 440)
+local enabled, delayed = true, nil
+local cfg = { theme = "Standard" }
+local function apply(o, _, goals)
+	for k, v in goals do
+		o[k] = v
 	end
 end
-root.MouseEnter.fire()
-check(0,-5,true)
-step(.045)
-check(220,-5,true)
-step(.055)
-check(220,-5,false)
-root.MouseLeave.fire()
-check(0,0,false)
-root.MouseEnter.fire()
-root.MouseLeave.fire()
-step(.045)
-check(0,0,false)
-root.MouseEnter.fire()
-step(.045)
-root.MouseLeave.fire()
-root.MouseEnter.fire()
-step(.055)
-check(0,-5,true)
-root.MouseLeave.fire()
-step(.045)
-check(0,0,false)
+local motion = {
+	Enabled = function()
+		return enabled
+	end,
+	Play = apply,
+}
+function motion.Create(o, info, goals)
+	local t = { Completed = event() }
+	function t:Play()
+		apply(o, info, goals)
+		table.insert(queue, self)
+	end
+	function t:Cancel()
+		self.cancel = true
+		self.Completed.fire()
+	end
+	return t
+end
+local function drain()
+	local n = 0
+	while #queue > 0 do
+		local t = table.remove(queue, 1)
+		if not t.cancel then
+			t.Completed.fire()
+			n += 1
+		end
+		assert(n < 10)
+	end
+	return n
+end
+local modules = {
+	["@s/core/config"] = { State = cfg },
+	["@s/library/elements/bee_atlas"] = atlas,
+	["@s/library/motion"] = motion,
+	["@s/library/elements/bee_texture"] = function(x)
+		x.bound = true
+		return true
+	end,
+}
+local function loadElement(name)
+	local chunk = assert(loadstring(fs.readFile("src/library/elements/" .. name .. ".luau")))
+	setfenv(
+		chunk,
+		setmetatable({
+			require = function(k)
+				return assert(modules[k], k)
+			end,
+			Instance = { new = make },
+			Enum = r.Enum,
+			TweenInfo = {
+				new = function()
+					return {}
+				end,
+			},
+			Vector2 = r.Vector2,
+			UDim = r.UDim,
+			UDim2 = r.UDim2,
+			Color3 = r.Color3,
+			task = {
+				delay = function(_, cb)
+					delayed = cb
+				end,
+			},
+		}, { __index = getfenv() })
+	)
+	return chunk()
+end
+modules["@s/library/elements/bee_motion"] = loadElement("bee_motion")
+local create = loadElement("bee")
+local root, art = create({}, 96)
+assert(art.bound and art.Rotation == 3)
+for name, v in
+	{
+		Standard = { 0, 622, 144, 3, 4, 3 },
+		Gummy = { 0, 478, 112, 0, 5, 4 },
+		Dark = { 176, 473, 116, -4, 4, 5 },
+		["Ultra Black"] = { 176, 622, 144, -12, 4, 3 },
+	}
+do
+	root.value = name
+	local before = #nodes
+	root.theme.fire()
+	assert(art.ImageRectOffset == r.Vector2.new(v[1], v[2]) and art.ImageRectSize == r.Vector2.new(176, v[3]))
+	assert(v[2] + v[3] <= atlas.SheetHeight and art.Rotation == v[4])
+	assert(drain() == v[5])
+	assert(art.Position == r.UDim2.fromScale(0.5, 0.5) and art.Rotation == 0)
+	local count = 0
+	for i = before + 1, #nodes do
+		assert(nodes[i].Name ~= "Scanline")
+		if nodes[i].Name == "BeeAccent" then
+			count += 1
+			assert(not nodes[i].Parent)
+		end
+	end
+	assert(count == v[6])
+	root.MouseEnter.fire()
+	assert(art.Rotation == v[4])
+end
+cfg.perf_light = true
+local before = #nodes
+root.InputBegan.fire({ UserInputType = r.Enum.UserInputType.Touch })
+assert(drain() > 0 and before == #nodes)
 enabled = false
-local touch = {UserInputType = r.Enum.UserInputType.Touch}
-root.InputBegan.fire(touch)
-check(220,0,false)
-root.InputEnded.fire(touch)
-check(0,0,false)
-assert(#queue == 0)
+root.MouseEnter.fire()
+assert(drain() == 0 and art.Rotation == 0)
 enabled = true
+cfg.perf_light = false
 root.MouseEnter.fire()
 root.Destroying.fire()
-step(.045)
-assert(#queue == 0)
+assert(drain() == 0)
 local _, intro = create({}, 68, true)
-assert(intro.bound and #nodes == 7)
-print("Digital Bee hover, cancellation, touch, reduced motion and intro passed")
-local theme
-local signal = event()
-local saved = make
-make = function(class)
-	local x = saved(class)
-	x.GetAttributeChangedSignal = function() return signal end
-	x.GetAttribute = function() return theme end
-	return x
+assert(intro.bound and intro.ImageRectSize == r.Vector2.new(352, 220))
+delayed()
+assert(intro.ImageRectOffset.Y == 220)
+for i = #nodes - 2, #nodes do
+	assert(nodes[i].Name == "Scanline" and not nodes[i].Parent)
 end
-local hero, art = create({},96)
-for name, offset in {Standard={0,622},Gummy={0,470},Dark={176,468},["Ultra Black"]={176,626}} do
-	theme = name
-	signal.fire()
-	local origin = r.Vector2.new(offset[1],offset[2])
-	assert(art.ImageRectOffset == origin and origin.Y+art.ImageRectSize.Y <= atlas.SheetHeight)
-	hero.MouseEnter.fire()
-	step(.045)
-	step(.055)
-	assert(art.ImageRectOffset == origin)
-	hero.MouseLeave.fire()
-end
-print("Four theme tiles and glitch offsets passed")
+print("Four unique bee animations, cancellation, touch, reduced motion and Digital intro passed")
