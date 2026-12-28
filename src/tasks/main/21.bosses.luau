@@ -173,11 +173,18 @@ end
 
 local function collectAndReturn(ctx,key,origin,field,since)
 	local root,hum=State.Root,State.Humanoid
-	status(key,"Collecting boss rewards")
-	local count=rewards(ctx,origin,field,true,since,cfg.boss_loot_time)
-	handled[key]=os.clock()
+	local count=0
+	if key=="vicious" then
+		-- Skip field tokens and deduplicate a delayed Kill event after HP reached zero.
+		handled[key]=os.clock()+7
+		status(key,"Boss defeated")
+	else
+		status(key,"Collecting boss rewards")
+		count=rewards(ctx,origin,field,true,since,cfg.boss_loot_time)
+		handled[key]=os.clock()
+		status(key,"Rewards collected",count)
+	end
 	report(key,count)
-	status(key,"Rewards collected",count)
 	local name=cfg.field
 	if key=="windy" or not name or not Field.FieldNames[name] then return false end
 	local zone=workspace.FlowerZones:FindFirstChild(name)
@@ -199,23 +206,15 @@ local function collectAndReturn(ctx,key,origin,field,since)
 end
 
 -- Keep correcting gravity even when the crab is stationary. No persistent constraints.
-local function hoverStep(root,hum,goal,running,climbSpeed,frameTime)
+local function hoverStep(root,hum,goal,running,frameTime)
 	local dt=frameTime or Services.RunService.PreSimulation:Wait()
 	if not running() or root.Anchored then return end
 	hum:Move(Vector3.zero,false)
 	local delta=goal-root.Position
-	local travel=math.max(cfg.boss_speed,climbSpeed or 0)*math.min(dt,0.1)
+	local travel=cfg.boss_speed*math.min(dt,0.1)
 	root.AssemblyLinearVelocity=Vector3.zero
 	root.AssemblyAngularVelocity=Vector3.zero
 	root.CFrame=root.CFrame+(if delta.Magnitude>travel then delta.Unit*travel else delta)
-end
-
--- Project the oriented bounding box onto world Y and leave room for the avatar's legs.
-local function crabClearance(model,origin)
-	local frame,size=model:GetBoundingBox()
-	local half=(math.abs(frame.RightVector.Y)*size.X + math.abs(frame.UpVector.Y)*size.Y
-		+ math.abs(frame.LookVector.Y)*size.Z)*0.5
-	return frame.Position.Y+half-origin.Y+8
 end
 
 local function hunt(ctx,key,model,field,anchor,rush)
@@ -296,12 +295,11 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	local enemy=body(model)
 	local origin=if enemy then enemy.Position else root.Position
 	local lastMove,previous=os.clock(),root.Position
-	local clearance,nextBounds=0,0
-	local lastY,lastFrame,peak,holdUntil=origin.Y,os.clock(),-math.huge,0
+	local lastY,holdUntil,nextDodge,escape=origin.Y,0,0,nil
 	local health=hum.Health
 	local missing,won=nil,false
 	local bossHum=model:FindFirstChildOfClass("Humanoid")
-	status(key,if hover then "Hovering above crab" else "Dodging attacks")
+	status(key,if hover then "Hovering beside crab" else "Dodging attacks")
 	while running() and os.clock()-started<(if key=="crab" or key=="snail" then 7200 else 300) do
 		-- Read the latest replicated crab position after the frame boundary.
 		local dt=if hover then Services.RunService.PreSimulation:Wait() else nil
@@ -310,6 +308,12 @@ local function hunt(ctx,key,model,field,anchor,rush)
 		local kill=killTime(key)
 		if kill>started or bossHum and bossHum.Health<=0 then won=true break end
 		enemy=body(model)
+		if hover and not enemy and items.CocoCrab~=model and body(items.CocoCrab) then
+			model=items.CocoCrab
+			enemy=body(model)
+			bossHum=model:FindFirstChildOfClass("Humanoid")
+			lastY,holdUntil,nextDodge,lastMove=enemy.Position.Y,0,0,now
+		end
 		if not enemy then
 			if key=="windy" then
 				for nextModel in items.WindyMob do
@@ -326,7 +330,12 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			end
 			if not missing then missing=now hum:Move(Vector3.zero,false) end
 			if now-missing>2.5 then break end
-			task.wait(0.1)
+			if hover then
+				local p=root.Position
+				hoverStep(root,hum,Vector3.new(p.X,zone.Position.Y+math.clamp(cfg.crab_hover_height or 14,8,18),p.Z),running,dt)
+			else
+				task.wait(0.1)
+			end
 			continue
 		end
 		missing=nil
@@ -338,29 +347,25 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			if not zone or not arrive() then break end
 			continue
 		end
-		local above,climbSpeed
+		local above
 		if hover then
-			if now>=nextBounds then
-				nextBounds=now+0.5
-				local ok,height=pcall(crabClearance,model,origin)
-				if ok then clearance=height end
+			-- Keep horizontal clearance before takeoff. Following the jump vertically
+			-- can leave the arena, especially when the server replicates a late jump.
+			if enemy.AssemblyLinearVelocity.Y>4 or origin.Y-lastY>0.5 then
+				if now>=holdUntil then nextDodge=0 end
+				holdUntil=now+0.65
 			end
-			local height=math.clamp(math.max(cfg.crab_height or 22,clearance),20,40)
-			-- Some clients replicate the jump position before the root velocity.
-			local rise=math.clamp(math.max(enemy.AssemblyLinearVelocity.Y,
-				(origin.Y-lastY)/math.max(now-lastFrame,1/120)),0,180)
-			lastY,lastFrame=origin.Y,now
-			local y=origin.Y+height
-			if rise>4 then
-				peak=math.max(if now<holdUntil then peak else y,y+math.clamp(rise*0.18,6,16))
-				holdUntil=now+0.45
+			lastY=origin.Y
+			if now>=nextDodge then
+				local radius=math.clamp(cfg.radius_crab or Battle.Orbits.crab.default,28,36)
+				if now<holdUntil then radius=math.min(40,radius+6) end
+				escape=Battle.Dodge(root.Position,origin,enemy.AssemblyLinearVelocity,zone,key,items,
+					now,cfg.boss_speed,side,radius,true) or approach(enemy,false)
+				nextDodge=now+0.08
 			end
-			if now<holdUntil then
-				peak=math.max(peak,y)
-				y=peak
-				climbSpeed=rise+90
-			end
-			above=Vector3.new(origin.X,y,origin.Z)
+			local point=escape or root.Position
+			local height=math.clamp(cfg.crab_hover_height or 14,8,18)
+			above=Vector3.new(point.X,zone.Position.Y+height,point.Z)
 		end
 		local moved=if hover then (root.Position-previous).Magnitude else Battle.Distance(root.Position,previous)
 		if moved>1 or (above and (above-root.Position).Magnitude<3) then
@@ -377,9 +382,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			if cfg.stingers or key=="crab" and cfg.crab_oil then supply(key,now) end
 		end
 		if above then
-			-- Gain clearance before closing the horizontal gap.
-			local lift=above.Y-root.Position.Y
-			hoverStep(root,hum,if lift>2 then root.Position+Vector3.new(0,lift,0) else above,running,if lift>2 then climbSpeed else nil,dt)
+			hoverStep(root,hum,above,running,dt)
 		else
 			step(root,hum,approach(enemy,false) or root.Position,tween)
 		end
@@ -477,7 +480,7 @@ Manager.Add("bosses",function(ctx)
 			handled[key]=now+2
 			local origin=State.Root.Position
 			local field=Field.Find(origin)
-			if not field then continue end
+			if not field and key~="vicious" then continue end
 			if key=="windy" then wins+=1 end
 			return collectAndReturn(ctx,key,origin,field,at)
 		end

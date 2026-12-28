@@ -62,7 +62,7 @@ local function load(path)
 	setfenv(fn,setmetatable({Vector3=V,Enum=r.Enum,TweenInfo={new=function() end},
 		workspace={FindFirstChild=function() return folder end,FlowerZones={FindFirstChild=function() return zone end}},
 		require=function(key) return assert(mods[key],key) end,os={clock=function() return now end,time=os.time},
-		task={wait=function(dt) now+=dt assert(now<300) onWait() end}},{__index=getfenv()}))
+		task={wait=function(dt) now+=dt assert(now<800) onWait() end}},{__index=getfenv()}))
 	return fn()
 end
 mods["@s/features/rewards"]=load("features/rewards")
@@ -273,7 +273,7 @@ cfg.field="Rose Field"
 items.CocoCrab=nil
 mods["@s/remotes"].IsMobReady=function(name) return name=="CoconutCrab" end
 local arrival,held,returned,defeated=nil,nil,false,false
-local jumped,stayed=false,false
+local jumped,stayed,replaced=false,false,false
 local route=mods["@s/movement/pathfinding/route_tween"]
 route.ToField=function(point,valid)
 	assert(valid())
@@ -298,29 +298,30 @@ onWait=function()
 		if root.Position.Y==5 then
 			assert(now-arrival>=2)
 			items.CocoCrab=table.clone(crab)
-			items.CocoCrab.GetBoundingBox=function()
-				return r.CFrame.new(body.Position),V.new(24,if held then 36 else 20,24)
-			end
 		end
-	elseif not held and root.Position==V.new(0,22,0) then
+	elseif not held and root.Position.Y==14 and battle.Distance(root.Position,body.Position)>=31 then
 		held=now
-		cfg.crab_height=14 -- profile from before the clearance fix
-		body.Position=V.new(10,1,0)
+		cfg.crab_height=40 -- profile from before the clearance fix
+		body.Position=V.new(3,1,0)
 	elseif held and now-held>1 and now-held<1.25 then
 		body.Position+=V.new(0,4,0)
 		body.AssemblyLinearVelocity=V.new(0,80,0)
 		if body.Position.Y>=13 then
-			assert(root.Position.Y-body.Position.Y>26)
+			assert(root.Position.Y==14 and battle.Distance(root.Position,body.Position)>31)
 			jumped=true
 		end
 	elseif held and now-held>=1.25 and now-held<1.6 then
-		body.Position=V.new(10,1,0)
+		body.Position=V.new(3,1,0)
 		body.AssemblyLinearVelocity=V.zero
-		assert(root.Position.Y>40)
+		assert(root.Position.Y==14 and battle.Distance(root.Position,body.Position)>31)
 		stayed=true
+	elseif held and now-held>2 and not replaced then
+		items.CocoCrab.Parent=nil
+		items.CocoCrab=table.clone(crab)
+		replaced=true
 	elseif held and now-held>6 and not defeated then
-		assert(jumped and stayed)
-		assert(root.Position==V.new(10,27,0))
+		assert(jumped and stayed and replaced)
+		assert(root.Position.Y==14 and battle.Distance(root.Position,body.Position)>=28)
 		defeated=true
 		items.LastKill.CoconutCrab=now
 	end
@@ -380,3 +381,44 @@ for _,pair in {{"tunnel_bear","TunnelBear"},{"king_beetle","King Beetle Cave"},{
 end
 assert(trips==5)
 print("Ready timers interrupt field travel before all five models spawn")
+
+-- Ordinary field drops must never start a loot pass after Vicious Bee.
+cfg.vicious,cfg.boss_rush,cfg.baby_love,cfg.mondo_loot=true,false,false,false
+cfg.field="Mountain Top Field"
+table.clear(state.Context)
+local returns,before,death=0,pickups,0
+route.ToField=function(target,valid)
+	assert(valid() and now==death and target==zone.Position)
+	returns+=1
+	field=cfg.field
+	root.Position=target
+	root.CFrame=r.CFrame.new(target)
+	return true
+end
+for _,kind in {"Vicious Bee","Gifted Vicious Bee"} do
+	now+=10
+	field="Rose Field"
+	root.Position=start
+	root.CFrame=r.CFrame.new(start)
+	local bee=table.clone(model)
+	local health={Health=100}
+	bee.FindFirstChildOfClass=function() return health end
+	items.Vicious={Instance=bee,Field=field,Lvl=5,Gifted=kind=="Gifted Vicious Bee"}
+	onWait=function()
+		assert(health.Health>0,"unexpected reward wait")
+		health.Health=0
+		death=now
+		spawn(90,0)
+	end
+	assert(run({})=="farm" and now==death and field==cfg.field)
+	assert(pickups==before and items.TokensIdMap[90])
+	items.Vicious=nil
+	now+=1
+	items.LastKill[kind]=now
+	assert(run({})==true,"duplicate kill was handled twice")
+end
+assert(returns==2)
+now+=10
+items.LastKill["Gifted Vicious Bee"]=now
+assert(run({})=="farm" and returns==2 and pickups==before)
+print("Vicious and Gifted Vicious return immediately, including same-field and delayed kills")
