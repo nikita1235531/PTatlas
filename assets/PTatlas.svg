@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" role="img" aria-labelledby="name">
+  <title id="name">PTatlas</title>
+  <path d="M32 4 56 18V46L32 60 8 46V18Z" fill="none" stroke="#ffbe3c" stroke-width="5" stroke-linejoin="round"/>
+  <path fill="#ece6ff" fill-rule="evenodd" d="M15 21H29L32 24V34L29 37H21V44H15ZM21 26V32H27V26Z"/>
+  <path fill="#ae94ff" d="M35 21H50V26H46V44H40V26H35Z"/>
+</svg>

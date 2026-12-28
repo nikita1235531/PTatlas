@@ -1,0 +1,23 @@
+const Config = require("@s/core/config")
+const State = require("@s/state")
+const GetUrl = require("@s/integrations").GetUrl
+
+const function copy(title: string, url: string)
+	const notify = assert(State.Notify)
+	if setclipboard then
+		setclipboard(url)
+		notify(title, "Copied " .. url)
+	else
+		notify(title, url)
+	end
+end
+
+Config.OnChange("discord_copy", function()
+	copy("Discord", "discord.gg/KevBAZ3SE9")
+end)
+
+Config.OnChange("dashboard_copy", function()
+	copy("Dashboard", GetUrl("", "dashboard"))
+end)
+
+return nil

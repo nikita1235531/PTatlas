@@ -1,0 +1,100 @@
+-- Read the same public timer and growth labels that are displayed in the world.
+-- A streamed-out spawner is different from an available boss.
+const Config = require("@s/core/config")
+const State = require("@s/state")
+const Player = require("@s/services").LocalPlayer
+const FindField = require("@s/movement/field").Find
+
+const BOSSES = {
+	{ "Tunnel Bear", "TunnelBear" },
+	{ "Commando Chick", "Commando Chick" },
+	{ "King Beetle", "King Beetle Cave" },
+	{ "Coconut Crab", "CoconutCrab" },
+	{ "Stump Snail", "StumpSnail" },
+}
+
+const function timer(spawners: Instance?, name: string): string
+	const spawn = spawners and spawners:FindFirstChild(name)
+	const gui = spawn and spawn:FindFirstChild("TimerGui", true)
+	const label = gui and gui:FindFirstChild("TimerLabel")
+	if not label or not label:IsA("TextLabel") then
+		return "—"
+	end
+	if not label.Visible then
+		return "Ready"
+	end
+	return label.Text:match("^.-:%s*(.+)$") or "—"
+end
+
+const function publish(id: string, value: string | number)
+	const update = Config.GetUpdateEvent(id)
+	if update then
+		update(value)
+	end
+end
+
+const function refresh()
+	const selected = State.SelectedTab
+	if not selected then
+		return
+	end
+	const page = selected.Name
+	if page == "Home" then
+		const stats = Player.CoreStats
+		const capacity = stats.Capacity.Value
+		publish("home_backpack", if capacity > 0 then math.clamp(stats.Pollen.Value / capacity, 0, 1) else -1)
+		const field = FindField(State.Root.Position)
+		publish("home_field", field or "Outside field")
+		publish(
+			"home_status",
+			if not Config.State.autofarm then "Idle" elseif State.Status == "farm" then "Gathering" else "Active"
+		)
+	end
+	if page == "Home" or page == "Combat" then
+		const spawners = workspace:FindFirstChild("MonsterSpawners")
+		for index, boss in BOSSES do
+			const value = timer(spawners, boss[2])
+			publish(`home_boss_{index}`, value)
+			publish(`boss_timer_{index}`, `{boss[1]}: {value}`)
+		end
+	end
+	if page == "Home" or page == "Planters" then
+		const folder = workspace:FindFirstChild("Planters")
+		local count = 0
+		if folder then
+			for _, bulb in folder:GetChildren() do
+				if not bulb:IsA("BasePart") then
+					continue
+				end
+				const attach = bulb:FindFirstChild("Gui Attach")
+				const gui = attach and attach:FindFirstChild("Planter Gui")
+				const bar = gui and gui:FindFirstChild("Bar")
+				const label = bar and bar:FindFirstChild("TextLabel")
+				if not label or not label:IsA("TextLabel") then
+					continue
+				end
+				const name, growth = label.Text:match("^(.-)%s*%(([0-9.]+%%)%)")
+				if not name or not growth then
+					continue
+				end
+				count += 1
+				const field = FindField(bulb.Position) or ""
+				publish(`home_pot_{count}`, name)
+				publish(`home_zone_{count}`, field)
+				publish(`home_growth_{count}`, growth)
+				publish(`planter_growth_{count}`, `{name} · {growth}`)
+				if count == 3 then
+					break
+				end
+			end
+		end
+		for i = count + 1, 3 do
+			publish(`home_pot_{i}`, if folder then "" else "—")
+			publish(`home_zone_{i}`, "")
+			publish(`home_growth_{i}`, "")
+			publish(`planter_growth_{i}`, `Planter {i}: —`)
+		end
+	end
+end
+
+return { Bosses = BOSSES, Refresh = refresh }
