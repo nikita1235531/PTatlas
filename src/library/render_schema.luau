@@ -166,7 +166,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 		bind_status(tab, tab_data.Title)
 		table.insert(search_items, {
 			Title = tab_data.Title,
-			Path = "PTatlas",
+			Path = "Universe",
 			Kind = "Page",
 			IsAvailable = function()
 				return true

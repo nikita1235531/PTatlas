@@ -39,6 +39,17 @@ return function(parent: GuiObject, size: number, static: boolean?)
 		strips[i] = strip
 	end
 
+	-- Each themed tile is 176px square below the two original Digital Bee poses.
+	local tiles = {
+		Gummy = {0, 440 + 30, 112},
+		Dark = {176, 440 + 28, 116},
+		Standard = {0, 616 + 6, 144},
+		["Ultra Black"] = {176, 616 + 10, 140},
+	}
+	local tile
+	local function frame(row)
+		art.ImageRectOffset = if tile then Vector2.new(tile[1], tile[2]) else Vector2.new(0, row)
+	end
 	local generation = 0
 	local active = false
 	const function glitch(shift: number, row: number)
@@ -46,7 +57,11 @@ return function(parent: GuiObject, size: number, static: boolean?)
 			const band = bands[i]
 			strip.Visible = shift ~= 0
 			strip.Position = UDim2.fromScale(shift * band[3], band[1] / atlas.Height)
-			strip.ImageRectOffset = Vector2.new(0, row + band[1])
+			if tile then
+				strip.ImageRectOffset = Vector2.new(tile[1], tile[2] + math.round(tile[3] * band[1] / atlas.Height))
+			else
+				strip.ImageRectOffset = Vector2.new(0, row + band[1])
+			end
 		end
 	end
 	const function hover(value: boolean)
@@ -58,18 +73,35 @@ return function(parent: GuiObject, size: number, static: boolean?)
 		motion.Play(art, TURN, {Rotation = if animate then -5 else 0})
 		if not animate then
 			glitch(0, 0)
-			art.ImageRectOffset = Vector2.new(0, if value then atlas.Height else 0)
+			frame(if value then atlas.Height else 0)
 			return
 		end
 		glitch(1, atlas.Height)
 		task.delay(0.045, function()
 			if ticket ~= generation then return end
-			art.ImageRectOffset = Vector2.new(0, atlas.Height)
+			frame(atlas.Height)
 			glitch(-0.7, 0)
 			task.delay(0.055, function()
 				if ticket == generation then glitch(0, 0) end
 			end)
 		end)
+	end
+	if bee.GetAttributeChangedSignal then
+		local function refresh()
+			tile = tiles[bee:GetAttribute("BeeTheme")]
+			if not tile then return end
+			generation += 1
+			glitch(0, 0)
+			frame(0)
+			art.ImageRectSize = Vector2.new(176, tile[3])
+			local height = math.min(0.94, 1.44 * tile[3] / 176)
+			art.Size = UDim2.fromScale(height * 176 / (1.5 * tile[3]), height)
+			for i, strip in strips do
+				strip.ImageRectSize = Vector2.new(176, math.round(tile[3] * bands[i][2] / atlas.Height))
+			end
+		end
+		bee:GetAttributeChangedSignal("BeeTheme"):Connect(refresh)
+		refresh()
 	end
 	bee.MouseEnter:Connect(function() hover(true) end)
 	bee.MouseLeave:Connect(function() hover(false) end)

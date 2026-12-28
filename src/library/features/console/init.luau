@@ -19,7 +19,7 @@ return function(parent: ScreenGui, main_window: GuiObject): Console
 	const main = console.Main
 
 	const size = Vector2.new(450, main_window.AbsoluteSize.Y)
-	const window = SetupWindow(main, "PTatlas Console", parent, size, Vector2.new(300, 180))
+	const window = SetupWindow(main, "Universe Console", parent, size, Vector2.new(300, 180))
 
 	const restore=require("@s/library/features/remember")(main,window,parent,"console")
 	const output = CreateOutput(console.Box, console.Layout)

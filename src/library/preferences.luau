@@ -41,7 +41,7 @@ const function save(language: boolean?)
 			height = if size then size.Y else nil,
 		}))
 	end)
-	if not ok then warn("PTatlas: UI preferences are available only for this session") end
+	if not ok then warn("Universe: UI preferences are available only for this session") end
 end
 
 const function translate(key: string): string

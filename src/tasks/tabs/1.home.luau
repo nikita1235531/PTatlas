@@ -47,7 +47,7 @@ local previousField: string? = nil
 Tasks.Add("strategy", function()
 	while true do
 		local ok, err = pcall(Director, os.clock())
-		if not ok then warn("PTatlas strategy", err) end
+		if not ok then warn("Universe strategy", err) end
 		task.wait(if not ok then 10 elseif Config.State.perf_slow then 2 else 1)
 	end
 end)

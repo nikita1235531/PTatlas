@@ -47,7 +47,7 @@ return function(bar: Frame)
 	const earned = line(7,13,true)
 	earned.TextColor3 = Utils.Ice
 	const rate = line(25,10,false)
-	earned.Text = "PTatlas"
+	earned.Text = "Universe"
 	rate.Text = "—"
 	const dots: {Frame} = {}
 	for i = 1, 7 do

@@ -3,8 +3,8 @@ local State=require("@s/state")
 local cfg=require("@s/core/config").State
 local palettes={
 	Dark={"0C0508","301019","591521","D3233A","FF8590","FFF4F4"},
-	Gummy={"092A26","154139","265C50","AC246C","79FFBC","FFF9FC"},
-	["Ultra Black"]={"000000","080808","191714","785025","FFC073","FFF7ED"},
+	Gummy={"FFF9FE","F4EAF5","E2D9EF","EFA9DB","007368","281B38"},
+	["Ultra Black"]={"000000","080808","202020","464646","DDDDDD","FFFFFF"},
 }
 local policy=require("@s/features/field_policy")
 local function selected()
@@ -19,7 +19,7 @@ return function(screen)
 		if not p then return color end
 		local h,s,v=color:ToHSV()
 		if text then
-			if v<0.35 then return p[1] end
+			if v<0.35 then return if current=="Gummy" then p[6] else p[1] end
 			return if v>0.92 and s<0.2 then p[6] elseif s>0.3 then p[5] else p[6]:Lerp(p[3],0.23)
 		end
 		if v>0.92 and s<0.12 then return color end
@@ -28,6 +28,8 @@ return function(screen)
 		return p[5]
 	end
 	local function paint(o)
+		if o.Name=="DigitalBee" then o:SetAttribute("BeeTheme",current) return end
+		if o.Name=="Universe" or o:FindFirstAncestor("Universe") or o:FindFirstAncestor("DigitalBee") then return end
 		if not o.Parent or o:FindFirstAncestor("RouteMap") or o.Name=="RouteMap" then return end
 		local t=o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")
 		local grad=o:IsA("UIGradient")

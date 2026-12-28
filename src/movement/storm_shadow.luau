@@ -1,12 +1,12 @@
 local Asset = require("@s/movement/storm_mesh")
 local RunService = require("@s/services").RunService
 local scale = Asset.Scale
-local renderName = "PTatlasStormShadowVisibility"
+local renderName = "UniverseStormShadowVisibility"
 -- Cosmetic model, local to this client. Its parts never participate in physics.
 local craft, wings
 local function build()
 	local model = Instance.new("Model")
-	model.Name = "PTatlas Storm Shadow"
+	model.Name = "Universe Storm Shadow"
 	local steel = Color3.fromRGB(102,116,123)
 	local top = Color3.fromRGB(146,157,161)
 	local edge = Color3.fromRGB(68,80,89)

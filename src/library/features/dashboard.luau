@@ -125,7 +125,7 @@ return function(ui)
 	task.spawn(function()
 		while screen.Parent do
 			local ok,err=pcall(tickUI)
-			if not ok then warn("PTatlas HUD",err) end
+			if not ok then warn("Universe HUD",err) end
 			task.wait(if ok and cfg.autofarm then 0.5 else 1.5)
 		end
 	end)

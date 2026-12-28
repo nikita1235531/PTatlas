@@ -26,7 +26,7 @@ local modules = {
 local chunk = assert(loadstring(fs.readFile("src/library/elements/bee.luau")))
 setfenv(chunk, setmetatable({
 	require = function(name) return assert(modules[name]) end,
-	Instance = {new = make}, Enum = r.Enum, TweenInfo = {new = function() return {} end},
+	Instance = {new = function(class) return make(class) end}, Enum = r.Enum, TweenInfo = {new = function() return {} end},
 	Vector2 = r.Vector2, UDim2 = r.UDim2, Color3 = r.Color3,
 	task = {delay = function(dt, fn) table.insert(queue, {dt,fn}) end},
 }, {__index = getfenv()}))
@@ -82,3 +82,25 @@ assert(#queue == 0)
 local _, intro = create({}, 68, true)
 assert(intro.bound and #nodes == 7)
 print("Digital Bee hover, cancellation, touch, reduced motion and intro passed")
+local theme
+local signal = event()
+local saved = make
+make = function(class)
+	local x = saved(class)
+	x.GetAttributeChangedSignal = function() return signal end
+	x.GetAttribute = function() return theme end
+	return x
+end
+local hero, art = create({},96)
+for name, offset in {Standard={0,622},Gummy={0,470},Dark={176,468},["Ultra Black"]={176,626}} do
+	theme = name
+	signal.fire()
+	local origin = r.Vector2.new(offset[1],offset[2])
+	assert(art.ImageRectOffset == origin and origin.Y+art.ImageRectSize.Y <= atlas.SheetHeight)
+	hero.MouseEnter.fire()
+	step(.045)
+	step(.055)
+	assert(art.ImageRectOffset == origin)
+	hero.MouseLeave.fire()
+end
+print("Four theme tiles and glitch offsets passed")

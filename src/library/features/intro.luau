@@ -23,7 +23,7 @@ return function(main: Frame)
 	title.TextColor3 = Utils.Ice
 	title.Font = Enum.Font.BuilderSansBold
 	title.TextSize = 14
-	title.Text = "PTatlas    /    Digital Bee"
+	title.Text = "Universe    /    Digital Bee"
 	title.Parent = veil
 	Motion.Play(bee, TweenInfo.new(0.32, Enum.EasingStyle.Quart), {Position = UDim2.new(0.5,0,0.5,-22)})
 	Motion.Play(sprite, Motion.Enter, {ImageTransparency = 0})

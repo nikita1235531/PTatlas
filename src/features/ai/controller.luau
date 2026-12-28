@@ -30,7 +30,7 @@ local function load()
 		Session.Restore(data.cells, os.clock(), Vector3.new)
 		saved = true
 	end)
-	if not writable then warn("PTatlas: cannot read farm history, preserving original file") end
+	if not writable then warn("Universe: cannot read farm history, preserving original file") end
 end
 local function save()
 	if not loaded or not writable or not cfg.smart_memory then return end
