@@ -2617,6 +2617,9 @@ Method="Режим",
 Nectar="Нектар",
 	["Ignore Field Degradation"] = "Игнорировать истощение",
 Preset="Шаблон",
+	["Target (%)"] = "Цель (%)",
+	["Field rest (minutes)"] = "Отдых поля, мин",
+	["Use nectar targets (%)"] = "Цели нектара в процентах",
 	["Minimum (hours)"] = "Минимум, ч",
 	["Priority 1 is more important"] = "1 — наивысший приоритет",
 	["Monthly Rewards"] = "Награды месяца",
@@ -12131,6 +12134,8 @@ ac.Folder(
 				ac.Switch("Farm In Field", "planters_nectar_farm_field", false),
 				ac.Switch("Don't Harvest Smoking", "planters_nectar_ignore_smoking", false),
 				ac.Switch("Ignore Field Degradation", "planters_nectar_ignore_field_degradation", true),
+				ac.Slider("Field rest (minutes)", "pot_rest", 1, 240, 60, {ShowIf={Id="planters_nectar_ignore_field_degradation", Value=false}}),
+				ac.Switch("Use nectar targets (%)", "pot_targets", false),
 				ac.Dropdown("Preset", "planters_nectar_preset", { "Blue", "Red", "White", "Custom" }, "Red", {
 					Width = 250,
 				}),
@@ -12155,7 +12160,8 @@ for am, an in ak do
 				local ao = string.lower(an)
 				table.insert(al, ac.Switch(`Farm {an} Nectar`, `planters_nectar_{ao}`, false))
 				table.insert(al, ac.Slider("Priority", `planters_nectar_{ao}_p`, 1, 5, am))
-				table.insert(al, ac.Slider("Minimum (hours)", `planters_nectar_{ao}_min`, 1, 24, 16))
+				table.insert(al, ac.Slider("Minimum (hours)", `planters_nectar_{ao}_min`, 1, 24, 16, {ShowIf={Id="pot_targets", Value=false}}))
+				table.insert(al, ac.Slider("Target (%)", `planters_nectar_{ao}_target`, 0, 100, 67, {ShowIf={Id="pot_targets"}}))
 			end
 
 table.insert(al, ac.Label"Priority 1 is more important")
@@ -55704,84 +55710,88 @@ local ac = {
 local function ad(ae)
 	return (string.lower(tostring(ae)):gsub("[^a-z]",""):gsub("planter$",""))
 end
-return function(ae,af,ag,ah,ai,aj)
-	local ak, al, am = {},{},0
-	for an,ao in af do
-		am+=1
-		ak[ad(ao.name)]=true
-		if ao.field then al[ao.field]=true end
+return function(ae,af,ag,ah,ai,aj,ak)
+	local al, am, an = {},{},0
+	for ao,ap in af do
+		an+=1
+		al[ad(ap.name)]=true
+		if ap.field then am[ap.field]=true end
 	end
-	if am>=3 then return end
-	local function an(ao,ap)
-		if not ao or ao=="None" or not ah[ap] or al[ap] or ak[ad(ao)] then return false end
-		for aq,ar in ag do
-			if type(ar)=="number" and ar>0 and ad(aq)==ad(ao) then return true end
+	if an>=3 then return end
+	local function ao(ap,aq)
+		if not ap or ap=="None" or not ah[aq] or am[aq] or al[ad(ap)] then return false end
+		for ar,as in ag do
+			if type(as)=="number" and as>0 and ad(ar)==ad(ap) then return true end
 		end
 		return false
 	end
 	if ae.planters_method=="Manual" then
-		for ao=1,3 do
-			local ap="planters_manual_planter"..ao.."_"
-			local aq=ae[ap.."planter"]
-			if ae[ap.."plant"] or ae.pot_repeat and ae[ap.."harvest"] and aq and table.find(ab,(aq:gsub(" Planter$",""))) then
-				for ar=0,3 do
-					local as=((aj[ao] or 1)+ar-1)%4+1
-					local at=ae[ap.."field"..as]
-					if an(aq,at) then return aq,at,ao,as%4+1 end
+		for ap=1,3 do
+			local aq="planters_manual_planter"..ap.."_"
+			local ar=ae[aq.."planter"]
+			if ae[aq.."plant"] or ae.pot_repeat and ae[aq.."harvest"] and ar and table.find(ab,(ar:gsub(" Planter$",""))) then
+				for as=0,3 do
+					local at=((aj[ap] or 1)+as-1)%4+1
+					local au=ae[aq.."field"..at]
+					if ao(ar,au) then return ar,au,ap,at%4+1 end
 				end
 			end
 		end
 		if ae.pot_repeat then
-			for ao,ap in aj.replant or {} do
-				for aq,ar in ab do
-					if ad(ar)==ao and an(ar.." Planter",ap) then
-						return ar.." Planter",ap
+			for ap,aq in aj.replant or {} do
+				for ar,as in ab do
+					if ad(as)==ap and ao(as.." Planter",aq) then
+						return as.." Planter",aq
 					end
 				end
 			end
 		end
 	elseif ae.planters_method=="Cycles" and ae.pot_repeat then
 
-for ao=0,4 do
-			local ap=((aj.cycle or 1)+ao-1)%5+1
-			local aq="planters_cycles_cycle"..ap.."_"
-			for ar=1,3 do
-				local as,at=ae[aq.."planter"..ar],ae[aq.."field"..ar]
-				if an(as,at) then
-					local au=false
-					for av=ar+1,3 do
-						local aw,ay=ae[aq.."planter"..av],ae[aq.."field"..av]
-						if ay~=at and ad(aw)~=ad(as) and an(aw,ay) then
-							au=true break
+for ap=0,4 do
+			local aq=((aj.cycle or 1)+ap-1)%5+1
+			local ar="planters_cycles_cycle"..aq.."_"
+			for as=1,3 do
+				local at,au=ae[ar.."planter"..as],ae[ar.."field"..as]
+				if ao(at,au) then
+					local av=false
+					for aw=as+1,3 do
+						local ay,az=ae[ar.."planter"..aw],ae[ar.."field"..aw]
+						if az~=au and ad(ay)~=ad(at) and ao(ay,az) then
+							av=true break
 						end
 					end
-					return as,at,"cycle",if au then ap else ap%5+1
+					return at,au,"cycle",if av then aq else aq%5+1
 				end
 			end
 		end
 	elseif ae.planters_method=="Nectar" and (ae.pot_all or ae.pot_repeat) then
-		local ao,ap,aq =(-math.huge)
-local ar=ae.planters_nectar_allowed_planters or {}
-		for as,at in ac do
-			local au="planters_nectar_"..as:lower()
-			if not ae.pot_all and not ae[au] then continue end
-			local av=(ae[au.."_min"] or 16)-ai(as)/3600
-			local aw=av-(ae[au.."_p"] or 5)*0.05
-			for ay,az in at do if al[az] then aw-=48 end end
-			if aw<=ao then continue end
-			for ay,az in at do
-				if ae.planters_nectar_fields_bl[az] then continue end
-				for aA,aB in ab do
-					local aC=aB.." Planter"
-					if (not next(ar) or ar[aC]) and an(aC,az) then
-						ao,ap,aq=aw,aC,az
+		local ap,aq,ar =(-math.huge)
+local as=ae.planters_nectar_allowed_planters or {}
+		for at,au in ac do
+			local av="planters_nectar_"..at:lower()
+			if not ae.pot_all and not ae[av] then continue end
+			local aw = if ae.pot_targets then (ae[av.."_target"] or 67)*0.24 else ae[av.."_min"] or 16
+			local ay=aw-ai(at)/3600
+			if ae.pot_targets and ay<=0 then continue end
+			local az=ay-(ae[av.."_p"] or 5)*0.05
+			for aA,aB in au do if am[aB] then az-=48 end end
+			if az<=ap then continue end
+			for aA,aB in au do
+				if ae.planters_nectar_fields_bl[aB] then continue end
+				local aC = aj.harvested and aj.harvested[aB]
+				if not ae.planters_nectar_ignore_field_degradation and aC and ak and ak-aC<(ae.pot_rest or 60)*60 then continue end
+				for aD,aE in ab do
+					local aF=aE.." Planter"
+					if (not next(as) or as[aF]) and ao(aF,aB) then
+						ap,aq,ar=az,aF,aB
 						break
 					end
 				end
-				if aw==ao then break end
+				if az==ap then break end
 			end
 		end
-		return ap,aq
+		return aq,ar
 	end
 end
 end a.cU=function()local ab=a.cache.cU if not ab then ab={c=aa()}a.cache.cU=ab end return ab.c end end do local function aa()
@@ -55879,7 +55889,7 @@ local function ay(az, aA)
 	end
 end
 
-local az, aA, aB = {replant={}}, {}, 0
+local az, aA, aB = {replant={},harvested={}}, {}, 0
 local function aC(aD)
 	return (tostring(aD):lower():gsub("[^a-z]",""):gsub("planter$",""))
 end
@@ -55906,7 +55916,7 @@ local function aE(aF,aG,aH)
 	end
 	local c=a.cU()
 	local function d(e)
-		return c(ad,e,aj.Cache().Eggs or {},af.FieldNames,b,az)
+		return c(ad,e,aj.Cache().Eggs or {},af.FieldNames,b,az,os.clock())
 	end
 	local e,f,g,h=d(aG)
 	if not e or not f then return false end
@@ -55917,7 +55927,7 @@ local function aE(aF,aG,aH)
 if af.Find(ae.Root.Position)~=f then ag.Move(i.Position,f) end
 	if aw(aF) then return true end
 	task.wait(0.45)
-	if aw(aF) or af.Find(ae.Root.Position)~=f then return true end
+	if (aj.InRoboRound and aj.InRoboRound()) or aw(aF) or af.Find(ae.Root.Position)~=f then return true end
 	local j=av()
 	if not j then return true end
 	local k,m=d(j)
@@ -55953,6 +55963,10 @@ ab.Add("planters", function(aF)
 	end
 	ae.MapPots=aH
 	aD(aH,aG)
+	if aj.InRoboRound and aj.InRoboRound() then
+		at("Harvest blocked during Robo Bear",5)
+		return true
+	end
 	local c
 	for d, e in aH do
 		if aG >= (ap[d] or 0) and am(ad,e) and (not c or e.percent > c.percent) then
@@ -55962,10 +55976,6 @@ ab.Add("planters", function(aF)
 	if not c then
 		if aE(aF,aH,aG) then return false end
 		at(if next(aH) then "Waiting for growth" else "No local planters found")
-		return true
-	end
-	if aj.InRoboRound and aj.InRoboRound() then
-		at("Harvest blocked during Robo Bear",5)
 		return true
 	end
 	local d = c.id
@@ -55994,6 +56004,7 @@ task.wait(0.55)
 	end
 	local function h()
 		at("Planter harvested",4)
+		az.harvested[c.field]=os.clock()
 		if ad.pot_repeat and ad.planters_method=="Manual" then az.replant[aC(c.name)]=c.field end
 		ap[d], aq[d], aA[d] = nil, nil, nil
 		ay(aF,c)

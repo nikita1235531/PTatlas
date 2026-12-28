@@ -63,3 +63,17 @@ local _,_,cycle,first=choose({})
 assert(cycle=="cycle" and first==1)
 local secondPot,_,_,nextCycle=choose({{name="Blue Clay",field="Bamboo"}},{cycle=first})
 assert(secondPot=="Plastic Planter" and nextCycle==2)
+cfg.planters_method="Nectar"
+cfg.planters_nectar_fields_bl={}
+cfg.pot_targets=true
+cfg.planters_nectar_comforting_target=50
+cfg.planters_nectar_motivating_target=0
+local function plan(hours, now)
+	return selectPot(cfg,{},eggs,fields,function() return hours*3600 end,{harvested={["Dandelion Field"]=10}},now)
+end
+assert(plan(12,4000)==nil)
+assert(plan(11,100)==nil)
+assert(select(2,plan(11,3700))=="Dandelion Field")
+cfg.planters_nectar_ignore_field_degradation=true
+assert(select(2,plan(11,100))=="Dandelion Field")
+print("Nectar targets, disabled nectar and field rest passed")

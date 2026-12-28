@@ -141,6 +141,8 @@ return UI.Tab("Planters", "rbxassetid://10747362748", {
 				UI.Switch("Farm In Field", "planters_nectar_farm_field", false),
 				UI.Switch("Don't Harvest Smoking", "planters_nectar_ignore_smoking", false),
 				UI.Switch("Ignore Field Degradation", "planters_nectar_ignore_field_degradation", true),
+				UI.Slider("Field rest (minutes)", "pot_rest", 1, 240, 60, {ShowIf={Id="planters_nectar_ignore_field_degradation", Value=false}}),
+				UI.Switch("Use nectar targets (%)", "pot_targets", false),
 				UI.Dropdown("Preset", "planters_nectar_preset", { "Blue", "Red", "White", "Custom" }, "Red", {
 					Width = 250,
 				}),
@@ -165,7 +167,8 @@ return UI.Tab("Planters", "rbxassetid://10747362748", {
 				local key = string.lower(name)
 				table.insert(children, UI.Switch(`Farm {name} Nectar`, `planters_nectar_{key}`, false))
 				table.insert(children, UI.Slider("Priority", `planters_nectar_{key}_p`, 1, 5, index))
-				table.insert(children, UI.Slider("Minimum (hours)", `planters_nectar_{key}_min`, 1, 24, 16))
+				table.insert(children, UI.Slider("Minimum (hours)", `planters_nectar_{key}_min`, 1, 24, 16, {ShowIf={Id="pot_targets", Value=false}}))
+				table.insert(children, UI.Slider("Target (%)", `planters_nectar_{key}_target`, 0, 100, 67, {ShowIf={Id="pot_targets"}}))
 			end
 
 			table.insert(children, UI.Label("Priority 1 is more important"))

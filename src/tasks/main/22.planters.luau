@@ -92,7 +92,7 @@ local function loot(context, pot)
 	end
 end
 
-local cursor, samples, nextPlant = {replant={}}, {}, 0
+local cursor, samples, nextPlant = {replant={},harvested={}}, {}, 0
 local function potKey(name)
 	return (tostring(name):lower():gsub("[^a-z]",""):gsub("planter$",""))
 end
@@ -119,7 +119,7 @@ local function plant(context,list,now)
 	end
 	local choose=require("@s/features/planting")
 	local function pick(records)
-		return choose(cfg,records,Remotes.Cache().Eggs or {},Field.FieldNames,remaining,cursor)
+		return choose(cfg,records,Remotes.Cache().Eggs or {},Field.FieldNames,remaining,cursor,os.clock())
 	end
 	local name,field,key,index=pick(list)
 	if not name or not field then return false end
@@ -130,7 +130,7 @@ local function plant(context,list,now)
 	if Field.Find(State.Root.Position)~=field then Movement.Move(zone.Position,field) end
 	if stopped(context) then return true end
 	task.wait(0.45)
-	if stopped(context) or Field.Find(State.Root.Position)~=field then return true end
+	if (Remotes.InRoboRound and Remotes.InRoboRound()) or stopped(context) or Field.Find(State.Root.Position)~=field then return true end
 	local fresh=read()
 	if not fresh then return true end
 	local again,where=pick(fresh)
@@ -166,6 +166,10 @@ Manager.Add("planters", function(context)
 	end
 	State.MapPots=list
 	forecast(list,now)
+	if Remotes.InRoboRound and Remotes.InRoboRound() then
+		status("Harvest blocked during Robo Bear",5)
+		return true
+	end
 	local pot
 	for id, candidate in list do
 		if now >= (retry[id] or 0) and Ready(cfg,candidate) and (not pot or candidate.percent > pot.percent) then
@@ -175,10 +179,6 @@ Manager.Add("planters", function(context)
 	if not pot then
 		if plant(context,list,now) then return false end
 		status(if next(list) then "Waiting for growth" else "No local planters found")
-		return true
-	end
-	if Remotes.InRoboRound and Remotes.InRoboRound() then
-		status("Harvest blocked during Robo Bear",5)
 		return true
 	end
 	local id = pot.id
@@ -207,6 +207,7 @@ Manager.Add("planters", function(context)
 	end
 	local function complete()
 		status("Planter harvested",4)
+		cursor.harvested[pot.field]=os.clock()
 		if cfg.pot_repeat and cfg.planters_method=="Manual" then cursor.replant[potKey(pot.name)]=pot.field end
 		retry[id], seen[id], samples[id] = nil, nil, nil
 		loot(context,pot)

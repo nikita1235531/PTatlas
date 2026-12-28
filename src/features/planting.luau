@@ -10,7 +10,7 @@ local fields = {
 local function normalize(name)
 	return (string.lower(tostring(name)):gsub("[^a-z]",""):gsub("planter$",""))
 end
-return function(cfg,list,eggs,accessible,remaining,cursor)
+return function(cfg,list,eggs,accessible,remaining,cursor,now)
 	local used, occupied, count = {},{},0
 	for _,p in list do
 		count+=1
@@ -71,12 +71,16 @@ return function(cfg,list,eggs,accessible,remaining,cursor)
 		for nectar,zones in fields do
 			local key="planters_nectar_"..nectar:lower()
 			if not cfg.pot_all and not cfg[key] then continue end
-			local deficit=(cfg[key.."_min"] or 16)-remaining(nectar)/3600
+			local target = if cfg.pot_targets then (cfg[key.."_target"] or 67)*0.24 else cfg[key.."_min"] or 16
+			local deficit=target-remaining(nectar)/3600
+			if cfg.pot_targets and deficit<=0 then continue end
 			local score=deficit-(cfg[key.."_p"] or 5)*0.05
 			for _,zone in zones do if occupied[zone] then score-=48 end end
 			if score<=best then continue end
 			for _,zone in zones do
 				if cfg.planters_nectar_fields_bl[zone] then continue end
+				local last = cursor.harvested and cursor.harvested[zone]
+				if not cfg.planters_nectar_ignore_field_degradation and last and now and now-last<(cfg.pot_rest or 60)*60 then continue end
 				for _,kind in pots do
 					local name=kind.." Planter"
 					if (not next(allowed) or allowed[name]) and available(name,zone) then
