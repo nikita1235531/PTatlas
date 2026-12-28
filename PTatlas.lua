@@ -11786,7 +11786,7 @@ return ab.Tab("Farming", "rbxassetid://10723407389", {
 				Values = ac.List,
 			}),
 			ab.Switch("Autofarm", "autofarm", false),
-			ab.Switch("Farm in center", "farm_center", true),
+			ab.Switch("Farm in center", "center_only", false),
 			ab.Slider("Center radius", "center_radius", 6, 35, 16),
 		}, { Enabled = true }),
 
@@ -60434,7 +60434,7 @@ return function(ag, ah)
 		ao += ae[af] * am
 	end
 	local ap, aq, ar = math.huge, os.clock(), 0.1
-	while ab.Active and ac.autofarm and ac.farm_center and ab.Root == ai and ab.Humanoid == aj and ab.FieldName == ak
+	while ab.Active and ac.autofarm and ac.center_only and ab.Root == ai and ab.Humanoid == aj and ab.FieldName == ak
 		and not ag.Cancelled and not ag.Cancelled2 and aj.Health > 0 and aj.WalkSpeed > 0 do
 		const as = (ao - ai.Position) * an
 		const at = as.Magnitude
@@ -60461,7 +60461,7 @@ const ae = a.dz()
 const af = a.cV()
 
 ab.Add("center", function(ag)
-	if not ad.farm_center or ag.Loot or ag.IgnoreField or ag.Avoid
+	if not ad.center_only or ag.Loot or ag.IgnoreField or ag.Avoid
 		or ag.Origin or ag.Range or ag.ComboField then return true end
 	const ah = ac.FarmArea
 	const ai = ah and ah.field == ac.FieldName

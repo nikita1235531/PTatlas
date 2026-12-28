@@ -204,7 +204,11 @@ manager.Priorities={combo=24}
 modules["@s/tasks/farm/center_walk"]=loadModule("tasks/farm/center_walk")
 loadModule("tasks/farm/10.center")
 loadModule("tasks/farm/avoid/35.flower")
-cfg.farm_center,cfg.center_radius=true,16
+-- Profiles saved with the previous default must also cover the entire field.
+cfg.farm_center=true
+local full={}
+assert(tasks.center(full) and not full.Origin and not full.Range)
+cfg.center_only,cfg.center_radius=true,16
 for _,fps in {10,30,60} do
 	for _,speed in {16,80} do
 		humanoid.WalkSpeed=speed
@@ -241,7 +245,7 @@ assert(not tasks.center(cancelled) and movement==V.zero)
 for _,ctx in {{Loot=true},{Avoid={}},{IgnoreField=true},{Origin=V.zero,Range=40}} do
 	assert(tasks.center(ctx) and not ctx.CenterFarm)
 end
-cfg.farm_center=false
+cfg.center_only=false
 assert(tasks.center({}))
 root.Position=V.zero
 print("Center return, short sweeps, radius, map selection, hazards and cancellation passed")
@@ -258,6 +262,11 @@ for _ in visited do
 	count += 1
 end
 assert(count == 25)
+spawn(1,21,now+30)
+local collector=modules["@s/movement/token_walk"].Collect
+modules["@s/movement/token_walk"].Collect=function(_,_,_,id) chosen=id return true end
+expect(1,full)
+modules["@s/movement/token_walk"].Collect=collector
 blocked = true
 assert(not tasks.flower({}))
 local failed = waypoint

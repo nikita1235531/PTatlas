@@ -16,7 +16,7 @@ return function(context, returning)
 		goal += directions[index] * distance
 	end
 	local best, progress, dt = math.huge, os.clock(), 0.1
-	while State.Active and Config.autofarm and Config.farm_center and State.Root == root and State.Humanoid == hum and State.FieldName == field
+	while State.Active and Config.autofarm and Config.center_only and State.Root == root and State.Humanoid == hum and State.FieldName == field
 		and not context.Cancelled and not context.Cancelled2 and hum.Health > 0 and hum.WalkSpeed > 0 do
 		const delta = (goal - root.Position) * flat
 		const gap = delta.Magnitude

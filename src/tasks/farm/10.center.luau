@@ -6,7 +6,7 @@ const CheckRange = require("@s/tasks/farm/check_range")
 
 -- Run before the first reorderable pickup. Keep hazards and special objectives independent.
 Manager.Add("center", function(context)
-	if not Config.farm_center or context.Loot or context.IgnoreField or context.Avoid
+	if not Config.center_only or context.Loot or context.IgnoreField or context.Avoid
 		or context.Origin or context.Range or context.ComboField then return true end
 	const area = State.FarmArea
 	const selected = area and area.field == State.FieldName
