@@ -239,6 +239,7 @@ export type StateConfig = {
 	starsaw: boolean,
 	starsaw_wl: { [string]: boolean? },
 	tactic_crab: "Default" | "Walk" | "Tween",
+	crab_height: number,
 	radius_crab: number,
 	tactic_windy: "Default" | "Walk" | "Tween",
 	radius_windy: number,

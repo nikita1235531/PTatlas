@@ -95,9 +95,13 @@ local function scenario(mode)
 	}, {__index = getfenv()}))
 	route = chunk()
 	local path = {{Position = Vector3.new(4, 0, 50)}, {Position = Vector3.new(8, 0, 0)}}
-	local impact = fast or mode == "pass" or mode == "r6" or mode=="boss"
+	local impact = fast or mode == "pass" or mode == "r6" or mode=="boss" or mode=="field"
 	local success = impact or mode == "outside" or mode == "glider" or mode == "quiet" or mode == "reduced"
-	if mode=="boss" or mode=="lost" then
+	if mode=="field" or mode=="cancelField" then
+		config.route_tween,config.boss_rush=false,false
+		assert(route.ToField(path[2].Position,function() return mode=="field" or tick<3 end)==success)
+		assert(not config.route_tween and not config.boss_rush)
+	elseif mode=="boss" or mode=="lost" then
 		config.route_tween,config.boss_rush=false,true
 		assert(route.ToBoss(path[2].Position,function() return mode=="boss" or tick<3 end)==success)
 		assert(not config.route_tween)
@@ -115,4 +119,6 @@ end
 for _, mode in {"outside","glider","quiet","reduced","pass", "max", "cap", "off", "stop", "death", "respawn", "error", "blocked", "unload", "r6", "wallstop"} do scenario(mode) end
 scenario("boss")
 scenario("lost")
-print("Route Tween passed 18 simulations")
+scenario("field")
+scenario("cancelField")
+print("Route Tween passed 20 simulations")

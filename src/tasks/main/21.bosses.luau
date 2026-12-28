@@ -156,6 +156,45 @@ local function step(root,hum,goal,tween)
 	tween:Cancel()
 end
 
+local function collectAndReturn(ctx,key,origin,field,since)
+	local root,hum=State.Root,State.Humanoid
+	status(key,"Collecting boss rewards")
+	local count=rewards(ctx,origin,field,true,since,cfg.boss_loot_time)
+	handled[key]=os.clock()
+	report(key,count)
+	status(key,"Rewards collected",count)
+	local name=cfg.field
+	if key=="windy" or not name or not Field.FieldNames[name] then return false end
+	local zone=workspace.FlowerZones:FindFirstChild(name)
+	local function valid()
+		return State.Active and cfg.autofarm and cfg.field==name and not ctx.Cancelled and not ctx.Cancelled2
+			and State.Root==root and root.Parent~=nil and hum.Health>0
+	end
+	if not zone or not valid() or Remotes.InRoboRound() then return false end
+	if Field.Find(root.Position)~=name or math.abs(root.Position.Y-zone.Position.Y)>6 then
+		status(key,"Returning to farm")
+		local point=zone.Position
+		if name=="Coconut Field" then point+=Vector3.new(0,0,-10) end
+		if not require("@s/movement/pathfinding/route_tween").ToField(point,valid) then return false end
+	end
+	if not valid() or Field.Find(root.Position)~=name then return false end
+	Field.Set(name,true,true)
+	ctx.IgnoreFlower=nil
+	return "farm"
+end
+
+-- Keep correcting gravity even when the crab is stationary. No persistent constraints.
+local function hoverStep(root,hum,goal,running)
+	local dt=Services.RunService.PreSimulation:Wait()
+	if not running() or root.Anchored then return end
+	hum:Move(Vector3.zero,false)
+	local delta=goal-root.Position
+	local travel=cfg.boss_speed*math.min(dt,0.1)
+	root.AssemblyLinearVelocity=Vector3.zero
+	root.AssemblyAngularVelocity=Vector3.zero
+	root.CFrame=root.CFrame+(if delta.Magnitude>travel then delta.Unit*travel else delta)
+end
+
 local function hunt(ctx,key,model,field,anchor,rush)
 	local root,hum=State.Root,State.Humanoid
 	local function running()
@@ -170,6 +209,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	elseif not zone or not Field.FieldNames[field] then return end
 	local mode=cfg["tactic_"..key]
 	local tween=mode=="Tween" or (mode~="Walk" and cfg.boss_tween)
+	local hover=key=="crab" and tween
 	local lastDisplay=0
 	local started=os.clock()
 	local side=1
@@ -181,7 +221,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 		local part=body(model)
 		if field then
 			Field.Set(field)
-			if Field.Find(root.Position)==field and (not rush or not part or
+			if not (hover and not part) and Field.Find(root.Position)==field and (not rush or not part or
 				Battle.Distance(root.Position,part.Position)<=(cfg["radius_"..key] or Battle.Orbits[key].default)+5) then return true end
 		elseif (root.Position-anchor).Magnitude<28 then
 			return true
@@ -193,6 +233,10 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			target=Vector3.new(entry.X,target.Y,entry.Z)
 		elseif key=="crab" then
 			target+=Vector3.new(0,0,-10)
+			if hover then
+				target+=Vector3.new(0,8,0)
+				return require("@s/movement/pathfinding/route_tween").ToField(target,running)
+			end
 		end
 		if rush then
 			status(key,"Flying to boss")
@@ -213,7 +257,14 @@ local function hunt(ctx,key,model,field,anchor,rush)
 		repeat
 			model=if key=="crab" then items.CocoCrab else active(key)
 			if body(model) then break end
-			task.wait(0.15)
+			local remaining=deadline-os.clock()
+			if hover and remaining>2 then
+				local height=if remaining>4 then 8 else 5
+				hoverStep(root,hum,zone.Position+Vector3.new(0,height,-10),running)
+			else
+				-- Let gravity finish the approach if this server requires ground contact.
+				task.wait(0.15)
+			end
 		until not running() or os.clock()>=deadline
 		if key=="crab" then nextCrab=os.clock()+30 end
 	end
@@ -224,7 +275,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	local health=hum.Health
 	local missing,won=nil,false
 	local bossHum=model:FindFirstChildOfClass("Humanoid")
-	status(key,"Dodging attacks")
+	status(key,if hover then "Hovering above crab" else "Dodging attacks")
 	while running() and os.clock()-started<(if key=="crab" or key=="snail" then 7200 else 300) do
 		local now=os.clock()
 		local kill=killTime(key)
@@ -258,7 +309,9 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			if not zone or not arrive() then break end
 			continue
 		end
-		if Battle.Distance(root.Position,previous)>1 then
+		local above=if hover then origin+Vector3.new(0,math.clamp(cfg.crab_height or 14,8,30),0) else nil
+		local moved=if hover then (root.Position-previous).Magnitude else Battle.Distance(root.Position,previous)
+		if moved>1 or (above and (above-root.Position).Magnitude<3) then
 			lastMove,previous=now,root.Position
 		elseif now-lastMove>5 then
 			-- Yield if the target is unreachable or the character cannot move.
@@ -271,8 +324,13 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			if bossHum then status(key,"HP",math.ceil(bossHum.Health)) end
 			if cfg.stingers or key=="crab" and cfg.crab_oil then supply(key,now) end
 		end
-		local goal=approach(enemy,false) or root.Position
-		step(root,hum,goal,tween)
+		if above then
+			-- Gain clearance before closing the horizontal gap.
+			local lift=above.Y-root.Position.Y
+			hoverStep(root,hum,if lift>2 then root.Position+Vector3.new(0,lift,0) else above,running)
+		else
+			step(root,hum,approach(enemy,false) or root.Position,tween)
+		end
 	end
 	hum:Move(Vector3.zero,false)
 	cooldown[model]=os.clock()+(if won then 60 else 5)
@@ -281,10 +339,8 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	handled[key]=os.clock()+2
 	if key=="windy" then wins+=1 end
 	if key=="crab" then nextCrab=os.clock()+60 end
-	status(key,"Collecting boss rewards")
-	local count=rewards(ctx,origin,field,true,os.clock(),cfg.boss_loot_time)
-	report(key,count)
-	status(key,"Rewards collected",count)
+	-- Releasing the hover lets the player drop while the first rewards appear.
+	return collectAndReturn(ctx,key,origin,field,os.clock())
 end
 
 local fighting,startedRevision
@@ -298,7 +354,7 @@ local function engage(ctx,key,model,field,anchor,rush)
 		if model then cooldown[model]=nextScan end
 		error(reason)
 	end
-	return false
+	return reason=="farm" and "farm" or false
 end
 
 -- A spawn wakes the scheduler. Only the farm thread is allowed to move the avatar.
@@ -364,11 +420,7 @@ Manager.Add("bosses",function(ctx)
 			local field=Field.Find(origin)
 			if not field then continue end
 			if key=="windy" then wins+=1 end
-			status(key,"Collecting boss rewards")
-			local count=rewards(ctx,origin,field,true,at,cfg.boss_loot_time)
-			report(key,count)
-	status(key,"Rewards collected",count)
-			return false
+			return collectAndReturn(ctx,key,origin,field,at)
 		end
 	end
 	local key,model,field,anchor=choose(now)

@@ -47,7 +47,13 @@ local mods={
 		return true
 	end},
 }
-mods["@s/services"].RunService={Heartbeat={Connect=function(_,fn) heartbeat=fn end}}
+mods["@s/services"].RunService={PreSimulation={Wait=function()
+	root.Position=root.CFrame.Position
+	ticks+=1
+	now+=0.05
+	onWait()
+	return 0.05
+end},Heartbeat={Connect=function(_,fn) heartbeat=fn end}}
 local function load(path)
 	local fn=assert(loadstring(fs.readFile("src/"..path..".luau")))
 	setfenv(fn,setmetatable({Vector3=V,Enum=r.Enum,TweenInfo={new=function() end},
@@ -66,6 +72,8 @@ onWait=function()
 	elseif now>103 and not late then late=true spawn(2,0) end
 end
 assert(run({})==false and pickups==2 and ticks==2 and late)
+cfg.field="Rose Field"
+mods["@s/movement/field"].FieldNames[cfg.field]=true
 cfg.crab=false cfg.windy=true
 items.WindyMob[model]=true
 model.Name="Windy Bee (Lvl 12)"
@@ -86,7 +94,7 @@ onWait=function() end
 assert(run({})==false and pickups==4)
 assert(run({})==true and pickups==4)
 print("Late kill delivery triggers a single pickup pass")
-cfg.windy=false
+cfg.windy=false cfg.field=nil
 for index,row in {{"snail","StumpSnail"},{"king_beetle","KingBeetle"},{"tunnel_bear","TunnelBear"},{"commando","Commando"},{"stick_bug","StickBug"},{"snowbear","Snowbear"}} do
 	local boss=table.clone(model)
 	local hp={Health=100}
@@ -253,3 +261,59 @@ onWait=function()
 end
 assert(rush(state.Context)==false and flights==2)
 print("A fresh boss can interrupt combat without switching back during approach")
+
+-- A ready crab appears during the lower airborne pass. Stay locked for >5s.
+now+=10
+field="Coconut Field"
+cfg.boss_rush,cfg.mondo,cfg.baby_love=false,false,false
+cfg.field="Rose Field"
+items.CocoCrab=nil
+mods["@s/remotes"].IsMobReady=function(name) return name=="CoconutCrab" end
+local arrival,held,returned,defeated=nil,nil,false,false
+local route=mods["@s/movement/pathfinding/route_tween"]
+route.ToField=function(point,valid)
+	assert(valid())
+	if not arrival then
+		assert(point==V.new(0,8,-10))
+		arrival=now
+	else
+		assert(held and now-held>6 and point==zone.Position)
+		returned=true
+		field=cfg.field
+	end
+	root.CFrame=r.CFrame.new(point)
+	root.Position=point
+	return true
+end
+local selected
+fields.Set=function(name,farm) if farm then selected=name end end
+onWait=function()
+	assert(now-arrival<18)
+	if not items.CocoCrab then
+		if now-arrival<1.9 then assert(root.Position.Y==8) end
+		if root.Position.Y==5 then
+			assert(now-arrival>=2)
+			items.CocoCrab=table.clone(crab)
+		end
+	elseif not held and root.Position==V.new(0,14,0) then
+		held=now
+		body.Position=V.new(10,1,0)
+	elseif held and now-held>6 and not defeated then
+		assert(root.Position==V.new(10,15,0))
+		defeated=true
+		items.LastKill.CoconutCrab=now
+	end
+end
+assert(run({})=="farm" and returned and selected==cfg.field)
+now+=2
+cfg.crab=false cfg.mondo_loot=true
+items.LastKill["Mondo Chick"]=now
+onWait=function() end
+selected=nil
+assert(run({})=="farm" and selected==cfg.field)
+now+=2
+items.LastKill["Mondo Chick"]=now
+local ctx={}
+onWait=function() ctx.Cancelled=true end
+assert(run(ctx)==false)
+print("Airborne spawn, moving crab, stationary hold, field return and cancellation passed")

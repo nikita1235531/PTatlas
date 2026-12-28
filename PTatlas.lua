@@ -2261,6 +2261,9 @@ const c= {
 	["Wins / loot"] = "Победы / добыча",
 Tactics="Тактика",
 	["Orbit radius"] = "Радиус обхода",
+	["Hover height"] = "Высота над крабом",
+	["Hovering above crab"] = "Зависаю над крабом",
+	["Returning to farm"] = "Возвращаюсь на поле",
 	["Waiting for Baby Love"] = "Ожидание Baby Love",
 	["Priority tokens only"] = "Только приоритетные токены",
 	["Boss radar"] = "Радар боссов",
@@ -11493,7 +11496,7 @@ const function e()
 		return not b and ac.Active and ac.Character == ai and ac.Root == ak and ac.Humanoid == aj
 			and ai.Parent ~= nil and ak.Parent == ai and aj.Parent == ai
 			and not ak.Anchored and not af(aj)
-			and (if ao then ad.boss_rush and ao() else ad.route_tween)
+			and (if ao then ao() else ad.route_tween)
 	end
 	if ag or not e() then return false end
 
@@ -11635,6 +11638,11 @@ end
 return {
 	Run = ah,
 	ToBoss = function(ai, aj)
+		return ah(ac.Character, ac.Humanoid, ac.Root, {{Position=ai, Label=""}}, 1, 1, function()
+			return ad.boss_rush and aj()
+		end)
+	end,
+	ToField = function(ai, aj)
 		return ah(ac.Character, ac.Humanoid, ac.Root, {{Position=ai, Label=""}}, 1, 1, aj)
 	end,
 	Cancel = function()
@@ -12495,6 +12503,7 @@ ab.Switch("Auto Star Saw", "starsaw", false),
 ab.NavBar("Tactics", {
 		ab.Folder("Coconut Crab", {
 			ab.Dropdown("Movement","tactic_crab",{"Default","Walk","Tween"},"Default"),
+			ab.Slider("Hover height", "crab_height", 8, 30, 14),
 			ae"crab",
 		}, {Right=false,Enabled=true}),
 		ab.Folder("Windy Bee", {
@@ -57904,231 +57913,282 @@ local function e(f,g,h,i)
 	o:Cancel()
 end
 
-local function f(g,h,i,j,k,m)
-	local n,o=ae.Root,ae.Humanoid
-	local function p()
-		return ae.Active and ad.autofarm and ad[h] and not g.Cancelled and not g.Cancelled2
-			and ae.Root==n and o.Health>0 and n.Parent~=nil
+local function f(g,h,i,j,k)
+	local m,n=ae.Root,ae.Humanoid
+	aF(h,"Collecting boss rewards")
+	local o=al(g,i,j,true,k,ad.boss_loot_time)
+	aD[h]=os.clock()
+	ay(h,o)
+	aF(h,"Rewards collected",o)
+	local p=ad.field
+	if h=="windy" or not p or not af.FieldNames[p] then return false end
+	local q=workspace.FlowerZones:FindFirstChild(p)
+	local function r()
+		return ae.Active and ad.autofarm and ad.field==p and not g.Cancelled and not g.Cancelled2
+			and ae.Root==m and m.Parent~=nil and n.Health>0
 	end
-	local q=j and workspace.FlowerZones:FindFirstChild(j)
-	if not q and not j then
-		k=k or (b(i) and b(i).Position)
-		if not k then return end
-		q={Position=k,Size=Vector3.new(46,8,46)}
-	elseif not q or not af.FieldNames[j] then return end
-	local r=ad["tactic_"..h]
-	local s=r=="Tween" or (r~="Walk" and ad.boss_tween)
-	local t=0
-	local u=os.clock()
-	local v=1
-	local function w(x,y)
-		return ak.Dodge(n.Position,x.Position,x.AssemblyLinearVelocity,q,h,aj,os.clock(),
-			if s then ad.boss_speed else o.WalkSpeed,v,ad["radius_"..h],y)
+	if not q or not r() or ah.InRoboRound() then return false end
+	if af.Find(m.Position)~=p or math.abs(m.Position.Y-q.Position.Y)>6 then
+		aF(h,"Returning to farm")
+		local s=q.Position
+		if p=="Coconut Field" then s+=Vector3.new(0,0,-10) end
+		if not a.be().ToField(s,r) then return false end
 	end
-	local function x()
-		local y=b(i)
-		if j then
-			af.Set(j)
-			if af.Find(n.Position)==j and (not m or not y or
-				ak.Distance(n.Position,y.Position)<=(ad["radius_"..h] or ak.Orbits[h].default)+5) then return true end
-		elseif (n.Position-k).Magnitude<28 then
+	if not r() or af.Find(m.Position)~=p then return false end
+	af.Set(p,true,true)
+	g.IgnoreFlower=nil
+	return "farm"
+end
+
+local function g(h,i,j,k)
+	local m=ai.RunService.PreSimulation:Wait()
+	if not k() or h.Anchored then return end
+	i:Move(Vector3.zero,false)
+	local n=j-h.Position
+	local o=ad.boss_speed*math.min(m,0.1)
+	h.AssemblyLinearVelocity=Vector3.zero
+	h.AssemblyAngularVelocity=Vector3.zero
+	h.CFrame=h.CFrame+(if n.Magnitude>o then n.Unit*o else n)
+end
+
+local function h(i,j,k,m,n,o)
+	local p,q=ae.Root,ae.Humanoid
+	local function r()
+		return ae.Active and ad.autofarm and ad[j] and not i.Cancelled and not i.Cancelled2
+			and ae.Root==p and q.Health>0 and p.Parent~=nil
+	end
+	local s=m and workspace.FlowerZones:FindFirstChild(m)
+	if not s and not m then
+		n=n or (b(k) and b(k).Position)
+		if not n then return end
+		s={Position=n,Size=Vector3.new(46,8,46)}
+	elseif not s or not af.FieldNames[m] then return end
+	local t=ad["tactic_"..j]
+	local u=t=="Tween" or (t~="Walk" and ad.boss_tween)
+	local v=j=="crab" and u
+	local w=0
+	local x=os.clock()
+	local y=1
+	local function z(A,B)
+		return ak.Dodge(p.Position,A.Position,A.AssemblyLinearVelocity,s,j,aj,os.clock(),
+			if u then ad.boss_speed else q.WalkSpeed,y,ad["radius_"..j],B)
+	end
+	local function A()
+		local B=b(k)
+		if m then
+			af.Set(m)
+			if not (v and not B) and af.Find(p.Position)==m and (not o or not B or
+				ak.Distance(p.Position,B.Position)<=(ad["radius_"..j] or ak.Orbits[j].default)+5) then return true end
+		elseif (p.Position-n).Magnitude<28 then
 			return true
 		end
-		local z=q.Position
-		if y then
-			local A=w(y,true)
-			if not A then return false end
-			z=Vector3.new(A.X,z.Y,A.Z)
-		elseif h=="crab" then
-			z+=Vector3.new(0,0,-10)
+		local C=s.Position
+		if B then
+			local D=z(B,true)
+			if not D then return false end
+			C=Vector3.new(D.X,C.Y,D.Z)
+		elseif j=="crab" then
+			C+=Vector3.new(0,0,-10)
+			if v then
+				C+=Vector3.new(0,8,0)
+				return a.be().ToField(C,r)
+			end
 		end
-		if m then
-			aF(h,"Flying to boss")
-			local A=i:FindFirstChildOfClass"Humanoid"
-local B=a.be().ToBoss(z,function()
-				return p() and b(i)~=nil and (not A or A.Health>0)
+		if o then
+			aF(j,"Flying to boss")
+			local D=k:FindFirstChildOfClass"Humanoid"
+local E=a.be().ToBoss(C,function()
+				return r() and b(k)~=nil and (not D or D.Health>0)
 			end)
-			return B and (not j or af.Find(n.Position)==j)
+			return E and (not m or af.Find(p.Position)==m)
 		end
-		return ag.Move(z,j or aq[h]) and (not j or af.Find(n.Position)==j)
+		return ag.Move(C,m or aq[j]) and (not m or af.Find(p.Position)==m)
 	end
-	if not x() or not p() then
-		if i then ap[i]=os.clock()+6 end
+	if not A() or not r() then
+		if k then ap[k]=os.clock()+6 end
 		return
 	end
-	if not i then
-		local y=os.clock()+6
+	if not k then
+		local B=os.clock()+6
 		repeat
-			i=if h=="crab" then aj.CocoCrab else az(h)
-			if b(i) then break end
-			task.wait(0.15)
-		until not p() or os.clock()>=y
-		if h=="crab" then ao=os.clock()+30 end
+			k=if j=="crab" then aj.CocoCrab else az(j)
+			if b(k) then break end
+			local C=B-os.clock()
+			if v and C>2 then
+				local D=if C>4 then 8 else 5
+				g(p,q,s.Position+Vector3.new(0,D,-10),r)
+			else
+
+task.wait(0.15)
+			end
+		until not r() or os.clock()>=B
+		if j=="crab" then ao=os.clock()+30 end
 	end
-	if not i or not p() then return end
-	local y=b(i)
-	local z=if y then y.Position else n.Position
-	local A,B=os.clock(),n.Position
-	local C=o.Health
-	local E,D=false
-	local F=i:FindFirstChildOfClass"Humanoid"
-aF(h,"Dodging attacks")
-	while p() and os.clock()-u<(if h=="crab" or h=="snail" then 7200 else 300) do
-		local G=os.clock()
-		local H=aE(h)
-		if H>u or F and F.Health<=0 then E=true break end
-		y=b(i)
-		if not y then
-			if h=="windy" then
-				for I in aj.WindyMob do
-					local J=tonumber(I.Name:match"%d+")
-					if I~=i and c(I) and J and J>=ad.windy_min and J<=ad.windy_max and G>=(ap[I] or 0) then
-						ap[i]=G+10
-						i=I
-						F=i:FindFirstChildOfClass"Humanoid"
-A,D=G,nil
+	if not k or not r() then return end
+	local B=b(k)
+	local C=if B then B.Position else p.Position
+	local D,E=os.clock(),p.Position
+	local F=q.Health
+	local H,G=false
+	local I=k:FindFirstChildOfClass"Humanoid"
+aF(j,if v then "Hovering above crab" else "Dodging attacks")
+	while r() and os.clock()-x<(if j=="crab" or j=="snail" then 7200 else 300) do
+		local J=os.clock()
+		local K=aE(j)
+		if K>x or I and I.Health<=0 then H=true break end
+		B=b(k)
+		if not B then
+			if j=="windy" then
+				for L in aj.WindyMob do
+					local M=tonumber(L.Name:match"%d+")
+					if L~=k and c(L) and M and M>=ad.windy_min and M<=ad.windy_max and J>=(ap[L] or 0) then
+						ap[k]=J+10
+						k=L
+						I=k:FindFirstChildOfClass"Humanoid"
+D,G=J,nil
 						break
 					end
 				end
-				if b(i) then continue end
+				if b(k) then continue end
 			end
-			if not D then D=G o:Move(Vector3.zero,false) end
-			if G-D>2.5 then break end
+			if not G then G=J q:Move(Vector3.zero,false) end
+			if J-G>2.5 then break end
 			task.wait(0.1)
 			continue
 		end
-		D=nil
-		z=y.Position
-		local I=c(i)
-		if (h=="windy" or h=="stick_bug") and I and I~=j then
-			j=I
-			q=workspace.FlowerZones:FindFirstChild(j)
-			if not q or not x() then break end
+		G=nil
+		C=B.Position
+		local L=c(k)
+		if (j=="windy" or j=="stick_bug") and L and L~=m then
+			m=L
+			s=workspace.FlowerZones:FindFirstChild(m)
+			if not s or not A() then break end
 			continue
 		end
-		if ak.Distance(n.Position,B)>1 then
-			A,B=G,n.Position
-		elseif G-A>5 then
+		local M=if v then C+Vector3.new(0,math.clamp(ad.crab_height or 14,8,30),0) else nil
+		local N=if v then (p.Position-E).Magnitude else ak.Distance(p.Position,E)
+		if N>1 or (M and (M-p.Position).Magnitude<3) then
+			D,E=J,p.Position
+		elseif J-D>5 then
 
 break
 		end
-		if o.Health<C then v=-v end
-		C=o.Health
-		if G-t>=1 then
-			t=G
-			if F then aF(h,"HP",math.ceil(F.Health)) end
-			if ad.stingers or h=="crab" and ad.crab_oil then aA(h,G) end
+		if q.Health<F then y=-y end
+		F=q.Health
+		if J-w>=1 then
+			w=J
+			if I then aF(j,"HP",math.ceil(I.Health)) end
+			if ad.stingers or j=="crab" and ad.crab_oil then aA(j,J) end
 		end
-		local J=w(y,false) or n.Position
-		e(n,o,J,s)
+		if M then
+
+local O=M.Y-p.Position.Y
+			g(p,q,if O>2 then p.Position+Vector3.new(0,O,0) else M,r)
+		else
+			e(p,q,z(B,false) or p.Position,u)
+		end
 	end
-	o:Move(Vector3.zero,false)
-	ap[i]=os.clock()+(if E then 60 else 5)
-	if not ae.Active or not ad.autofarm or ae.Root~=n or o.Health<=0 then return end
-	if not E then aF(h,"Boss lost") return end
-	aD[h]=os.clock()+2
-	if h=="windy" then aC+=1 end
-	if h=="crab" then ao=os.clock()+60 end
-	aF(h,"Collecting boss rewards")
-	local G=al(g,z,j,true,os.clock(),ad.boss_loot_time)
-	ay(h,G)
-	aF(h,"Rewards collected",G)
+	q:Move(Vector3.zero,false)
+	ap[k]=os.clock()+(if H then 60 else 5)
+	if not ae.Active or not ad.autofarm or ae.Root~=p or q.Health<=0 then return end
+	if not H then aF(j,"Boss lost") return end
+	aD[j]=os.clock()+2
+	if j=="windy" then aC+=1 end
+	if j=="crab" then ao=os.clock()+60 end
+
+return f(i,j,C,m,os.clock())
 end
 
-local g,h
-local function i(j,k,m,n,o,p)
-	g,h=k,aj.BossRevision
-	local q,r=pcall(f,j,k,m,n,o,p)
-	g=nil
+local i,j
+local function k(m,n,o,p,q,r)
+	i,j=n,aj.BossRevision
+	local s,t=pcall(h,m,n,o,p,q,r)
+	i=nil
 	if ae.Humanoid then ae.Humanoid:Move(Vector3.zero,false) end
-	if not q then
+	if not s then
 		an=os.clock()+5
-		if m then ap[m]=an end
-		error(r)
+		if o then ap[o]=an end
+		error(t)
 	end
-	return false
+	return t=="farm" and "farm" or false
 end
 
-local k,m,j=0,false
-local function n(o,p)
+local n,o,m=0,false
+local function p(q,r)
 	if not ad.boss_rush or not ad.autofarm or not ae.Active or not ae.Root
 		or not ae.Root.Parent or ae.Humanoid.Health<=0 then return end
-	local q=math.floor(os.time()/86400)
-	if q~=aB then aB,aC=q,0 end
-	local r,s,t=d(o,true,p)
-	if not r or (t and not af.FieldNames[t]) or ah.InRoboRound() then return end
-	local u=s:FindFirstChildOfClass"Humanoid"
-if u and u.Health<=0 then ap[s]=o+5 return end
-	return r,s,t
+	local s=math.floor(os.time()/86400)
+	if s~=aB then aB,aC=s,0 end
+	local t,u,v=d(q,true,r)
+	if not t or (v and not af.FieldNames[v]) or ah.InRoboRound() then return end
+	local w=u:FindFirstChildOfClass"Humanoid"
+if w and w.Health<=0 then ap[u]=q+5 return end
+	return t,u,v
 end
-local function o()
-	if not ad.boss_rush or not ad.autofarm then m=false return end
-	local p=os.clock()
+local function q()
+	if not ad.boss_rush or not ad.autofarm then o=false return end
+	local r=os.clock()
 
-if j==aj.BossRevision and p<k then return end
-	j,k=aj.BossRevision,p+0.15
-	local q=ae.Task1
-	if q and (q.Name=="menus" or q.Name=="challenges") then return end
+if m==aj.BossRevision and r<n then return end
+	m,n=aj.BossRevision,r+0.15
+	local s=ae.Task1
+	if s and (s.Name=="menus" or s.Name=="challenges") then return end
 
-local r
-	if g and not ae.Context.Loot then
-		if h==j or not aj.NewBoss then return end
-		r=aj.NewBoss
+local t
+	if i and not ae.Context.Loot then
+		if j==m or not aj.NewBoss then return end
+		t=aj.NewBoss
 	end
-	local s,t=n(p,r)
-	if not s or s==g then return end
-	m=t
-	if q and (q.Name~="boss_spawn" or g) then
+	local u,v=p(r,t)
+	if not u or u==i then return end
+	o=v
+	if s and (s.Name~="boss_spawn" or i) then
 		ae.Context.Cancelled=true
 		ae.Context.Cancelled2=true
 	end
 end
 a.e()
-.Add("bossSpawn",ai.RunService.Heartbeat:Connect(o))
-ab.Add("boss_spawn",function(p)
-	o()
-	if not m then return true end
-	local q=m
-	m=false
-	local r,s,t=n(os.clock(),q)
-	if not r then return true end
-	return i(p,r,s,t,nil,true)
+.Add("bossSpawn",ai.RunService.Heartbeat:Connect(q))
+ab.Add("boss_spawn",function(r)
+	q()
+	if not o then return true end
+	local s=o
+	o=false
+	local t,u,v=p(os.clock(),s)
+	if not t then return true end
+	return k(r,t,u,v,nil,true)
 end,false,nil,ab.Priorities.challenges+1)
 ab.EnabledTasks.boss_spawn=true
 
-ab.Add("bosses",function(p)
-	local q=os.clock()
-	if q<an or not (ad.windy or ad.crab or ad.mondo or ad.mondo_loot or ad.vicious or ad.snail or ad.king_beetle or ad.tunnel_bear or ad.commando or ad.snowbear or ad.stick_bug) then return true end
-	an=q+0.75
-	local r=math.floor(os.time()/86400)
-	if r~=aB then aB,aC=r,0 end
+ab.Add("bosses",function(r)
+	local s=os.clock()
+	if s<an or not (ad.windy or ad.crab or ad.mondo or ad.mondo_loot or ad.vicious or ad.snail or ad.king_beetle or ad.tunnel_bear or ad.commando or ad.snowbear or ad.stick_bug) then return true end
+	an=s+0.75
+	local t=math.floor(os.time()/86400)
+	if t~=aB then aB,aC=t,0 end
 	if ah.InRoboRound() then return true end
 
-for s in aq do
-		local t=aE(s)
-		if (ad[s] or s=="mondo" and ad.mondo_loot) and t>(aD[s] or 0) and q-t<7 then
-			aD[s]=q+2
-			local u=ae.Root.Position
-			local v=af.Find(u)
-			if not v then continue end
-			if s=="windy" then aC+=1 end
-			aF(s,"Collecting boss rewards")
-			local w=al(p,u,v,true,t,ad.boss_loot_time)
-			ay(s,w)
-	aF(s,"Rewards collected",w)
-			return false
+for u in aq do
+		local v=aE(u)
+		if (ad[u] or u=="mondo" and ad.mondo_loot) and v>(aD[u] or 0) and s-v<7 then
+			aD[u]=s+2
+			local w=ae.Root.Position
+			local x=af.Find(w)
+			if not x then continue end
+			if u=="windy" then aC+=1 end
+			return f(r,u,w,x,v)
 		end
 	end
-	local s,t,u,v=d(q)
-	if not s then
-		local w=3600-os.time()%3600
-		if ad.mondo and not b(aj.Mondo) and ad.mondo_prep and w<=ad.mondo_prep_time and af.FieldNames["Mountain Top Field"] then
-			local x=workspace.FlowerZones:FindFirstChild"Mountain Top Field"			if x then
-				aF("mondo","Preparing",w)
-				local y=ae.Root.Position
-				local z=ak.Dodge(y,x.Position,Vector3.zero,x,"mondo",aj,q,24,1,ad.radius_mondo,true)
-				if z and (af.Find(y)~="Mountain Top Field" or ak.Distance(y,x.Position)<ak.Orbits.mondo.min) then
-					ag.Move(Vector3.new(z.X,x.Position.Y,z.Z),"Mountain Top Field")
+	local u,v,w,x=d(s)
+	if not u then
+		local y=3600-os.time()%3600
+		if ad.mondo and not b(aj.Mondo) and ad.mondo_prep and y<=ad.mondo_prep_time and af.FieldNames["Mountain Top Field"] then
+			local z=workspace.FlowerZones:FindFirstChild"Mountain Top Field"			if z then
+				aF("mondo","Preparing",y)
+				local A=ae.Root.Position
+				local B=ak.Dodge(A,z.Position,Vector3.zero,z,"mondo",aj,s,24,1,ad.radius_mondo,true)
+				if B and (af.Find(A)~="Mountain Top Field" or ak.Distance(A,z.Position)<ak.Orbits.mondo.min) then
+					ag.Move(Vector3.new(B.X,z.Position.Y,B.Z),"Mountain Top Field")
 				end
 				task.wait(0.25)
 				an=0
@@ -58137,9 +58197,9 @@ for s in aq do
 		end
 		return true
 	end
-	if t and ad.boss_rush then return true end
-	if ad.baby_love and not ah.GetBuffInfo"Baby Love"then aF(s,"Waiting for Baby Love") return true end
-	return i(p,s,t,u,v,false)
+	if v and ad.boss_rush then return true end
+	if ad.baby_love and not ah.GetBuffInfo"Baby Love"then aF(u,"Waiting for Baby Love") return true end
+	return k(r,u,v,w,x,false)
 end)
 ab.EnabledTasks.bosses=true
 return nil
