@@ -9,6 +9,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Switch("Auto Honeystorm", "honeystorm", false),
 			UI.Switch("Auto Wealth Clock", "wealth_clock", false),
 			UI.Switch("Auto Sprout Summoner", "sprout_summoner", false),
+			UI.Switch("Collect meteor drops","meteor_collect",false),
 			UI.Switch("Auto Meteor Shower", "meteor", false, { Cannon = true }),
 		}, { Enabled = true }),
 

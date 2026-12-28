@@ -38,7 +38,7 @@ const function added(instance: Instance)
 		end
 	elseif name == "Guiding Star" then
 		guiding[instance] = {}
-		Cancel("guiding", StateConfig.guiding or StateConfig.puffs_enabled, State.Task1, "Cancelled", true)
+		if StateConfig.guiding then Manager.CancelTask1("guiding") end
 	elseif name == "DustBunnyInstance" and StateConfig.fuzzbombs and instance:IsA("BasePart") then
 		const plane = instance:WaitForChild("Plane", 2)
 

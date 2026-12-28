@@ -9,6 +9,7 @@ require("@s/tasks/tabs/14.economy")
 
 -- main
 require("@s/tasks/main/2.menus")
+require("@s/tasks/main/12.meteors")
 require("@s/tasks/main/13.sprouts")
 require("@s/tasks/main/14.guiding")
 require("@s/tasks/main/15.passives")

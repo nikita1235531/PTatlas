@@ -60,7 +60,7 @@ const toy_configs: { [string]: string } = {
 	["Winter Memory Match"] = "memorymatch_winter",
 	["Sticker Printer"] = "printer",
 
-	--["Gummy Beacon"] = "gummy_beacon_activate",
+	["Gummy Beacon"] = "gummy_beacon_activate",
 	--["Sticker Stack"] = "stacker",
 	--["Wind Shrine"] = "windshrine",
 	--["Dapper Shop"] = "dapper",
@@ -76,7 +76,7 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 	const configs = if wealth_only then wealth_config else toy_configs
 
 	for name, config_key in configs do
-		if not Config.Values[config_key] then
+		if not Config.Values[config_key] or name=="Gummy Beacon" and not StateConfig.gummy_beacon then
 			continue
 		end
 

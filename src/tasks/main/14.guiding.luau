@@ -26,8 +26,27 @@ local function scan()
 			for _,child in obj:GetDescendants() do
 				if child:IsA("TextLabel") then table.insert(labels,child.Text) end
 			end
-			local score=Policy.Score(cfg,field,table.concat(labels," "))
+			local description=table.concat(labels," ")
+			local score=Policy.Score(cfg,field,description)
+			if score and cfg.puffs_maintain then
+				local blessing=Remotes.GetBuffTile("Puffshroom Blessing")
+				if not blessing or (blessing.Combo or 0)<100 then
+					if State.FieldName==field then score+=500 end
+				end
+			end
 			if score and score>best then best,choice,source=score,field,obj end
+		end
+	end
+	if not choice and (cfg.gummy_beacon or cfg.winds_farm) then
+		local now=workspace:GetServerTimeNow()
+		for field in Field.FieldNames do
+			local wind=cfg.winds_farm and not cfg.winds_fields_bl[field] and Remotes.GetBuffTile(field.." Winds")
+			local gummy=cfg.gummy_beacon and not cfg.gummy_beacon_fields_bl[field] and Remotes.GetBuffTile(field.." Gummy Beacon")
+			local tile=gummy or wind
+			if tile and tile.TimerStart+tile.TimerDur>now then
+				choice,source=field,workspace.FlowerZones:FindFirstChild(field)
+				break
+			end
 		end
 	end
 	if not choice and cfg.guiding then
@@ -43,7 +62,7 @@ local function scan()
 	end
 end
 Manager.Add("guiding",function()
-	if not (cfg.guiding or cfg.puffs_enabled) or Remotes.InRoboRound() then return true end
+	if not (cfg.guiding or cfg.puffs_enabled or cfg.winds_farm or cfg.gummy_beacon) or Remotes.InRoboRound() then return true end
 	local now=os.clock()
 	if now>=nextScan or source and not source.Parent then
 		nextScan=now+(if cfg.perf_slow then 2 else 0.75)

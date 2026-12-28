@@ -383,18 +383,17 @@ const function on_event(name: string, t: unknown): ...unknown
 			end
 		end ]]
 	elseif name == "MythicMeteor" then
-		--todo meteors
-		--[[ local meteor = {
-			Position = instance.Pos,
-			Size = Vector2.new(instance.Radius, 0),
-		}
-
-		items.meteor[meteor] = true
-		task.delay(instance.FallDuration, function()
-			if items then
-				items.meteor[meteor] = nil
+		if StateConfig.meteor_collect and type(t)=="table" and typeof(t.Pos)=="Vector3" and type(t.FallDuration)=="number" then
+			local field=FindField(t.Pos)
+			if field and FieldNames[field] then
+				local meteors=Items.Meteors or {}
+				Items.Meteors=meteors
+				local event={pos=t.Pos,field=field,at=clock()+math.clamp(t.FallDuration,0,20)}
+				table.insert(meteors,event)
+				if #meteors>48 then table.remove(meteors,1) end
+				CancelTask1("meteors")
 			end
-		end) ]]
+		end
 	elseif name == "Triangulate" then
 		--todo triangulate
 	elseif name == "StarSaw" then

@@ -106,7 +106,7 @@ local function choose(now)
 		and (not cfg.vicious_daily or cfg.vicious_ignore and v.Gifted or not items.LastKill["Vicious Bee"]) then
 		return "vicious",v.Instance,v.Field
 	end
-	if cfg.mondo and body(items.Mondo) and now>=(cooldown[items.Mondo] or 0) then
+	if cfg.mondo and body(items.Mondo) and os.time()%3600<(cfg.mondo_time or 15)*60 and now>=(cooldown[items.Mondo] or 0) then
 		return "mondo",items.Mondo,"Mountain Top Field"
 	end
 	for key,spawn in arenas do
@@ -199,6 +199,19 @@ local function hunt(ctx,key,model,field,anchor)
 		if kill>started or bossHum and bossHum.Health<=0 then won=true break end
 		enemy=body(model)
 		if not enemy then
+			if key=="windy" then
+				for nextModel in items.WindyMob do
+					local lvl=tonumber(nextModel.Name:match("%d+"))
+					if nextModel~=model and zoneFor(nextModel) and lvl and lvl>=cfg.windy_min and lvl<=cfg.windy_max and now>=(cooldown[nextModel] or 0) then
+						cooldown[model]=now+10
+						model=nextModel
+						bossHum=model:FindFirstChildOfClass("Humanoid")
+						lastMove,missing=now,nil
+						break
+					end
+				end
+				if body(model) then continue end
+			end
 			if not missing then missing=now hum:Move(Vector3.zero,false) end
 			if now-missing>2.5 then break end
 			task.wait(0.1)
@@ -267,7 +280,20 @@ Manager.Add("bosses",function(ctx)
 		end
 	end
 	local key,model,field,anchor=choose(now)
-	if not key then return true end
+	if not key then
+		local left=3600-os.time()%3600
+		if cfg.mondo and cfg.mondo_prep and left<=cfg.mondo_prep_time and Field.FieldNames["Mountain Top Field"] then
+			local zone=workspace.FlowerZones:FindFirstChild("Mountain Top Field")
+			if zone then
+				status("mondo","Preparing",left)
+				if Field.Find(State.Root.Position)~="Mountain Top Field" then Movement.Move(zone.Position,"Mountain Top Field") end
+				task.wait(0.25)
+				nextScan=0
+				return false
+			end
+		end
+		return true
+	end
 	if cfg.baby_love and not Remotes.GetBuffInfo("Baby Love") then status(key,"Waiting for Baby Love") return true end
 	local ok,reason=pcall(hunt,ctx,key,model,field,anchor)
 	if State.Humanoid then State.Humanoid:Move(Vector3.zero,false) end
