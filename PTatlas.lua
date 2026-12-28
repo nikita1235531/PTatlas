@@ -13137,7 +13137,7 @@ a.bs(),
 nil,
 }
 end a.bt=function()local ab=a.cache.bt if not ab then ab={c=aa()}a.cache.bt=ab end return ab.c end end do local function aa()
-return "Universe 2.4"
+return "Universe 2.9 β"
 end a.bu=function()local ab=a.cache.bu if not ab then ab={c=aa()}a.cache.bu=ab end return ab.c end end do local function aa()
 const ab = a.ac()
 

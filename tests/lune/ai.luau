@@ -71,7 +71,7 @@ local cfg = config.State
 register(config)
 local screen = { Destroying = event() }
 loadModule("features/ai/graphics")(screen)
-for _, mode in { "Aggressive", "Precision", "Blue Hive", "Red Hive", "White Hive", "Balanced" } do
+for _, mode in { "Aggressive", "Precision", "Blue Hive", "Red Hive", "White Hive", "Mixed Hive", "Balanced" } do
 	config.Set("ai_mode", mode)
 	for key, slider in config.Sliders do
 		assert(cfg[key] >= slider.Min and cfg[key] <= slider.Max, key)
@@ -109,7 +109,7 @@ screen.Destroying.fire()
 assert(light.GlobalShadows and blur.Enabled)
 config.RunAction("ai_restore")
 assert(cfg.ai_radius == 1.1 and cfg.ai_depth == 7)
-print("Six modes, profile overrides, FPS hysteresis and reversible device presets passed")
+print("Seven modes, profile overrides, FPS hysteresis and reversible device presets passed")
 
 local options = {}
 for i = 1, 14 do
