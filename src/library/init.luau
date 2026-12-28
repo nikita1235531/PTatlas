@@ -73,6 +73,7 @@ return function(title_text: string): Types.UI
 
 	const shell = CreateShell(main, screen, title_text, update_layout_mode)
 	const SetMobileToggle = CreateMobileToggle(screen, main)
+	require("@s/library/features/shift_lock")(shell.CameraMode)
 
 	State.Notify = CreateNotification(screen)
 	local search: Types.Search?

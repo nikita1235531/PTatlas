@@ -303,6 +303,12 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 			brand.Text = if value and value:match("%S") then value else title
 		end,
 		ToggleCursor = toggle_cursor,
+		CameraMode = function()
+			if free and cursor.Modal then
+				free = false
+				refresh_cursor()
+			end
+		end,
 		ToggleMenu = function()
 			if collapsed then
 				main.Visible = true

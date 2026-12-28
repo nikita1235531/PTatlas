@@ -7,7 +7,7 @@ const Services = require("@s/services")
 const RunService = Services.RunService
 const UserInputService = Services.UserInputService
 
-const ShiftLock = require("@s/movement/face").ShiftLock
+const Lock = require("@s/movement/face")
 const GetBuffInfo = require("@s/remotes").GetBuffInfo
 const GetField = require("@s/tasks/farm/get_field")
 
@@ -29,7 +29,8 @@ const function face()
 	local shiftlock_cooldown = 0
 
 	while RunService.Heartbeat:Wait() do
-		if State.Status == "farm" then
+		if not StateConfig.autofarm then Lock.Reset() end
+		if StateConfig.autofarm and State.Status == "farm" then
 			const locked = UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
 			if was_locked and not locked then
 				shiftlock_cooldown = os.clock() + 2
@@ -188,6 +189,7 @@ const function face()
 			end
 
 			if StateConfig.face_method == "BodyGyro" then
+				Lock.Release()
 				local gyro = State.Gyro
 				if not gyro or not gyro.Parent then
 					gyro = Instance.new("BodyGyro")
@@ -220,7 +222,7 @@ const function face()
 				const camera_pos = target - direction * 12 + Vector3.new(0, 8, 0)
 				--12 studs back, 8 studs up
 
-				ShiftLock(true)
+				if not Lock.Acquire() then continue end
 				const camera = workspace.CurrentCamera
 				camera.CFrame = CFrame.lookAt(camera_pos, target)
 			end
@@ -234,7 +236,7 @@ const function face()
 				gyro:Destroy()
 				State.Gyro = nil
 			else
-				ShiftLock(false)
+				Lock.Release()
 			end
 		end
 	end
@@ -242,6 +244,7 @@ end
 
 return function(enabled: Types.ConfigValue?)
 	if enabled and not Tasks.Get("face") then
+		Lock.Reset()
 		Tasks.Add("face", face)
 	elseif
 		not enabled
@@ -255,7 +258,7 @@ return function(enabled: Types.ConfigValue?)
 		and not StateConfig.face_fires
 	then
 		Tasks.Cancel("face")
-		ShiftLock(false)
+		Lock.Reset()
 
 		State.StopDig = false
 		const gyro = State.Gyro

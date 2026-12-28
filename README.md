@@ -55,6 +55,8 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/nikita1235531/PTatlas
 
 ## Управление
 
+При нажатии Shift меню отдаёт курсор камере. Для возврата к свободному курсору нажмите F8. Ручной выбор приостанавливает автоматическое управление Shift Lock до остановки фарма. В поле ввода Shift работает как обычно. Если Roblox не обработал короткое нажатие, PTatlas попробует использовать видимую игровую кнопку Shift Lock. На ПК без этой кнопки требуется включённый Shift Lock Switch в настройках Roblox.
+
 | Действие | Управление |
 | --- | --- |
 | Свернуть или раскрыть окно | F7 или стрелка в заголовке |
@@ -66,6 +68,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/nikita1235531/PTatlas
 | Выбрать результат | ↑ и ↓, Tab и Shift+Tab |
 | Открыть найденную настройку | Enter |
 | Выйти из поиска | Esc |
+| Включить или выключить Shift Lock | Левый или правый Shift, либо игровая кнопка |
 | Переключить курсор между меню и камерой при Shift Lock | F8 |
 | Показать или скрыть окно | **P** (английская) или клавиша точки с запятой |
 | Изменить размер окна | Потянуть за точки в правом нижнем углу или ввести ширину и высоту в Settings → User Interface |
@@ -85,6 +88,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/nikita1235531/PTatlas
 
 ```sh
 luau tests/*.luau
+lune run tests/lune/shift_lock.luau
 lune run tests/lune/planters.luau
 lune run tests/lune/ai.luau
 lune run tests/lune/analytics.luau
