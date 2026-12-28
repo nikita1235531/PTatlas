@@ -642,4 +642,5 @@ export type StateConfig = {
 	smiley_marks_min: number,
 	stacker_stickers: { [string]: boolean? },
 	discard_stickers: { [string]: boolean? },
+	priority_tokens: { [string]: boolean? },
 }

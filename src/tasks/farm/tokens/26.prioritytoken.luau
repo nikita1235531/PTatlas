@@ -1,3 +1,5 @@
+const Types = require("@s/types")
+const StateConfig = require("@s/core/config").State
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -27,10 +29,9 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 	local id_bucket
 	local id, nearest, nearestd
 
-	const bucket_loot = bucket.PriorityTokenLoot
-	for i, pos in bucket_loot do
+	const function consider(source: Types.TokenBucket, i: number, pos: Vector3)
 		if not context.IgnoreHeight and math.abs(pos.Y - start_pos.Y) > 6 then
-			continue
+			return
 		end
 
 		const dx = pos.X - start_pos.X
@@ -42,48 +43,45 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 			or context.XFlame and not CheckRange(pos, context.Origin, context.Range)
 			or context.Avoid and Hit(context.Avoid, start_pos, pos)
 		then
-			continue
+			return
 		end
 
 		const token = TokensIdMap[i]
 		if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
-			continue
+			return
 		end
 
-		id_bucket = bucket_loot
+		id_bucket = source
 		id = i
 		nearest = pos
 		nearestd = distance
 	end
 
-	if not loot then
-		const bucket_token = bucket.PriorityToken
-		for i, pos in bucket_token do
-			if not context.IgnoreHeight and math.abs(pos.Y - start_pos.Y) > 6 then
-				continue
-			end
+	for i, pos in bucket.PriorityTokenLoot do
+		consider(bucket.PriorityTokenLoot, i, pos)
+	end
 
-			const dx = pos.X - start_pos.X
-			const dz = pos.Z - start_pos.Z
-			const distance = dx * dx + dz * dz
-
-			if
-				nearestd and distance >= nearestd
-				or context.XFlame and not CheckRange(pos, context.Origin, context.Range)
-				or context.Avoid and Hit(context.Avoid, start_pos, pos)
-			then
-				continue
-			end
-
+	-- Read the profile at selection time so enabling or clearing priorities
+	-- also affects tokens already on the field. Keep their original buckets.
+	const selected = StateConfig.priority_tokens
+	if next(selected) then
+		for i, pos in bucket.Token do
 			const token = TokensIdMap[i]
-			if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
-				continue
+			if token and token.PriorityName and selected[token.PriorityName] then
+				consider(bucket.Token, i, pos)
 			end
+		end
+		for i, buff in bucket.BuffToken do
+			const token = TokensIdMap[i]
+			if token and token.PriorityName and selected[token.PriorityName] then
+				consider(bucket.BuffToken, i, buff.Pos)
+			end
+		end
+	end
 
-			id_bucket = bucket_token
-			id = i
-			nearest = pos
-			nearestd = distance
+	if not loot then
+		for i, pos in bucket.PriorityToken do
+			consider(bucket.PriorityToken, i, pos)
 		end
 
 		const bucket_buff = bucket.BuffToken

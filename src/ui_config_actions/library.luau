@@ -24,6 +24,10 @@ return function(library: Types.UI)
 		library.Main.Visible = false
 	end
 
+	OnChange("priority_tokens_open", function()
+		Modals.TokenPriority(library)
+	end)
+
 	OnChange("duped_tokens_open", function()
 		Modals.DupedTokens(library)
 	end)

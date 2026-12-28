@@ -45,6 +45,8 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/nikita1235531/PTatlas
 
 Поиск понимает названия разделов, ключи настроек и некоторые русские запросы, например `фарм ростки`, `рюкзак` и `эффекты`. Системная настройка уменьшения движения Roblox также отключает переходы. Для сенсорного управления включите **Mobile Toggle Button**.
 
+В **Фарм → Токены → Приоритет токенов** можно отметить нужные типы токенов. Поиск работает по их игровым названиям. Выбор сохраняется в текущем профиле и действует сразу, в том числе для уже появившихся токенов. «Сброс» снимает отметки и возвращает обычный порядок сбора.
+
 ## Сборка
 
 Для сборки использованы Lune 0.11.2 и darklua 0.19.0. Для проверки поиска нужен Luau CLI. Выполните в корне проекта
@@ -53,6 +55,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/nikita1235531/PTatlas
 luau tests/*.luau
 lune run tests/lune/route_tween.luau
 lune run tests/lune/digital_bee.luau
+lune run tests/lune/token_priority.luau
 lune run .vscode/build.luau
 luau-compile --null dist/script.luau dist/dev.luau
 ```

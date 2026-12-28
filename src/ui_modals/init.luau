@@ -2,6 +2,7 @@ return {
 	--no ui schema
 	Changelogs = require("@s/ui_modals/changelogs"),
 
+	TokenPriority = require("@s/ui_modals/token_priority"),
 	DupedTokens = require("@s/ui_modals/duped_tokens"),
 	MemoryMatch = require("@s/ui_modals/memory_match"),
 	Materials = require("@s/ui_modals/materials"),
@@ -16,6 +17,7 @@ return {
 		require("@s/ui_modals/schema/memory_match"),
 		require("@s/ui_modals/schema/materials"),
 		require("@s/ui_modals/schema/stickers"),
+		require("@s/ui_modals/schema/token_priority"),
 		require("@s/ui_modals/schema/smiley"),
 		require("@s/ui_modals/schema/blooms"),
 		require("@s/ui_modals/schema/petals"),
