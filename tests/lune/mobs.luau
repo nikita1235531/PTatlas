@@ -27,3 +27,16 @@ assert(not run({}) and moves==1 and walks==1)
 now=11
 assert(run({}) and moves==1)
 print("Monster opt-in, travel, engagement and cooldown passed")
+local territory={IsA=spawn.IsA,GetPivot=function() return {Position=pos} end}
+spawn.GetPivot=function() error("Use the territory when available") end
+spawn.FindFirstChild=function(_,name)
+	if name=="Territory" then return {IsA=function(_,s) return s=="ObjectValue" end,Value=territory} end
+end
+cfg.beetle=true
+spawn.Name="King Beetle Cave"
+now=70
+assert(run({}) and moves==1)
+spawn.Name="Ladybug Bush"
+now=80
+assert(not run({}) and moves==2 and walks==2)
+print("Spawn territory and boss separation passed")

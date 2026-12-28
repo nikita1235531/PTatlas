@@ -42,13 +42,14 @@ local function read()
 		if type(entry) ~= "table" or not entry.ActorID then continue end
 		local id = entry.ActorID
 		actors[id] = true
-		if entry.IsMine ~= true then continue end
+		if entry.IsMine ~= true or entry.Active==false then continue end
 		local model = entry.PotModel
-		local bulb = entry.Bulb
+		local bulb = entry.BulbPart or entry.Bulb
 		local part = if model and model:IsA("Model") then model.PrimaryPart else model
 		if not part or not part:IsA("BasePart") then part = bulb end
 		if not part or not part.Parent or not part:IsA("BasePart") then continue end
-		local field = Field.Find(part.Position)
+		local pos = entry.Pos or part.Position
+		local field = Field.Find(pos) or Field.Find(part.Position)
 		local fraction = tonumber(entry.GrowthPercent)
 		local name, displayPercent = labelInfo(bulb)
 		local percent = if fraction then (if fraction <= 1 then fraction*100 else fraction) else displayPercent or 0
@@ -60,9 +61,9 @@ local function read()
 			if elapsed >= 0 and elapsed < 7*86400 then age = elapsed end
 		end
 		local smoke = bulb and bulb:FindFirstChildWhichIsA("Smoke",true)
-		result[id] = { mine=true, id=id, pos=part.Position, field=field, part=part,
+		result[id] = { mine=true, id=id, pos=pos, field=field, part=part, source=entry,
 			name=name or entry.Type or entry.PlanterType or (model and model.Name), age=age,
-			smoking=entry.IsSmoking or entry.Smoking or (smoke and smoke.Enabled),
+			smoking=entry.Puffshroom or entry.IsSmoking or entry.Smoking or (smoke and smoke.Enabled),
 			percent=math.max(percent,displayPercent or 0) }
 	end
 	return result, actors
@@ -176,6 +177,10 @@ Manager.Add("planters", function(context)
 		status(if next(list) then "Waiting for growth" else "No local planters found")
 		return true
 	end
+	if Remotes.InRoboRound and Remotes.InRoboRound() then
+		status("Harvest blocked during Robo Bear",5)
+		return true
+	end
 	local id = pot.id
 	local root = State.Root
 	local function cancelled()
@@ -210,6 +215,7 @@ Manager.Add("planters", function(context)
 		return false
 	end
 	local sent,missingSince=false,nil
+	local function pending(p) return p and (p.source.Collecting or p.source.Collected) end
 	local usedKey, keyUnavailable=false,false
 	local function confirmed(actors)
 		if not sent or not actors or actors[id] then missingSince=nil return false end
@@ -218,7 +224,7 @@ Manager.Add("planters", function(context)
 	end
 	for attempt=1,2 do
 		if cancelled() then return false end
-		approach(pot,attempt)
+		if not pending(pot) then approach(pot,attempt) end
 		if cancelled() then return false end
 		-- Streaming can replace the part. Track the owner and ActorID instead.
 		local untilReady=os.clock()+2
@@ -229,35 +235,66 @@ Manager.Add("planters", function(context)
 			local p=records and records[id]
 			if p and p.field==pot.field and Ready(cfg,p) then
 				pot=p
-				if (root.Position-p.pos).Magnitude<=8 then current=p break end
+				if pending(p) or (root.Position-p.pos).Magnitude<=8 then current=p break end
 			end
 			task.wait(0.15)
 		until cancelled() or os.clock()>=untilReady
 		if cancelled() then return false end
 		if current then
 			status(if attempt==1 then "Harvesting planter" else "Retrying harvest")
-			local ok=false
-			if not usedKey then
-				local supported,pressed=pcall(pressHarvest,Services)
-				keyUnavailable=not supported
-				if supported and pressed then
-					usedKey=true
-					ok=true
-					status("Pressed E at planter")
+			local ok = pending(current) and true or false
+			-- E is global. Check the same nearby actor as the game before pressing it.
+			if not ok and not usedKey and current.percent >= 100 then
+				local nearest = if Remotes.LocalPlanters then Remotes.LocalPlanters(root.Position) else current.source
+				if nearest and nearest.ActorID == id then
+					local supported,pressed=pcall(pressHarvest,Services)
+					keyUnavailable=not supported
+					if supported and pressed then
+						usedKey=true
+						ok=true
+						status("Pressed E at planter")
+					end
 				end
 			end
 			if not ok then
 				status(if keyUnavailable then "Planter E unavailable" else "Requesting planter collection")
-				ok=pcall(Remotes.Event.PlanterCollect,id)
+				if current.percent < 100 and Remotes.PromptCollect then
+					-- An early harvest asks the player. Never accept or repeat that dialog automatically.
+					local asked=pcall(Remotes.PromptCollect,id)
+					if not asked or not pending(current) then
+						retry[id]=os.clock()+60
+						status("Harvest unconfirmed",10)
+						return false
+					end
+					ok=true
+				else
+					ok=pcall(Remotes.Event.PlanterModelCollect,id)
+				end
 			end
 			sent=sent or ok
-			local deadline=os.clock()+(if ok then 5 else 0.6)
+			local started=os.clock()
+			local deadline=started+(if ok then 5 else 0.6)
+			local busy=false
 			while os.clock()<deadline do
 				task.wait(0.15)
 				if cancelled() then return false end
-				local _,active=read()
+				local records,active=read()
 				if confirmed(active) then return complete() end
+				local latest=records and records[id]
+				if latest then
+					pot=latest
+					if pending(latest) and not busy then
+						status("Planter collection in progress")
+						busy=true
+						deadline=started+25
+					elseif busy and not pending(latest) then
+						busy=false
+						deadline=math.min(deadline,os.clock()+1)
+					end
+				end
+				if missingSince then deadline=math.max(deadline,missingSince+0.75) end
 			end
+			if busy then break end
 		end
 	end
 	if not cancelled() then

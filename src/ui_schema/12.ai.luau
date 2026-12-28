@@ -29,6 +29,7 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 		}, { Enabled = true }),
 		UI.Folder("Smart Farm", {
 			UI.Switch("Use AI planner", "ai_enabled", true),
+			UI.Label("Off uses original Atlas farming"),
 			UI.Dropdown(
 				"Farm mode",
 				"ai_mode",

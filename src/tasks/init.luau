@@ -1,5 +1,6 @@
 const Order = require("@s/features/order")
 local appliedOrder: string?
+local chooseFarm
 const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
 
@@ -51,7 +52,8 @@ const function run_task(data: Types.Task, fallback: boolean): (boolean | string)
 		State.Task2 = nil
 	end
 
-	const ok, result = xpcall(data.FN, function(message)
+	const callback = if fallback and chooseFarm then chooseFarm(data.Name, StateConfig.ai_enabled, data.FN) else data.FN
+	const ok, result = xpcall(callback, function(message)
 		return debug.traceback(tostring(message), 2)
 	end, Context)
 	State.Status = nil
@@ -111,7 +113,8 @@ const function Farm(task_context: Types.Context?): boolean
 	return run_fallback()
 end
 
-const function Start()
+const function Start(selector)
+	chooseFarm = selector
 	Tasks.Add("farm", function()
 		while RunService.Heartbeat:Wait() do
 			if StateConfig.perf_slow and not StateConfig.autofarm then

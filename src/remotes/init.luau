@@ -14,7 +14,12 @@ const StatTools2 = require(ReplicatedStorage.StatTools)
 
 const BuffTile = require(ReplicatedStorage.Gui.TileDisplay.BuffTile)
 const ClientMonsterTools = require(ReplicatedStorage.ClientMonsterTools)
-const LocalPlanters = require(ReplicatedStorage.LocalPlanters).CheckForNearbyHarvestablePlanters
+const PlanterClient = require(ReplicatedStorage.LocalPlanters)
+const LocalPlanters = PlanterClient.CheckForNearbyHarvestablePlanters
+const function InRoboRound()
+	local check = require(ReplicatedStorage.ClientStatTools).CheckIfRoboBearChallengeRoundIsRunning
+	return check and check() or false
+end
 const IsBeesmas = Services.ReplicatedFirst.IsBeesmas.Value
 
 const CameraTools = require(ReplicatedStorage.CameraTools)
@@ -177,6 +182,8 @@ return {
 
 	--for planters upvalue
 	LocalPlanters = LocalPlanters,
+	PromptCollect = PlanterClient.PromptCollect,
+	InRoboRound = InRoboRound,
 
 	--for autodig
 	ClickManager = ReplicatedStorage.ClickManager,

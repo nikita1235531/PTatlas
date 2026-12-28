@@ -8,9 +8,27 @@ local mobs=require("@s/listeners/state").Items.Mob
 local player=require("@s/services").LocalPlayer
 local kinds={ladybug="ladybug",rhino="beetle",beetle="beetle",spider="spider",mantis="mantis",scorpion="scorpion",werewolf="werewolf"}
 local function kind(name)
-	for tag,key in kinds do if name:lower():find(tag,1,true) then return key end end
+	local lower=name:lower()
+	if lower:find("king",1,true) or lower:find("cave",1,true) then return end
+	for tag,key in kinds do if lower:find(tag,1,true) then return key end end
 end
 local retry,scan=setmetatable({},{__mode="k"}),0
+local function point(obj)
+	if not obj then return end
+	if obj:IsA("BasePart") or obj:IsA("Model") then return obj:GetPivot().Position end
+	if obj:IsA("Folder") then
+		local part=obj:FindFirstChildWhichIsA("BasePart",true)
+		return part and part.Position
+	end
+end
+local function destination(spawn)
+	local ref=spawn:FindFirstChild("Territory")
+	local zone=ref and ref:IsA("ObjectValue") and ref.Value
+	local pos=zone and point(zone)
+	if pos and Field.FieldNames[Field.Find(pos)] then return pos end
+	local fallback=point(spawn)
+	if fallback and Field.FieldNames[Field.Find(fallback)] then return fallback end
+end
 local function live(key,origin)
 	for model in mobs do
 		local target=model:FindFirstChild("Target")
@@ -35,10 +53,10 @@ Manager.Add("monsters",function(ctx)
 	local fighting=chosen~=nil
 	for _,spawn in if not fighting and folder then folder:GetChildren() else {} do
 		local typ=spawn:FindFirstChild("MonsterType")
-		local k=kind(spawn.Name) or (typ and kind(tostring(typ.Value)))
+		local k=kind(if typ then tostring(typ.Value) else spawn.Name)
 		if not k or not cfg[k] or now<(retry[spawn] or 0) then continue end
-		local p=if spawn:IsA("BasePart") or spawn:IsA("Model") then spawn:GetPivot().Position else nil
-		if not p or not Field.FieldNames[Field.Find(p)] then continue end
+		local p=destination(spawn)
+		if not p then continue end
 		local d=(p-State.Root.Position).Magnitude
 		if dist and dist<=d then continue end
 		local ok,ready=pcall(Remotes.IsMobReady,spawn.Name)
@@ -58,7 +76,7 @@ Manager.Add("monsters",function(ctx)
 			local away=if diff.Magnitude>0.1 then diff.Unit else Vector3.xAxis
 			local heading=Vector3.new(-away.Z,0,away.X)+away*math.clamp((11-diff.Magnitude)/4,-2,2)
 			if (State.Root.Position-origin).Magnitude>30 then heading=(origin-State.Root.Position)*Vector3.new(1,0,1) end
-			State.Humanoid:Move(heading.Unit,false)
+			State.Humanoid:Move(if heading.Magnitude>0.01 then heading.Unit else away,false)
 		end
 		task.wait(0.1)
 	end

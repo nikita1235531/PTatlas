@@ -219,7 +219,7 @@ Manager.Add("overlap", function(): boolean
 	const now = os.clock()
 	const field = State.FieldName
 	if field == lastField and now < next_check then return true end
-	lastField, next_check = field, now + StateConfig.perf_zones / 1000
+	lastField, next_check = field, now + (if StateConfig.ai_enabled then StateConfig.perf_zones / 1000 else 0.25)
 
 	if not field then
 		return false

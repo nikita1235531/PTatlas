@@ -11,7 +11,7 @@ export type EquipData = {
 
 export type Events = {
 	-- RemoteEvents
-	PlanterCollect: (actorId: number) -> (),
+	PlanterModelCollect: (actorId: number) -> (),
 	PlayerActivesCommand: (data: ItemData) -> (),
 	StickerPrinterActivate: (egg_name: string) -> (),
 	PlayerSettingsEvent: (setting: string, value: boolean) -> (),

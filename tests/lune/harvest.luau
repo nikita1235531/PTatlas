@@ -48,7 +48,7 @@ local modules={
 	["@s/movement/field"]={Find=function() return "X" end,Set=function() end},
 	["@s/movement"]={Move=function(pos) root.Position=pos return true end},
 	["@s/movement/token_walk"]={},["@s/listeners/state"]={Items={TokensIdMap={}}},
-	["@s/remotes"]={Event={PlanterCollect=function(id)
+	["@s/remotes"]={Event={PlanterModelCollect=function(id)
 		assert(id==71 and (root.Position-part.Position).Magnitude<=9)
 		requests+=1
 		if confirm then list[1]=nil else part.Parent=nil end
@@ -118,7 +118,7 @@ local items=modules["@s/listeners/state"].Items.TokensIdMap
 local walker=modules["@s/movement/token_walk"]
 walker.Reachable=function() return true end
 walker.Collect=function(_,_,_,id) looted=id items[id]=nil end
-modules["@s/remotes"].Event.PlanterCollect=function(id)
+modules["@s/remotes"].Event.PlanterModelCollect=function(id)
 	assert(id==77 and (root.Position-part.Position).Magnitude<=8)
 	if not first then first=elapsed else assert(not second) second=elapsed end
 end
@@ -145,7 +145,7 @@ print("Replaced planter part, dropped request, delayed loot and cancellation pas
 local keyCount,direct=0,0
 elapsed=300
 env.task.wait=function(dt) elapsed+=dt end
-modules["@s/remotes"].Event.PlanterCollect=function() direct+=1 list[1]=nil end
+modules["@s/remotes"].Event.PlanterModelCollect=function() direct+=1 list[1]=nil end
 press=function() keyCount+=1 list[1]=nil return true end
 assert(run({})==false and keyCount==1 and direct==0 and status=="Planter harvested")
 elapsed=350
@@ -157,3 +157,44 @@ list[1]=mature()
 press=function() error("Input unavailable") end
 assert(run({})==false and direct==2 and status=="Planter harvested")
 print("Confirmed E, no double activation, unconfirmed E and missing input fallback passed")
+-- Client records use Pos, BulbPart, Collecting and PlanterModelCollect.
+local remote=modules["@s/remotes"]
+local originalPos=part.Position
+local function newPot()
+	local p=mature()
+	bulb.Parent=true
+	p.BulbPart=bulb
+	p.Pos=originalPos
+	p.PotModel=nil
+	p.Active=true
+	return p
+end
+list[1]=newPot()
+elapsed=500
+local last,starts=nil,0
+press=function() error("Wrong actor") end
+remote.LocalPlanters=function() return {ActorID=99} end
+remote.InRoboRound=function() return true end
+remote.Event.PlanterModelCollect=function(id)
+	assert(id==77)
+	starts+=1
+	last=elapsed
+	list[1].Collecting={}
+end
+assert(run({})==true and starts==0)
+remote.InRoboRound=function() return false end
+elapsed=505
+env.task.wait=function(dt)
+	elapsed+=dt
+	if last and elapsed-last>9 then list[1]=nil end
+end
+assert(run({})==false and starts==1 and elapsed>=518 and status=="Planter harvested")
+list[1]=newPot()
+list[1].GrowthPercent=0.96
+label.Text="Blue Clay Planter (96.0%)"
+last=nil
+elapsed=550
+local asked=0
+remote.PromptCollect=function(id) assert(id==77) asked+=1 end
+assert(run({})==false and asked==1 and starts==1)
+print("Game record layout, guarded early harvest, Robo Bear and nine-second collection passed")

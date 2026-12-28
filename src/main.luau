@@ -48,4 +48,4 @@ ClaimHive()
 
 require("@s/listeners/hooks")
 require("@s/tasks/setup")
-require("@s/tasks").Start()
+require("@s/tasks").Start(require("@s/features/atlas"))

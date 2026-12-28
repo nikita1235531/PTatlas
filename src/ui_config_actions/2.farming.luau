@@ -24,6 +24,10 @@ const MarksToggle = require("@s/listeners/functions/marks")
 OnChange("ai_balloon", BalloonsToggle)
 OnChange("ai_mark", MarksToggle)
 OnChange("ai_enabled", function()
+	if State.Task1 and State.Task1.Name == "setfield" then
+		Context.Cancelled = true
+		Context.Cancelled2 = true
+	end
 	BalloonsToggle()
 	MarksToggle()
 end)

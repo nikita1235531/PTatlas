@@ -66,23 +66,29 @@ do -- Anti Lag
 		end
 	end)
 
+	-- Do not block profile loading while another player is respawning.
 	OnChange("hide_other_players", function(value)
-		if value and not Listeners.Get("hide_other_players") then
-			for _, player in Players:GetPlayers() do
-				if player ~= Player then
-					(player.Character or player.CharacterAdded:Wait()):Destroy()
-				end
-			end
-
-			-- stylua: ignore
-			Listeners.Add("hide_other_players", Players.PlayerAdded:Connect(function(player)
-				if player ~= Player then
-					Listeners.Add(player.Name, player.CharacterAdded:Connect(function(v)
-						v:Destroy()
-					end))
-				end
-			end))
+		local function key(player: Player) return "hide_character_" .. player.UserId end
+		if not value then
+			Listeners.Disconnect("hide_other_players")
+			Listeners.Disconnect("hide_player_removed")
+			for _, player in Players:GetPlayers() do Listeners.Disconnect(key(player)) end
+			return
 		end
+		if Listeners.Get("hide_other_players") then return end
+		local function hide(player: Player)
+			if player == Player then return end
+			local function hideCharacter(character: Model)
+				character:Destroy()
+			end
+			Listeners.Add(key(player), player.CharacterAdded:Connect(hideCharacter))
+			if player.Character then hideCharacter(player.Character) end
+		end
+		Listeners.Add("hide_other_players", Players.PlayerAdded:Connect(hide))
+		Listeners.Add("hide_player_removed", Players.PlayerRemoving:Connect(function(player)
+			Listeners.Disconnect(key(player))
+		end))
+		for _, player in Players:GetPlayers() do hide(player) end
 	end)
 
 	OnChange("hide_bss_ui", function(value)
