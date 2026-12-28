@@ -82,7 +82,23 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 		}, nil, { Planter = true, Multiple = true, Width = 250 }),
 
 		UI.Switch("Prioritise Bears", "quest_bear_priority", false),
-		UI.Button("Configure Bear Priority", "quest_bear_priority_open"),
+		UI.Dropdown("Preferred NPC", "quest_preferred", {
+			"Bee Bear",
+			"Black Bear",
+			"Brown Bear",
+			"Bucko Bee",
+			"Dapper Bear",
+			"Honey Bee",
+			"Mother Bear",
+			"Onett",
+			"Panda Bear",
+			"Polar Bear",
+			"Riley Bee",
+			"Science Bear",
+			"Spirit Bear",
+		}, "Black Bear", {ShowIf={Id="quest_bear_priority"}}),
+		UI.Switch("Combine field quests", "quest_combine", true),
+		UI.Label("", "quest_batch"),
 	}, { Right = true, Enabled_D = true }),
 
 	UI.Folder("Main Quest Toggles", {

@@ -9,6 +9,7 @@ require("@s/tasks/tabs/10.config")
 -- main
 require("@s/tasks/main/2.menus")
 require("@s/tasks/main/13.sprouts")
+require("@s/tasks/main/14.guiding")
 require("@s/tasks/main/15.passives")
 require("@s/tasks/main/18.claim_quests")
 require("@s/tasks/main/21.bosses")
@@ -17,6 +18,7 @@ require("@s/tasks/main/23.toys")
 require("@s/tasks/main/24.monsters")
 require("@s/tasks/main/30.follow")
 require("@s/tasks/main/37.quests")
+require("@s/tasks/main/38.boosters")
 require("@s/tasks/main/39.setfield")
 
 -- farm

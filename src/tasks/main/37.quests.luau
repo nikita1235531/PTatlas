@@ -98,16 +98,19 @@ Manager.Add("quests", function(context)
 	Quests.Refresh()
 	table.clear(QuestTasks)
 
-	for _, quest in StateQuests.List do
-		const field = get_quest_field(quest)
-		if not field then
-			continue
+	local group = require("@s/features/opportunities").Quests(StateQuests.List, get_quest_field,
+		if StateConfig.quest_bear_priority then StateConfig.quest_preferred else nil, StateConfig.quest_combine)
+	local update = Config.GetUpdateEvent("quest_batch")
+	if group then
+		local field = group.field
+		if field ~= State.FieldName then Field.Set(field, true, true) end
+		local current = group.rows[1]
+		if StateConfig.quest_bear_priority then
+			for _, q in group.rows do if q.NPC == StateConfig.quest_preferred then current=q break end end
 		end
-
-		if field ~= State.FieldName then
-			Field.Set(field, true, true)
-		end
-
+		if update then update(field .. " · " .. (current.NPC or current.Title) .. " ×" .. (if StateConfig.quest_combine then #group.rows else 1)) end
+		for _,quest in group.rows do
+			if not StateConfig.quest_combine and quest~=current then continue end
 		if quest.Type == "Duped" then
 			QuestTasks.DupedTokens = true
 		elseif quest.Type == "Petals" then
@@ -118,12 +121,15 @@ Manager.Add("quests", function(context)
 			Manager.EnabledTasks.materials = true
 		end
 
+		end
+		local quest=current
 		StateQuests.Current = quest
 		const console = assert(State.Console)
 		console.Status(true, `Auto Quest: Collecting {get_target(quest)} in {field} ({quest.Title})`)
 		return "farm"
 	end
 
+	if update then update("") end
 	StateQuests.Current = nil
 	return true
 end)

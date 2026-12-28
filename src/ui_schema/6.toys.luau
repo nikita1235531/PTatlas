@@ -58,6 +58,9 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 	UI.NavBar("Field Boosts", {
 		UI.Folder("Boosters", {
 			UI.Switch("Auto Boosters", "boosters_enabled", false),
+			UI.Slider("Dice and glitter per session", "boost_limit", 0, 100, 0),
+			UI.Slider("Reserve per item", "boost_reserve", 0, 500, 10),
+			UI.Label("", "boost_spent"),
 			UI.Switch(
 				"Require Field Booster",
 				"boosters_required",

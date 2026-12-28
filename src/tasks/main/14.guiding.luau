@@ -1,0 +1,59 @@
+local Manager=require("@s/core/manager")
+local Config=require("@s/core/config")
+local cfg=Config.State
+local State=require("@s/state")
+local Field=require("@s/movement/field")
+local Items=require("@s/listeners/state").Items
+local Remotes=require("@s/remotes")
+local Policy=require("@s/features/opportunities")
+local nextScan,choice,source=0,nil,nil
+local function position(obj)
+	if obj:IsA("BasePart") or obj:IsA("Model") then return obj:GetPivot().Position end
+	if obj:IsA("Attachment") then return obj.WorldPosition end
+end
+local function scan()
+	local best=-1
+	choice,source=nil,nil
+	if cfg.puffs_enabled then
+		local happenings=workspace:FindFirstChild("Happenings")
+		local folder=(happenings and happenings:FindFirstChild("Puffshrooms")) or workspace:FindFirstChild("Puffshrooms")
+		for _,obj in if folder then folder:GetChildren() else {} do
+			local stem=obj:FindFirstChild("Puffball Stem",true)
+			local pos=position(stem or obj)
+			local field=pos and Field.Find(pos)
+			if not field or not Field.FieldNames[field] then continue end
+			local labels={obj.Name}
+			for _,child in obj:GetDescendants() do
+				if child:IsA("TextLabel") then table.insert(labels,child.Text) end
+			end
+			local score=Policy.Score(cfg,field,table.concat(labels," "))
+			if score and score>best then best,choice,source=score,field,obj end
+		end
+	end
+	if not choice and cfg.guiding then
+		for obj,data in Items.Guiding do
+			if not obj.Parent then continue end
+			local pos=position(obj)
+			local field=data.Field or pos and Field.Find(pos)
+			if field and Field.FieldNames[field] and not cfg.guidingfieldsbl[field] then
+				choice,source=field,obj
+				break
+			end
+		end
+	end
+end
+Manager.Add("guiding",function()
+	if not (cfg.guiding or cfg.puffs_enabled) or Remotes.InRoboRound() then return true end
+	local now=os.clock()
+	if now>=nextScan or source and not source.Parent then
+		nextScan=now+(if cfg.perf_slow then 2 else 0.75)
+		scan()
+	end
+	if not choice or not source or not source.Parent then return true end
+	if choice~=State.FieldName then Field.Set(choice,true,true) end
+	return "farm"
+end)
+Manager.EnabledTasks.guiding=true
+Config.Subscribe("guiding",function() Manager.EnabledTasks.guiding=true nextScan=0 end)
+Config.Subscribe("puffs_enabled",function() Manager.EnabledTasks.guiding=true nextScan=0 end)
+return true
