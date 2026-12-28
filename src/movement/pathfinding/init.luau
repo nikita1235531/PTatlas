@@ -61,9 +61,7 @@ const function GetPath(
 	custom_waypoints: Waypoints?,
 	custom_connections: Connections?
 ): Path?
-	if StateConfig.route_tween then
-		return { { Position = destination, Label = "" } }
-	end
+	-- Field tasks also request walking paths around hazards during Tween travel.
 	if not custom_connections then
 		const use_cannon = cannon == true
 		if cannon_enabled ~= use_cannon then

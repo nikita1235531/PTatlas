@@ -107,10 +107,10 @@ local function tick(now)
 	if not cfg.smart_recovery then watch = {} return end
 	local moving = State.Task1 and State.Task1.Name == "setfield" and task2 and steps[task2.Name]
 		and not State.Context.Cancelled and not State.Context.Cancelled2 and not root.Anchored and hum.WalkSpeed > 0
-		and (hum.MoveDirection.Magnitude > 0.1 or task2.Name == "movetofield" or task2.Name == "flower" or cfg.route_tween)
+		and (hum.MoveDirection.Magnitude > 0.1 or task2.Name == "movetofield" or task2.Name == "flower")
 	if Strategy.Stalled(watch,now,State.FieldName,root.Position,moving,cfg.recovery_time) then
 		State.Context.Cancelled, State.Context.Cancelled2 = true, true
-		if cfg.route_tween then
+		if cfg.route_tween and task2 and task2.Name == "movetofield" then
 			require("@s/movement/pathfinding/route_tween").Cancel()
 		else
 			hum.Jump = true

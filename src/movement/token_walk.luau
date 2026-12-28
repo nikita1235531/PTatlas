@@ -10,7 +10,6 @@ const CheckRange = require("@s/tasks/farm/check_range")
 const retry: { [Types.Token]: number } = setmetatable({}, { __mode = "k" })
 
 const function reachable(token: Types.Token?, distance: number, speed: number, now: number): boolean
-	if Config.route_tween then speed = Config.route_tween_speed end
 	if not token or speed <= 0 or (retry[token] or 0) > now then
 		return false
 	end
@@ -61,7 +60,7 @@ const function collect(
 	local radius = if ai then Config.ai_radius else 1.1
 	const confirm = if ai then Config.ai_wait / 1000 else 0.18
 	local brake = if ai then Config.ai_brake / 1000 else 0.07
-	if ai and Config.smart_calibrate and not Config.route_tween then
+	if ai and Config.smart_calibrate then
 		radius, brake = Session.Calibrate(radius, brake, humanoid.WalkSpeed)
 	end
 	const stuck = if ai then Config.ai_stuck / 1000 else 0.55
@@ -111,7 +110,7 @@ const function collect(
 			return finish(not Records[id] and now < token.End)
 		end
 		const pos = root.Position
-		const speed = if Config.route_tween then Config.route_tween_speed else humanoid.WalkSpeed
+		const speed = humanoid.WalkSpeed
 		if speed <= 0 or not context.IgnoreHeight and math.abs(pos.Y - target.Y) > 6 then
 			break
 		end
@@ -119,10 +118,7 @@ const function collect(
 		const dx, dz = goal.X - pos.X, goal.Z - pos.Z
 		const distance = math.sqrt(dx * dx + dz * dz)
 		const blocked = context.Avoid and Hit(context.Avoid, pos, goal)
-		if via and Config.route_tween then
-			via = nil
-			continue
-		elseif via and distance <= 1.5 then
+		if via and distance <= 1.5 then
 			via, best, progress = nil, math.huge, now
 			Session.Route(kind, points)
 			continue
@@ -135,17 +131,6 @@ const function collect(
 				end
 				corrected, radius, arrived, best, progress = true, 0.35, nil, math.huge, now
 			end
-		elseif Config.route_tween then
-			const goalPos = Vector3.new(target.X, pos.Y, target.Z)
-			const ok = require("@s/movement/pathfinding/route_tween").Direct(goalPos, function()
-				return context.Cancelled == true or context.Cancelled2 == true or Records[id] ~= token
-					or not bucket[id] or os.clock() >= token.End or (not context.IgnoreField and State.FieldName ~= field)
-			end)
-			if not ok and Records[id] == token and bucket[id] and now < token.End then
-				if context.Cancelled or context.Cancelled2 or not Config.route_tween then return false end
-				break
-			end
-			continue
 		elseif blocked or now - progress > stuck then
 			if not ai or not Config.ai_detour or attempts >= 2 then
 				break

@@ -7,11 +7,11 @@ const Stopped = require("@s/movement/walk").Stopped
 
 local restore: ((boolean) -> ())?
 
-const function run(character: Model, humanoid: Humanoid, root: BasePart, path: Types.Path, _first: number, last: number, cancelled: (() -> boolean)?): boolean
+const function run(character: Model, humanoid: Humanoid, root: BasePart, path: Types.Path, _first: number, last: number): boolean
 	local finished = false
 	local visual = nil
 	const function valid()
-		return not finished and not (cancelled and cancelled()) and State.Active and State.Character == character and State.Root == root and State.Humanoid == humanoid
+		return not finished and State.Active and State.Character == character and State.Root == root and State.Humanoid == humanoid
 			and character.Parent ~= nil and root.Parent == character and humanoid.Parent == character
 			and not root.Anchored and not Stopped(humanoid) and Config.route_tween
 	end
@@ -134,13 +134,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 	return ok and reached == true
 end
 
-
-const function direct(target: Vector3, cancelled: () -> boolean): boolean
-	return run(State.Character, State.Humanoid, State.Root, { { Position = target, Label = "" } }, 1, 1, cancelled)
-end
-
 return {
-	Direct = direct,
 	Run = run,
 	Cancel = function()
 		if restore then restore(false) end

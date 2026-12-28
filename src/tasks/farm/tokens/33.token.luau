@@ -29,7 +29,7 @@ const function choose(context: Types.Context): { Candidate }
 	const start = root.Position
 	const velocity = root.AssemblyLinearVelocity
 	const pace = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
-	const speed = if Config.route_tween then Config.route_tween_speed else State.Humanoid.WalkSpeed
+	const speed = State.Humanoid.WalkSpeed
 	const now = os.clock()
 	const restrict = not context.Loot and not context.Avoid and (Config.balloons or Config.marks)
 	const options: { Candidate } = {}

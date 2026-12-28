@@ -24,7 +24,7 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 	const root = State.Root
 	const start_pos = root.Position
 
-	const speed = if StateConfig.route_tween then StateConfig.route_tween_speed else State.Humanoid.WalkSpeed
+	const speed = State.Humanoid.WalkSpeed
 	const dynamic = StateConfig.ai_enabled and StateConfig.smart_priority and not loot
 	const server_time = workspace:GetServerTimeNow()
 	const now = os.clock()

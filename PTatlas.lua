@@ -2794,7 +2794,7 @@ Active="В работе",
 Ready="Готов",
 	["Route Tween"] = "Твин (Tween) прямо к полю",
 	["Tween Speed"] = "Скорость Tween",
-	["Fly directly to every destination. Your account may be banned."] = "Полёт по прямой к любой цели. Возможна блокировка аккаунта.",
+	["Fly directly between locations. Walk while farming. Your account may be banned."] = "Перелёты по прямой, фарм на поле пешком. Возможна блокировка аккаунта.",
 	["Free cursor · F8"] = "Свободный курсор · F8",
 honey="мёда",
 	["/ h"] = "в час",
@@ -10631,138 +10631,133 @@ const ae = a.a()
 const af = a.H().Stopped
 
 local ag
-const function ah(ai, aj, ak, al, am, an, ao)
-local b = false
-	local c
-const function d()
-		return not b and not (ao and ao()) and ac.Active and ac.Character == ai and ac.Root == ak and ac.Humanoid == aj
+const function ah(ai, aj, ak, al, am, an)
+local ao = false
+	local b
+const function c()
+		return not ao and ac.Active and ac.Character == ai and ac.Root == ak and ac.Humanoid == aj
 			and ai.Parent ~= nil and ak.Parent == ai and aj.Parent == ai
 			and not ak.Anchored and not af(aj) and ad.route_tween
 	end
-	if ag or not d() then return false end
+	if ag or not c() then return false end
 
-const e= {}
-	const f = aj.AutoRotate
-	local g = ak.CFrame
-	local h
-const function i(j)
-		if c then c.Hide(j) end
-		if j:IsA"BasePart"and e[j] == nil then
-			e[j] = j.CanCollide
+const d= {}
+	const e = aj.AutoRotate
+	local f = ak.CFrame
+	local g
+const function h(i)
+		if b then b.Hide(i) end
+		if i:IsA"BasePart"and d[i] == nil then
+			d[i] = i.CanCollide
 		end
 	end
-	const function j(k)
+	const function i(j)
 		ak.AssemblyAngularVelocity = Vector3.zero
 		ak.AssemblyLinearVelocity = Vector3.zero
-		ak.CFrame = k
+		ak.CFrame = j
 	end
 
-const k = OverlapParams.new()
-	k.FilterDescendantsInstances = { ai }
-	k.RespectCanCollide = true
-	k.CollisionGroup = ak.CollisionGroup
-	k.MaxParts = 1
+const j = OverlapParams.new()
+	j.FilterDescendantsInstances = { ai }
+	j.RespectCanCollide = true
+	j.CollisionGroup = ak.CollisionGroup
+	j.MaxParts = 1
 
-const function m()
-		if #workspace:GetPartsInPart(ak, k) ~= 0 then return false end
-		for n, o in e do
-			if o and n ~= ak and n.Parent == ai
-				and #workspace:GetPartsInPart(n, k) ~= 0 then return false end
+const function k()
+		if #workspace:GetPartsInPart(ak, j) ~= 0 then return false end
+		for m, n in d do
+			if n and m ~= ak and m.Parent == ai
+				and #workspace:GetPartsInPart(m, j) ~= 0 then return false end
 		end
 		return true
 	end
 
-const function n()
-		const o = RaycastParams.new()
-		o.FilterDescendantsInstances = { ai }
-		o.RespectCanCollide = true
-		o.CollisionGroup = ak.CollisionGroup
-		const p = ai:FindFirstChild"Left Leg"
-const q = aj.HipHeight + ak.Size.Y / 2
-			+ (if p and p:IsA"BasePart"and aj.RigType == Enum.HumanoidRigType.R6 then p.Size.Y else 0)
+const function m()
+		const n = RaycastParams.new()
+		n.FilterDescendantsInstances = { ai }
+		n.RespectCanCollide = true
+		n.CollisionGroup = ak.CollisionGroup
+		const o = ai:FindFirstChild"Left Leg"
+const p = aj.HipHeight + ak.Size.Y / 2
+			+ (if o and o:IsA"BasePart"and aj.RigType == Enum.HumanoidRigType.R6 then o.Size.Y else 0)
 
 aj:Move(Vector3.zero, false)
 		aj.AutoRotate = false
-		for r, s in ai:GetDescendants() do i(s) end
-		h = ai.DescendantAdded:Connect(i)
+		for q, r in ai:GetDescendants() do h(r) end
+		g = ai.DescendantAdded:Connect(h)
 
-local r = ak.Position
-		local s = ak.CFrame.LookVector * Vector3.new(1, 0, 1)
-		s = if s.Magnitude > 0.001 then s.Unit else -Vector3.zAxis
-		g = CFrame.lookAt(r, r + s)
+local q = ak.Position
+		local r = ak.CFrame.LookVector * Vector3.new(1, 0, 1)
+		r = if r.Magnitude > 0.001 then r.Unit else -Vector3.zAxis
+		f = CFrame.lookAt(q, q + r)
 		do
-			local t = al[an].Position
+			local s = al[an].Position
 
-const u = workspace:Raycast(t + Vector3.yAxis, -Vector3.yAxis * (q + 1), o)
-			if u and u.Normal.Y > 0.6 then
-				t = Vector3.new(t.X, math.max(t.Y, u.Position.Y + q), t.Z)
+const t = workspace:Raycast(s + Vector3.yAxis, -Vector3.yAxis * (p + 1), n)
+			if t and t.Normal.Y > 0.6 then
+				s = Vector3.new(s.X, math.max(s.Y, t.Position.Y + p), s.Z)
 			end
-			const v = t - r
-			const w = v.Magnitude
-			const x = v * Vector3.new(1, 0, 1)
-			if x.Magnitude > 0.001 then s = x.Unit end
+			const u = s - q
+			const v = u.Magnitude
+			const w = u * Vector3.new(1, 0, 1)
+			if w.Magnitude > 0.001 then r = w.Unit end
 			if ad.tween_storm then
-				const y, z = pcall(a.a5(), ai, r, v)
-				if y then c = z else warn("Storm Shadow", z) end
+				const x, y = pcall(a.a5(), ai, q, u)
+				if x then b = y else warn("Storm Shadow", y) end
 			end
-			local y = 0
-			while y < w do
-				const z = ae:Wait()
-				if not d() then return false end
-				for A, B in e do
-					if not A:IsDescendantOf(ai) then
-						A.CanCollide = B
-						e[A] = nil
-					elseif A.CanCollide then
-						A.CanCollide = false
+			local x = 0
+			while x < v do
+				const y = ae:Wait()
+				if not c() then return false end
+				for z, A in d do
+					if not z:IsDescendantOf(ai) then
+						z.CanCollide = A
+						d[z] = nil
+					elseif z.CanCollide then
+						z.CanCollide = false
 					end
 				end
-				y = math.min(w, y + z * math.clamp(ad.route_tween_speed or 24, 8, 100))
-				const A = r:Lerp(t, y / w)
-				j(CFrame.lookAt(A, A + s))
-				if c then
-					if not ad.tween_storm or not pcall(c.Move, A, z) then
-						c.Close()
-						c = nil
+				x = math.min(v, x + y * math.clamp(ad.route_tween_speed or 24, 8, 100))
+				const z = q:Lerp(s, x / v)
+				i(CFrame.lookAt(z, z + r))
+				if b then
+					if not ad.tween_storm or not pcall(b.Move, z, y) then
+						b.Close()
+						b = nil
 					end
 				end
 			end
-			if not m() then
+			if not k() then
 				return false
 			end
 		end
 		return true
 	end
 
-const function o(p)
-		if b then return end
-		b = true
+const function n(o)
+		if ao then return end
+		ao = true
 		ag = nil
-		if h then h:Disconnect() end
-		if c then c.Close() end
-		if not p and ac.Root == ak and ak.Parent == ai and ai.Parent
+		if g then g:Disconnect() end
+		if b then b.Close() end
+		if not o and ac.Root == ak and ak.Parent == ai and ai.Parent
 			and aj.Health > 0 and not ak.Anchored then
-			const q, r = pcall(m)
-			if not q or not r then j(g) end
+			const p, q = pcall(k)
+			if not p or not q then i(f) end
 		end
-		for q, r in e do
-			q.CanCollide = r
+		for p, q in d do
+			p.CanCollide = q
 		end
-		aj.AutoRotate = f
+		aj.AutoRotate = e
 	end
-	ag = o
-	const p, q = pcall(n)
-	o(p and q == true)
-	if not p then warn("Route Tween", q) end
-	return p and q == true
-end
-
-const function ai(aj, ak)
-return ah(ac.Character, ac.Humanoid, ac.Root, { { Position = aj, Label = "" } }, 1, 1, ak)
+	ag = n
+	const o, p = pcall(m)
+	n(o and p == true)
+	if not o then warn("Route Tween", p) end
+	return o and p == true
 end
 
 return {
-	Direct = ai,
 	Run = ah,
 	Cancel = function()
 		if ag then ag(false) end
@@ -12155,7 +12150,7 @@ const ac = a._()
 return ab.Tab("Settings", ac.SettingsIcon, {
 	ab.Folder("Movement", {
 		ab.Switch("Route Tween", "route_tween", false, {
-			Tooltip = "Fly directly to every destination. Your account may be banned.",
+			Tooltip = "Fly directly between locations. Walk while farming. Your account may be banned.",
 		}),
 		ab.Switch("Storm Shadow model", "tween_storm", true, { ShowIf = { Id = "route_tween" } }),
 		ab.Slider("Tween Speed", "route_tween_speed", 8, 100, 24, { ShowIf = { Id = "route_tween" } }),
@@ -51524,10 +51519,8 @@ const function aE(
 	c,
 	d
 )
-if ad.route_tween then
-		return { { Position = aG, Label = "" } }
-	end
-	if not d then
+
+if not d then
 		const e = aH == true
 		if aB ~= e then
 			aB = e
@@ -51655,259 +51648,251 @@ return {
 	Pathfind = aF,
 }
 end a.ci=function()local ab=a.cache.ci if not ab then ab={c=aa()}a.cache.ci=ab end return ab.c end end do local function aa()
-const ab = a.a6()
-const ac = a.i().State
+const ab = a.i().State
 a.b()
-const ae = a.w().Items
+const ad = a.w().Items
 
-const af = a.f()
-const ag = af.Context
+const ae = a.f()
+const af = ae.Context
 
-const ah = a.a()
-const ai = ah.RunService
-const aj = ah.LocalPlayer
-const ak = ah.WaitWhile
+const ag = a.a()
+const ah = ag.RunService
+const ai = ag.LocalPlayer
+const aj = ag.WaitWhile
 
-const al = a.d()
-const am = a.bZ()
+const ak = a.d()
+const al = a.bZ()
 
-const an = a.ci().Pathfind
-const ao = a.H()
-const ap = ao.Stopped
+const am = a.ci().Pathfind
+const an = a.H()
+const ao = an.Stopped
 
-const aq = a.z()
-const ar = aq.DoDialog
-const as = aq.Dialog
+const ap = a.z()
+const aq = ap.DoDialog
+const ar = ap.Dialog
 
-const at = 500
-const au = Vector3.new(-2, 0, 8)
+const as = 500
+const at = Vector3.new(-2, 0, 8)
 
-const av = RaycastParams.new()
-av.FilterDescendantsInstances = { workspace.Cave }
-av.FilterType = Enum.RaycastFilterType.Include
+const au = RaycastParams.new()
+au.FilterDescendantsInstances = { workspace.Cave }
+au.FilterType = Enum.RaycastFilterType.Include
 
+local av
 local aw
-local ax
 
-const function ay(az, aA, aB, aC)
-if ac.route_tween then
-		return an(az, aA)
+const function ax(ay, az, aA, aB)
+if ab.route_tween then
+		return am(ay, az)
 	end
-	if aA == "Glue Dispenser" or aA == "Gummy Mask" or aA == "Gummyballer" then
-		return ax(az)
+	if az == "Glue Dispenser" or az == "Gummy Mask" or az == "Gummyballer" then
+		return aw(ay)
 	end
 
-if not aC and (af.Root.Position - az).Magnitude > 9 and not aw() then
+if not aB and (ae.Root.Position - ay).Magnitude > 9 and not av() then
 		return false
 	end
 
-const aD = af.Root
-	if (aD.Position - az).Magnitude > 9 then
-		if not an(az, aA, aB) then
+const aC = ae.Root
+	if (aC.Position - ay).Magnitude > 9 then
+		if not am(ay, az, aA) then
 			return false
 		end
 
-ak(function()
-			return aD.AssemblyLinearVelocity.Magnitude > 0.1
+aj(function()
+			return aC.AssemblyLinearVelocity.Magnitude > 0.1
 		end, 2)
 
-if (aD.Position - az).Magnitude > 9 then
+if (aC.Position - ay).Magnitude > 9 then
 			return false
 		end
 	end
 	return true
 end
 
-ax = function(az)
-const aA = af.Character
-	const aB = af.Humanoid
-	const aC = af.Root
+aw = function(ay)
+const az = ae.Character
+	const aA = ae.Humanoid
+	const aB = ae.Root
 
-if (aC.Position - az).Magnitude > at then
-		const aD = workspace.Toys:FindFirstChild"Gummy Bee Claimer"
-const aE = if aD then aD:FindFirstChild"Platform"else nil
+if (aB.Position - ay).Magnitude > as then
+		const aC = workspace.Toys:FindFirstChild"Gummy Bee Claimer"
+const aD = if aC then aC:FindFirstChild"Platform"else nil
 
 if
-			not aE
-			or not aE:IsA"BasePart"
-or not ay(aE.Position + au, "Gummy Bee Claimer", nil, true)
+			not aD
+			or not aD:IsA"BasePart"
+or not ax(aD.Position + at, "Gummy Bee Claimer", nil, true)
 		then
 			return false
 		end
 
-const aF = workspace:GetServerTimeNow()
-		const aG = al.Cache().PlayerActiveTimes.Gumdrops
-		local aH = if type(aG) == "number" then math.clamp(2 - (aF - aG), 0, 2) else 0
+const aE = workspace:GetServerTimeNow()
+		const aF = ak.Cache().PlayerActiveTimes.Gumdrops
+		local aG = if type(aF) == "number" then math.clamp(2 - (aE - aF), 0, 2) else 0
 
-while aH > 0 and not ap(aB) do
-			aH -= ai.Heartbeat:Wait()
+while aG > 0 and not ao(aA) do
+			aG -= ah.Heartbeat:Wait()
 		end
 
-if not ao.WaitUntilLanded(aA, aB) then
+if not an.WaitUntilLanded(az, aA) then
 			return false
 		end
 
-ao.Jump()
-		const b = os.clock() + 4
+an.Jump()
+		const aH = os.clock() + 4
 
-while not ae.GummyBee and os.clock() < b and ai.Heartbeat:Wait() do
-			if ap(aB) then
+while not ad.GummyBee and os.clock() < aH and ah.Heartbeat:Wait() do
+			if ao(aA) then
 				return false
 			end
 		end
 
-al.Event.PlayerActivesCommand{
+ak.Event.PlayerActivesCommand{
 			Name = "Gumdrops",
 		}
 
 if
-			not ak(function()
-				return not ap(aB) and (aC.Position - az).Magnitude > at
-			end, 4) or ap(aB)
+			not aj(function()
+				return not ao(aA) and (aB.Position - ay).Magnitude > as
+			end, 4) or ao(aA)
 		then
 			return false
 		end
 
-if not ao.WaitUntilLanded(aA, aB) then
+if not an.WaitUntilLanded(az, aA) then
 			return false
 		end
 	end
 
-return ao.WalkTo(aB, aC, az, 8, true)
+return an.WalkTo(aA, aB, ay, 8, true)
 end
 
-aw = function()
-if ac.route_tween then return true end
-	if (af.Root.Position - am.GummyBearShop).Magnitude >= at then
+av = function()
+if ab.route_tween then return true end
+	if (ae.Root.Position - al.GummyBearShop).Magnitude >= as then
 		return true
 	end
 
-if table.find(al.Cache().Accessories, "Gummy Mask") then
-		const az = workspace.NPCs["Gummy Bear"]
-		if not ay(az.Platform.Position, "Gummy Bear", nil, true) then
+if table.find(ak.Cache().Accessories, "Gummy Mask") then
+		const ay = workspace.NPCs["Gummy Bear"]
+		if not ax(ay.Platform.Position, "Gummy Bear", nil, true) then
 			return false
 		end
 
-al.Button("NPCs", nil, aj, az)
-		const aA = ak(function() return not as.Visible end, 4)
+ak.Button("NPCs", nil, ai, ay)
+		const az = aj(function() return not ar.Visible end, 4)
 
-if not aA then
+if not az then
 			return false
 		end
 
-const aB = af.Root
-		const aC = ar()
+const aA = ae.Root
+		const aB = aq()
 
-if not aC then
+if not aB then
 			return false
 		end
 
 if
-			not ak(function()
-				return (aB.Position - az.Platform.Position).Magnitude < at
+			not aj(function()
+				return (aA.Position - ay.Platform.Position).Magnitude < as
 			end, 4)
 		then
 			return false
 		end
 	else
-		af.Humanoid.Health = 0
-		aj.CharacterAdded:Wait()
+		ae.Humanoid.Health = 0
+		ai.CharacterAdded:Wait()
 		task.wait(1)
 	end
 
-return not ag.Cancelled
+return not af.Cancelled
 end
 
-const az = {
+const ay = {
 	"Cloud Boost",
 	"Cloud Boost+",
 }
 
-const function aA(
+const function az(
+	aA,
 	aB,
 	aC,
 	aD,
 	aE,
 	aF,
 	aG,
-	aH,
-	b
+	aH
 )
-const c = af.Root
-	const d = af.Humanoid
+const b = ae.Root
+	const c = ae.Humanoid
 
-const e = aC * aC
-	const f = os.clock()
+const d = aB * aB
+	const e = os.clock()
 
-local g, h = c.Position
-local i = 0
+local f, g = b.Position
+local h = 0
 
 while true do
-		if ag.Cancelled or ag.Cancelled2 or aD and aE and not aD[aE] then
+		if af.Cancelled or af.Cancelled2 or aC and aD and not aC[aD] then
 			return false
 		end
 
-const j = c.Position
-		const k = if aH then aB.Position else aB
+const i = b.Position
+		const j = if aG then aA.Position else aA
 
-const m = k.X - j.X
-		const n = k.Z - j.Z
-		const o = m * m + n * n
+const k = j.X - i.X
+		const m = j.Z - i.Z
+		const n = k * k + m * m
 
-if o < e then
-			if b then
-				const p = workspace:GetServerTimeNow()
-				for q, r in az do
-					const s = al.GetBuffInfo(r)
-					if s and p - s < 1 then
-						b = nil
+if n < d then
+			if aH then
+				const o = workspace:GetServerTimeNow()
+				for p, q in ay do
+					const r = ak.GetBuffInfo(q)
+					if r and o - r < 1 then
+						aH = nil
 						break
 					end
 				end
 
-if not (h and o > 9) then
-					h = nil
-					ai.Heartbeat:Wait()
+if not (g and n > 9) then
+					g = nil
+					ah.Heartbeat:Wait()
 					continue
 				end
 			else
-				if aG and aE then
-					ae.PreciseCollected[aE] = true
-				elseif aF and aD and aE then
-					aD[aE] = nil
+				if aF and aD then
+					ad.PreciseCollected[aD] = true
+				elseif aE and aC and aD then
+					aC[aD] = nil
 				end
 
 return true
 			end
 		end
 
-h = true
-		if ac.route_tween then
-			const p = Vector3.new(k.X, j.Y, k.Z)
-			if not ab.Direct(p, function()
-				return ag.Cancelled == true or ag.Cancelled2 == true or (aD ~= nil and aE ~= nil and not aD[aE])
-			end) then return false end
-			continue
-		end
-		d:Move(Vector3.new(m, 0, n).Unit, false)
-		const p = ai.PreRender:Wait()
+g = true
+		c:Move(Vector3.new(k, 0, m).Unit, false)
+		const o = ah.PreRender:Wait()
 
-if os.clock() - f > 0.2 and (c.Position - g).Magnitude < 0.1 then
-			i += p
-			if i > 0.1 then
+if os.clock() - e > 0.2 and (b.Position - f).Magnitude < 0.1 then
+			h += o
+			if h > 0.1 then
 				return false
 			end
 		else
-			g = c.Position
-			i = 0
+			f = b.Position
+			h = 0
 		end
 	end
 end
 
 return {
-	Move = ay,
-	GummyLeave = aw,
-	FarmParticle = aA,
+	Move = ax,
+	GummyLeave = av,
+	FarmParticle = az,
 }
 end a.cj=function()local ab=a.cache.cj if not ab then ab={c=aa()}a.cache.cj=ab end return ab.c end end do local function aa()
 const ab = a.f()
@@ -53163,10 +53148,10 @@ local function av(aw)
 	if not ac.smart_recovery then ao = {} return end
 	local aB = ad.Task1 and ad.Task1.Name == "setfield" and aA and ap[aA.Name]
 		and not ad.Context.Cancelled and not ad.Context.Cancelled2 and not ay.Anchored and az.WalkSpeed > 0
-		and (az.MoveDirection.Magnitude > 0.1 or aA.Name == "movetofield" or aA.Name == "flower" or ac.route_tween)
+		and (az.MoveDirection.Magnitude > 0.1 or aA.Name == "movetofield" or aA.Name == "flower")
 	if ai.Stalled(ao,aw,ad.FieldName,ay.Position,aB,ac.recovery_time) then
 		ad.Context.Cancelled, ad.Context.Cancelled2 = true, true
-		if ac.route_tween then
+		if ac.route_tween and aA and aA.Name == "movetofield" then
 a.a6().Cancel()
 		else
 			az.Jump = true
@@ -54283,8 +54268,7 @@ const ai = a.cE()
 
 const aj= setmetatable({}, { __mode = "k" })
 
-const function ak(al, am, an, ao)	if ad.route_tween then an = ad.route_tween_speed end
-	if not al or an <= 0 or (aj[al] or 0) > ao then
+const function ak(al, am, an, ao)	if not al or an <= 0 or (aj[al] or 0) > ao then
 		return false
 	end
 	const ap = if ad.ai_enabled then ad.ai_radius else 1.1
@@ -54333,7 +54317,7 @@ const as = ag[aq]
 	local ay = if aw then ad.ai_radius else 1.1
 	const az = if aw then ad.ai_wait / 1000 else 0.18
 	local aA = if aw then ad.ai_brake / 1000 else 0.07
-	if aw and ad.smart_calibrate and not ad.route_tween then
+	if aw and ad.smart_calibrate then
 		ay, aA = ae.Calibrate(ay, aA, au.WalkSpeed)
 	end
 	const aB = if aw then ad.ai_stuck / 1000 else 0.55
@@ -54383,7 +54367,7 @@ while true do
 			return e(not ag[aq] and f < as.End)
 		end
 		const g = at.Position
-		const h = if ad.route_tween then ad.route_tween_speed else au.WalkSpeed
+		const h = au.WalkSpeed
 		if h <= 0 or not an.IgnoreHeight and math.abs(g.Y - ao.Y) > 6 then
 			break
 		end
@@ -54391,10 +54375,7 @@ while true do
 		const j, k = i.X - g.X, i.Z - g.Z
 		const m = math.sqrt(j * j + k * k)
 		const n = an.Avoid and ah(an.Avoid, g, i)
-		if aG and ad.route_tween then
-			aG = nil
-			continue
-		elseif aG and m <= 1.5 then
+		if aG and m <= 1.5 then
 			aG, aC, aD = nil, math.huge, f
 			ae.Route(d, c)
 			continue
@@ -54407,17 +54388,6 @@ while true do
 				end
 				b, ay, aF, aC, aD = true, 0.35, nil, math.huge, f
 			end
-		elseif ad.route_tween then
-			const o = Vector3.new(ao.X, g.Y, ao.Z)
-			const p = a.a6().Direct(o, function()
-				return an.Cancelled == true or an.Cancelled2 == true or ag[aq] ~= as
-					or not ap[aq] or os.clock() >= as.End or (not an.IgnoreField and ac.FieldName ~= av)
-			end)
-			if not p and ag[aq] == as and ap[aq] and f < as.End then
-				if an.Cancelled or an.Cancelled2 or not ad.route_tween then return false end
-				break
-			end
-			continue
 		elseif n or f - aD > aB then
 			if not aw or not ad.ai_detour or aH >= 2 then
 				break
@@ -56208,70 +56178,61 @@ or (ak.Position - ah).Magnitude > 90
 end, true, { "IgnoreField", "IgnoreAvoidMobs" })
 ab.EnabledTasks.avoidmobs = true
 return nil
-end a.cX=function()local ab=a.cache.cX if not ab then ab={c=aa()}a.cache.cX=ab end return ab.c end end do local function aa()
-const ab = a.i().State
-const ac = a.a6()a.b()
+end a.cX=function()local ab=a.cache.cX if not ab then ab={c=aa()}a.cache.cX=ab end return ab.c end end do local function aa()a.b()
 
-const ae = a.f()
-const af = a.a()
+const ac = a.f()
+const ad = a.a()
 .RunService
 
 return function(
+	ae,
+	af,
 	ag,
 	ah,
-	ai,
-	aj,
-	ak)
-const al, am = ae.Root, ae.Humanoid
-	local an = al.Position
+	ai)
+const aj, ak = ac.Root, ac.Humanoid
+	local al = aj.Position
 
-const ao = os.clock()
-	local ap = 0
+const am = os.clock()
+	local an = 0
 
 while true do
-		if ag.Cancelled or ag.Cancelled2 or not ah[ai] then
+		if ae.Cancelled or ae.Cancelled2 or not af[ag] then
 			return false
 		end
 
-const aq = al.Position
-		const ar = ai.X - aq.X
-		const as = ai.Z - aq.Z
-		const at = ar * ar + as * as
+const ao = aj.Position
+		const ap = ag.X - ao.X
+		const aq = ag.Z - ao.Z
+		const ar = ap * ap + aq * aq
 
-if at < aj then
+if ar < ah then
 			break
 		end
 
-if ab.route_tween then
-			const au = Vector3.new(ai.X, aq.Y, ai.Z)
-			if not ac.Direct(au, function()
-				return ag.Cancelled == true or ag.Cancelled2 == true or not ah[ai]
-			end) then return false end
-			continue
-		end
-		am:Move(Vector3.new(ar, 0, as).Unit, false)
-		const au = af.PreRender:Wait()
+ak:Move(Vector3.new(ap, 0, aq).Unit, false)
+		const as = ad.PreRender:Wait()
 
-const av = al.Position
-		const aw = av - an
+const at = aj.Position
+		const au = at - al
 
-if os.clock() - ao > 0.2 and aw:Dot(aw) < 0.01 then
-			ap += au
-			if ap > 0.1 then
+if os.clock() - am > 0.2 and au:Dot(au) < 0.01 then
+			an += as
+			if an > 0.1 then
 				return true
 			end
 		else
-			an = av
-			ap = 0
+			al = at
+			an = 0
 		end
 	end
 
-while not ag.Cancelled and not ag.Cancelled2 and ah[ai] do
-		if ak then
-			am:Move(Vector3.zero, false)
-			af.PreRender:Wait()
+while not ae.Cancelled and not ae.Cancelled2 and af[ag] do
+		if ai then
+			ak:Move(Vector3.zero, false)
+			ad.PreRender:Wait()
 		else
-			af.Heartbeat:Wait()
+			ad.Heartbeat:Wait()
 		end
 	end
 
@@ -58069,7 +58030,7 @@ if not aq then
 const ar = af.Root
 	const as = ar.Position
 
-const at = if ad.route_tween then ad.route_tween_speed else af.Humanoid.WalkSpeed
+const at = af.Humanoid.WalkSpeed
 	const au = ad.ai_enabled and ad.smart_priority and not ao
 	const av = workspace:GetServerTimeNow()
 	const aw = os.clock()
@@ -59044,7 +59005,7 @@ const aq = ad.Root
 	const ar = aq.Position
 	const as = aq.AssemblyLinearVelocity
 	const at = math.sqrt(as.X * as.X + as.Z * as.Z)
-	const au = if ae.route_tween then ae.route_tween_speed else ad.Humanoid.WalkSpeed
+	const au = ad.Humanoid.WalkSpeed
 	const av = os.clock()
 	const aw = not ap.Loot and not ap.Avoid and (ae.balloons or ae.marks)
 	const ay= {}

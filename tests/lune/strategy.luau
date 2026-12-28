@@ -42,4 +42,12 @@ tick(22)
 assert(not stats.Preparing and #sent==1 and sent[1]=="Oil")
 actions.plan_stop()
 assert(not stats.PlanField)
+cfg.smart_recovery, cfg.route_tween, cfg.recovery_time = true, true, 8
+state.Task2 = {Name="token"}
+state.Humanoid.Move = function() end
+state.Humanoid.WalkSpeed, state.Humanoid.MoveDirection = 16, V.xAxis
+modules["@s/features/ai/session"].Route = function() end
+tick(25)
+tick(34)
+assert(state.Humanoid.Jump and state.Context.Cancelled2 and stats.Recoveries == 1)
 print("Auto Field, conversion lead, recovery backoff, boost timing and inventory reserves passed")

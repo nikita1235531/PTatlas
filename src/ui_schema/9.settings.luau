@@ -4,7 +4,7 @@ const Utils = require("@s/library/utils")
 return UI.Tab("Settings", Utils.SettingsIcon, {
 	UI.Folder("Movement", {
 		UI.Switch("Route Tween", "route_tween", false, {
-			Tooltip = "Fly directly to every destination. Your account may be banned.",
+			Tooltip = "Fly directly between locations. Walk while farming. Your account may be banned.",
 		}),
 		UI.Switch("Storm Shadow model", "tween_storm", true, { ShowIf = { Id = "route_tween" } }),
 		UI.Slider("Tween Speed", "route_tween_speed", 8, 100, 24, { ShowIf = { Id = "route_tween" } }),

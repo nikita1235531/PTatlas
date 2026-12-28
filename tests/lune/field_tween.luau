@@ -73,7 +73,8 @@ setfenv(
 		end,
 	}, { __index = getfenv() })
 )
-local pathfind = run().Pathfind
+local paths = run()
+local pathfind = paths.Pathfind
 local function check(name, path, expected)
 	table.clear(calls)
 	assert(pathfind(landing, name, path) == reached)
@@ -87,6 +88,9 @@ check("Hive", nil, "direct")
 check("Coconut Field", detour, "direct")
 check(nil, detour, "direct")
 check("Glue Dispenser", nil, "direct")
+table.clear(calls)
+assert(paths.GetPath(state.Root.Position, landing, nil, nil, {}, {}) == detour)
+assert(table.concat(calls, " ") == "search") -- Farm paths still avoid hazards.
 config.route_tween = false
 check("Pine Tree Forest", nil, "land search glide walk walk")
 print("Field Tween passed direct travel, cancellation, hive, explicit path and walking checks")

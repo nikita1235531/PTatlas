@@ -1,7 +1,7 @@
 -- Run from project root with lune run tests/lune/token_priority.luau
 local fs = require("@lune/fs")
 local r = require("@lune/roblox")
-local config = { priority_tokens = {} }
+local config = { priority_tokens = {}, route_tween = true, route_tween_speed = 90 }
 local field = { TokenLink = {}, TreatToken = {}, Token = {}, BuffToken = {}, PriorityToken = {}, PriorityTokenLoot = {} }
 local records = {}
 local chosen, selectToken
@@ -21,6 +21,7 @@ local modules = {
 	["@s/listeners/state"] = { Items = { Field = { Test = field }, TokensIdMap = records } },
 	["@s/movement/token_walk"] = {
 		Reachable = function(record, distance, speed, now)
+			assert(speed == 20)
 			return record and record.End > now + distance / speed
 		end,
 		Collect = function(_, _, source, id)

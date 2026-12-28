@@ -1,4 +1,3 @@
-const Tween = require("@s/movement/pathfinding/route_tween")
 const Config = require("@s/core/config").State
 const Types = require("@s/types")
 const Items = require("@s/listeners/state").Items
@@ -232,13 +231,6 @@ const function FarmParticle<K, V>(
 		end
 
 		walking = true
-		if Config.route_tween then
-			const goal = Vector3.new(pos.X, player_pos.Y, pos.Z)
-			if not Tween.Direct(goal, function()
-				return Context.Cancelled == true or Context.Cancelled2 == true or (bucket ~= nil and id ~= nil and not bucket[id])
-			end) then return false end
-			continue
-		end
 		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
 		const dt = RunService.PreRender:Wait()
 
