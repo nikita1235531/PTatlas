@@ -9,13 +9,14 @@ if(get("Pixels").length!==512*512*4) throw Error("texture");
 process.stdout.write(get("Mesh"))
 ]]})
 assert(unpacked.ok,unpacked.stderr)
-local function load(path,modules)
+local function load(path,modules,env)
 	local chunk=assert(loadstring(fs.readFile("src/movement/"..path..".luau")))
 	setfenv(chunk,setmetatable({require=function(id) return assert(modules[id]) end,Vector3=r.Vector3,Vector2=r.Vector2,
-		CFrame=r.CFrame, task={wait=function() end}, workspace={}},{__index=getfenv()}))
+		CFrame=r.CFrame, Enum=r.Enum, Color3=r.Color3, Instance=env and env.Instance, game=env and env.game,
+		Content={fromObject=function(v) return v end}, task={wait=function() end,spawn=function(fn) fn() end}, workspace={}},{__index=getfenv()}))
 	return chunk()
 end
-local asset=load("storm_mesh",{["@s/movement/storm_data"]=data})
+
 local verts, faces, uvs, normals = {},0,0,0
 local mesh={}
 function mesh:AddVertex(v) table.insert(verts,v) return #verts end
@@ -24,19 +25,73 @@ function mesh:AddUV(v) assert(v.X>=0 and v.X<=1 and v.Y>=0 and v.Y<=1) uvs+=1 re
 function mesh:AddTriangle(a,b,c) assert(verts[a] and verts[b] and verts[c]) faces+=1 return faces end
 function mesh:SetFaceUVs(id,list) assert(id==faces and #list==3) end
 mesh.SetFaceNormals=mesh.SetFaceUVs
-asset.Fill(mesh,buffer.fromstring(unpacked.stdout))
+local model={Size=r.Vector3.new(2,1,8),PivotTo=function(self,frame) self.frame=frame end}
+local service={
+	CreateEditableMesh=function() return mesh end,
+	CreateMeshPartAsync=function(_,obj) assert(obj==mesh) return model end,
+	CreateEditableImage=function() return {WritePixelsBuffer=function() end} end,
+	Base64Decode=function(_,v) return v end, DecompressBuffer=function() return buffer.fromstring(unpacked.stdout) end,
+}
+local asset=load("storm_mesh",{["@s/movement/storm_data"]=data},{game={GetService=function() return service end}})
+asset.Preload()
+asset.Preload()
+assert(asset.Get()==model and asset.Scale==3 and model.Size==r.Vector3.new(6,3,24))
+assert(not model.CanCollide and not model.CanTouch and not model.CanQuery)
 assert(faces==12478 and #verts==8817 and normals==uvs)
-local model={PivotTo=function(self,frame) self.frame=frame end}
-local begin=load("storm_shadow",{["@s/movement/storm_mesh"]={Get=function() return model end}})
-local part={LocalTransparencyModifier=0.25,IsA=function() return true end}
-local character={GetDescendants=function() return {part} end}
+local render, removed, binding
+local run={}
+function run:BindToRenderStep(key,priority,fn)
+	assert(not render and priority==r.Enum.RenderPriority.Last.Value)
+	render,binding=fn,key
+end
+function run:UnbindFromRenderStep(key)
+	assert(key==binding)
+	render,binding=nil,nil
+end
+local loaded
+local modules={
+	["@s/movement/storm_mesh"]={Scale=asset.Scale,Get=function() return loaded end},
+	["@s/services"]={RunService=run},
+}
+local fallback
+local function new(kind)
+	local obj={}
+	if kind=="Model" then
+		fallback=obj
+		function obj:PivotTo(frame) self.frame=frame end
+		function obj:ScaleTo(value) self.scale=value end
+	end
+	return obj
+end
+local begin=load("storm_shadow",modules,{Instance={new=new}})
+local function part(kind,value)
+	return {LocalTransparencyModifier=value,IsA=function(_,name) return name==kind end}
+end
+local body,face,hat=part("BasePart",0.25),part("Decal",0),part("BasePart",0.1)
+local character={GetDescendants=function() return {body, face} end, DescendantRemoving={
+	Connect=function(_,fn) removed=fn return {Disconnect=function() removed=nil end} end,
+}}
 for _,delta in {r.Vector3.new(10,6,-3),r.Vector3.yAxis} do
 	local flight=begin(character,r.Vector3.zero,delta)
-	assert(model.Parent and part.LocalTransparencyModifier==1)
+	assert(body.LocalTransparencyModifier==1 and face.LocalTransparencyModifier==1)
+	if not loaded then
+		assert(fallback.Parent and fallback.scale==3)
+		loaded=model
+	end
+	flight.Hide(hat)
+	body.LocalTransparencyModifier,face.LocalTransparencyModifier,hat.LocalTransparencyModifier=0,0,0
+	render()
+	assert(body.LocalTransparencyModifier==1 and face.LocalTransparencyModifier==1 and hat.LocalTransparencyModifier==1)
+	removed(hat)
+	render()
+	assert(hat.LocalTransparencyModifier==0.1)
 	flight.Move(delta,0.2)
-	assert(model.frame.LookVector:Dot(delta.Unit)>0.999)
+	assert(not fallback.Parent and model.Parent and model.frame.LookVector:Dot(delta.Unit)>0.999)
+	local stale=render
 	flight.Close()
 	flight.Close()
-	assert(not model.Parent and part.LocalTransparencyModifier==0.25)
+	stale()
+	assert(not render and not removed and not model.Parent)
+	assert(body.LocalTransparencyModifier==0.25 and face.LocalTransparencyModifier==0)
 end
-print("Storm Shadow geometry, UVs, colors, direction and avatar restoration passed")
+print("Storm Shadow geometry, triple scale, camera overrides, accessories and avatar restoration passed")

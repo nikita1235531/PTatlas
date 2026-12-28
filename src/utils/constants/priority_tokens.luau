@@ -19,8 +19,18 @@ for _, token in require("@s/utils/constants/lobs") do
 	add(token.Name, token.Icon)
 end
 add("Dark Heat", "4097473201")
-for name, icon in require("@s/utils/constants/bear_morph") do
-	add(name, icon)
+-- All bear icons share one priority. Keep individual names for map labels and search.
+const bears = require("@s/utils/constants/bear_morph")
+const group = "Bear Morph"
+const variants: { [string]: string } = {}
+const aliases: { [string]: boolean } = { [group] = true }
+add(group, assert(bears["Brown Bear Morph"]))
+for name, icon in bears do
+	const id = icon:match("%d+")
+	if id then
+		names[id], variants[id] = group, name
+		aliases[name], aliases["#" .. id] = true, true
+	end
 end
 for name, icon in {
 	["Token Link"] = "1629547638", Smiley = "5877939956", Ticket = "1674871631",
@@ -46,9 +56,48 @@ table.sort(choices, function(a, b)
 	return a.Name < b.Name
 end)
 
+-- Merge only enabled variants, keeping the earliest selected rank in old profiles.
+const function migrate(profile)
+	const selected = profile.priority_tokens
+	if type(selected) ~= "table" then return end
+	local enabled, ranked = false, false
+	if type(profile.token_order) == "string" then
+		local order = {}
+		for _, name in string.split(profile.token_order, "|") do
+			if not aliases[name] then
+				table.insert(order, name)
+			elseif selected[name] == true and not ranked then
+				table.insert(order, group)
+				ranked = true
+			end
+		end
+		profile.token_order = table.concat(order, "|")
+	end
+	for name in aliases do
+		if selected[name] == true then enabled = true end
+		selected[name] = nil
+	end
+	if enabled then selected[group] = true end
+end
+
 return {
 	Choices = choices,
 	Discover = discover,
+	Migrate = migrate,
+	Variant = function(icon: string): string?
+		const id = icon:match("%d+")
+		return if id then variants[id] else nil
+	end,
+	Matches = function(name: string, query: string): boolean
+		if name:lower():find(query, 1, true) then return true end
+		if name == group then
+			for alias in aliases do
+				if alias:lower():find(query, 1, true) then return true end
+			end
+			return query ~= "" and ("морфы медведей"):find(query, 1, true) ~= nil
+		end
+		return false
+	end,
 	Identify = function(icon: string): string?
 		const id = icon:match("%d+")
 		return if id then names[id] else nil

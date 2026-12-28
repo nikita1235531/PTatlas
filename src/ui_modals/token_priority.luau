@@ -73,7 +73,7 @@ return function(library: Types.UI)
 		const query = search.Text:lower()
 		local found = false
 		for name, row in rows do
-			row.Visible = name:lower():find(query, 1, true) ~= nil
+			row.Visible = Catalog.Matches(name, query)
 			found = found or row.Visible
 		end
 		empty.Visible = not found

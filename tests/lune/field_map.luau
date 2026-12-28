@@ -34,7 +34,8 @@ end
 local modules = {
 	["@s/features/ai/field_plot"]=plot,
 	["@s/listeners/state"]={Items=items},
-	["@s/utils/constants/priority_tokens"]={Identify=function() return nil end},
+	["@s/utils/constants/priority_tokens"]={Identify=function() return nil end,
+		Variant=function(icon) if icon=="rbxassetid://1472580249" then return "Panda Bear Morph" end end},
 	["@s/library/preferences"]={Text=function(v) return v end},
 	["@s/library/utils"]={AddCorner=function() end, AddBorder=function(obj) obj.stroke={} return obj.stroke end},
 }
@@ -67,6 +68,13 @@ assert(info:find("#42"))
 items.TokensIdMap[1] = nil
 draw("A",center,size,7,cfg)
 assert(not focus.Visible)
+cfg.priority_tokens["Bear Morph"] = true
+items.TokensIdMap[1] = {End=1000,Position=center,Field="A",PriorityName="Bear Morph",Icon="rbxassetid://1472580249"}
+draw("A",center,size,8,cfg)
+assert(focus.Name=="Panda Bear Morph" and focus.stroke.Thickness==2 and focus.Image=="rbxassetid://1472580249")
+cfg.priority_tokens["Bear Morph"] = nil
+draw("A",center,size,9,cfg)
+assert(focus.stroke.Thickness==1)
 draw("B",V.new(400,0,500),size,1001,cfg)
 for _, obj in instances do if obj.kind~="Frame" then assert(not obj.Visible) end end
 print("625 flowers, hidden geometry, live icons, priority rings, crowded taps and field switches passed")

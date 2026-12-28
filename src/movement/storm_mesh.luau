@@ -1,5 +1,6 @@
 -- Storm Shadow Ukraine by Viktor_, CC BY 4.0. See storm_data and README.
 local data = require("@s/movement/storm_data")
+local scale = 3
 local function unpackData(value)
 	local codec = game:GetService("EncodingService")
 	return codec:DecompressBuffer(codec:Base64Decode(buffer.fromstring(value)), Enum.CompressionAlgorithm.Zstd)
@@ -35,6 +36,7 @@ local function preload()
 			local mesh = assert(service:CreateEditableMesh(), "Mesh unavailable")
 			fill(mesh, unpackData(data.Mesh))
 			local result = service:CreateMeshPartAsync(Content.fromObject(mesh), {CollisionFidelity=Enum.CollisionFidelity.Box})
+			result.Size = result.Size * scale
 			result.Name = "Storm Shadow Ukraine"
 			result.Anchored, result.CanCollide, result.CanTouch, result.CanQuery = true,false,false,false
 			result.CastShadow = false
@@ -51,4 +53,4 @@ local function preload()
 		if not ok then warn("Storm Shadow: using simplified model",err) end
 	end)
 end
-return { Preload=preload, Get=function() return part end, Fill=fill }
+return { Preload=preload, Get=function() return part end, Fill=fill, Scale=scale }

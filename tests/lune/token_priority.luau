@@ -62,7 +62,15 @@ local function loadModule(path)
 end
 local catalog = loadModule("src/utils/constants/priority_tokens.luau")
 print("Built-in tokens", #catalog.Choices)
-assert(#catalog.Choices >= 60)
+local bears = modules["@s/utils/constants/bear_morph"]
+local variants = 0
+for name, icon in bears do
+	variants += 1
+	assert(catalog.Identify(icon) == "Bear Morph" and catalog.Discover(icon) == "Bear Morph")
+	assert(catalog.Variant(icon) == name and catalog.Matches("Bear Morph", name:lower()))
+end
+assert(variants == 7 and #catalog.Choices + variants - 1 >= 61)
+assert(catalog.Matches("Bear Morph", "морф") and not catalog.Matches("Focus", "panda"))
 assert(catalog.Discover("rbxassetid://9876543210") == "#9876543210")
 local seen = {}
 for _, entry in catalog.Choices do
@@ -71,6 +79,20 @@ for _, entry in catalog.Choices do
 end
 assert(catalog.Identify("http://www.roblox.com/asset/?id=253828517") == "Melody")
 assert(catalog.Identify("rbxassetid://1472135114") == "Honey Gift" and not catalog.Identify("unknown"))
+assert(seen["Bear Morph"])
+for name in bears do assert(not seen[name]) end
+local profile = {
+	priority_tokens = { ["Panda Bear Morph"]=true, ["Polar Bear Morph"]=true, Focus=true, Inspire=true },
+	token_order = "Black Bear Morph|Focus|Panda Bear Morph|Inspire|Polar Bear Morph",
+}
+catalog.Migrate(profile)
+catalog.Migrate(profile)
+assert(profile.token_order == "Focus|Bear Morph|Inspire")
+assert(profile.priority_tokens["Bear Morph"] and profile.priority_tokens.Focus and profile.priority_tokens.Inspire)
+for name in bears do assert(profile.priority_tokens[name] == nil) end
+local old = {priority_tokens={["#1472425802"]=true}}
+catalog.Migrate(old)
+assert(old.priority_tokens["Bear Morph"] and not old.priority_tokens["#1472425802"])
 
 loadModule("src/tasks/farm/tokens/26.prioritytoken.luau")
 field.Token[1] = r.Vector3.new(4, 0, 0)
@@ -83,6 +105,15 @@ local function expect(id, loot)
 	assert(chosen == id, `expected {id}, got {chosen}`)
 end
 expect(nil)
+config.priority_tokens = { ["Bear Morph"] = true }
+for _, icon in bears do
+	field.Token[5] = r.Vector3.new(7, 0, 0)
+	records[5] = { PriorityName = catalog.Discover(icon), End = math.huge }
+	expect(5)
+end
+config.priority_tokens = {}
+expect(nil)
+field.Token[5], records[5] = nil, nil
 config.priority_tokens = { Inspire = true }
 expect(1)
 config.priority_tokens.Focus = true

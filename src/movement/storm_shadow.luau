@@ -1,4 +1,7 @@
 local Asset = require("@s/movement/storm_mesh")
+local RunService = require("@s/services").RunService
+local scale = Asset.Scale
+local renderName = "PTatlasStormShadowVisibility"
 -- Cosmetic model, local to this client. Its parts never participate in physics.
 local craft, wings
 local function build()
@@ -47,6 +50,7 @@ local function build()
 		local tip = piece("Wingtip",v(0.19,0.12,0.72),at(),edge)
 		table.insert(wings,{side=side,wing=wing,tip=tip})
 	end
+	model:ScaleTo(scale)
 	return model
 end
 
@@ -61,19 +65,33 @@ return function(character, origin, delta)
 	local rotation = CFrame.lookAt(Vector3.zero,delta.Unit,up)
 	local hidden = {}
 	local elapsed, closed = 0,false
+	local bound, removing = false, nil
 	local function hide(part)
-		if part:IsA("BasePart") then
+		if not closed and (part:IsA("BasePart") or part:IsA("Decal")) then
 			if hidden[part] == nil then hidden[part] = part.LocalTransparencyModifier end
 			part.LocalTransparencyModifier = 1
+		end
+	end
+	local function restore(part)
+		local old = hidden[part]
+		if old == nil then return end
+		hidden[part] = nil
+		pcall(function() part.LocalTransparencyModifier = old end)
+	end
+	local function keepHidden()
+		if closed then return end
+		-- The camera can rewrite local transparency after a zoom or Shift Lock change.
+		for part in hidden do
+			if part.LocalTransparencyModifier ~= 1 then part.LocalTransparencyModifier = 1 end
 		end
 	end
 	local function close()
 		if closed then return end
 		closed = true
+		if bound then RunService:UnbindFromRenderStep(renderName) end
+		if removing then removing:Disconnect() end
 		visual.Parent = nil
-		for part, old in hidden do
-			pcall(function() part.LocalTransparencyModifier = old end)
-		end
+		for part in hidden do restore(part) end
 	end
 	local function update(pos,dt)
 		local frame = CFrame.new(pos) * rotation
@@ -91,16 +109,19 @@ return function(character, origin, delta)
 			local angle = 0.19 + 1.28 * math.max(0,1-elapsed/0.32)^2
 			for _,item in wings do
 				local side = item.side
-				local pivot = frame * CFrame.new(side*0.46,0.38,-0.95) * CFrame.Angles(0,-side*angle,0)
-				item.wing.CFrame = pivot * CFrame.new(side*1.56,0,0)
-				item.tip.CFrame = pivot * CFrame.new(side*3.13,0,0)
+				local pivot = frame * CFrame.new(side*0.46*scale,0.38*scale,-0.95*scale) * CFrame.Angles(0,-side*angle,0)
+				item.wing.CFrame = pivot * CFrame.new(side*1.56*scale,0,0)
+				item.tip.CFrame = pivot * CFrame.new(side*3.13*scale,0,0)
 			end
 		end
 	end
 	local ok, err = pcall(function()
 		update(origin,0)
-		visual.Parent = workspace
 		for _,part in character:GetDescendants() do hide(part) end
+		removing = character.DescendantRemoving:Connect(restore)
+		RunService:BindToRenderStep(renderName, Enum.RenderPriority.Last.Value, keepHidden)
+		bound = true
+		visual.Parent = workspace
 	end)
 	if not ok then close() error(err) end
 	return { Move=update, Hide=hide, Close=close }

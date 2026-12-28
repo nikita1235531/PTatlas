@@ -5372,6 +5372,166 @@ LoadPlayerConfig = x,
 	Redirect = y,
 }
 end a.af=function()local c=a.cache.af if not c then c={c=b()}a.cache.af=c end return c.c end end do local function b()
+const c= {
+
+{ Name = "Inspire", Icon = "2000457501" },
+	{ Name = "Scratch", Icon = "1104415222" },
+	{ Name = "Festive Mark", Icon = "6077288982" },
+
+{ Name = "Blue Boost", Icon = "1442863423" },
+	{ Name = "Red Boost", Icon = "1442859163" },
+	{ Name = "Haste", Icon = "65867881" },
+	{ Name = "Focus", Icon = "1629649299" },
+	{ Name = "Melody", Icon = "253828517" },
+	{ Name = "Baby Love", Icon = "1472256444" },
+	{ Name = "Inflate Balloon", Icon = "8083436978" },
+	{ Name = "Surprise Party", Icon = "8083943936" },
+	{ Name = "Fuzz Bombs", Icon = "4889322534" },
+	{ Name = "Pollen Haze", Icon = "4889470194" },
+	{ Name = "Target Practice", Icon = "8173559749" },
+	{ Name = "Flame Fuel", Icon = "4528208186" },
+	{ Name = "Summon Frog", Icon = "4528414666" },
+	{ Name = "Pollen Mark", Icon = "2499540966" },
+	{ Name = "Honey Mark", Icon = "2499514197" },
+	{ Name = "Mark Surge", Icon = "4528379338" },
+	{ Name = "Festive Gift", Icon = "1874564120" },
+	{ Name = "Inferno", Icon = "4519549299" },
+	{ Name = "Triangulate", Icon = "4519523935" },
+	{ Name = "Tornado", Icon = "3582519526" },
+}
+
+return c
+end a.ag=function()local c=a.cache.ag if not c then c={c=b()}a.cache.ag=c end return c.c end end do local function b()
+const c= {
+	{ Name = "Inspire", Icon = "rbxassetid://2000457501" },
+	{ Name = "Glob", Icon = "rbxassetid://177997841" },
+
+{ Name = "Red Boost", Icon = "rbxassetid://1442859163" },
+	{ Name = "Blue Boost", Icon = "rbxassetid://1442863423" },
+	{ Name = "White Boost", Icon = "http://www.roblox.com/asset/?id=3877732821" },
+
+{ Name = "Buzz Bomb", Icon = "rbxassetid://1442725244" },
+	{ Name = "Buzz Bomb+", Icon = "rbxassetid://1442725244" },
+	{ Name = "Red Bomb", Icon = "" },
+	{ Name = "Red Bomb+", Icon = "" },
+	{ Name = "Blue Bomb", Icon = "" },
+	{ Name = "Blue Bomb+", Icon = "" },
+
+{ Name = "Focus", Icon = "rbxassetid://1629649299" },
+	{ Name = "Rage", Icon = "rbxassetid://1442700745" },
+	{ Name = "Honey Gift", Icon = "rbxassetid://1472135114" },
+
+{ Name = "SnowFlake", Icon = "rbxassetid://6087969886" },
+	{ Name = "Treats", Icon = "rbxassetid://2028574353" },
+}
+
+return c
+end a.ah=function()local c=a.cache.ah if not c then c={c=b()}a.cache.ah=c end return c.c end end do local function b()
+
+const c= {}
+const d= {}
+
+const function e(f, g)
+	const h = g:match"%d+"
+
+if not h or c[h] then
+		return
+	end
+	c[h] = f
+	table.insert(d, { Name = f, Icon = "rbxassetid://" .. h })
+end
+
+for f, g in a.ag() do
+	e(g.Name, g.Icon)
+end
+for f, g in a.ah() do
+	e(g.Name, g.Icon)
+end
+e("Dark Heat", "4097473201")
+
+const f = a.R()
+const g = "Bear Morph"
+const h= {}
+const i= { [g] = true }
+e(g, f["Brown Bear Morph"])
+for j, k in f do
+	const m = k:match"%d+"
+if m then
+		c[m], h[m] = g, j
+		i[j], i["#" .. m] = true, true
+	end
+end
+for j, k in {
+	["Token Link"] = "1629547638", Smiley = "5877939956", Ticket = "1674871631",
+	["Sunflower Seed"] = "1952682401",
+	Pineapple = "1952796032", ["Royal Jelly"] = "1471882621", Gumdrops = "1838129169",
+	["Moon Charm"] = "2306224708", Bitterberry="4483236276", Neonberry="4483267595",
+	["Field Dice"] = "2863468407", ["Star Jelly"] = "2319943273",
+	["Magic Bean"] = "2529092020", Impale="2319083910",
+	["Red Extract"] = "2495935291", ["Blue Extract"] = "2495936060", Oil="2545746569",
+Glue="2504978518", Glitter="2542899798", Coconut="3012679515",
+	["Tropical Drink"] = "3835877932", ["Purple Potion"] = "4935580111",
+	["Star Treat"] = "2028603146",
+} do
+	e(j, k)
+end
+local function j(k)
+local m = k:match"%d+"
+if not m then return nil end
+	if not c[m] and #d < 512 then e("#" .. m, m) end
+	return c[m]
+end
+table.sort(d, function(k, m)
+	return k.Name < m.Name
+end)
+
+const function k(m)
+	const n = m.priority_tokens
+	if type(n) ~= "table" then return end
+	local o, p = false, false
+	if type(m.token_order) == "string" then
+		local q = {}
+		for r, s in string.split(m.token_order, "|") do
+			if not i[s] then
+				table.insert(q, s)
+			elseif n[s] == true and not p then
+				table.insert(q, g)
+				p = true
+			end
+		end
+		m.token_order = table.concat(q, "|")
+	end
+	for q in i do
+		if n[q] == true then o = true end
+		n[q] = nil
+	end
+	if o then n[g] = true end
+end
+
+return {
+	Choices = d,
+	Discover = j,
+	Migrate = k,
+	Variant = function(m)
+const n = m:match"%d+"
+return if n then h[n] else nil
+	end,
+	Matches = function(m, n)
+if m:lower():find(n, 1, true) then return true end
+		if m == g then
+			for o in i do
+				if o:lower():find(n, 1, true) then return true end
+			end
+			return n ~= "" and ("морфы медведей"):find(n, 1, true) ~= nil
+		end
+		return false
+	end,
+	Identify = function(m)
+const n = m:match"%d+"
+return if n then c[n] else nil
+	end,
+}
+end a.ai=function()local c=a.cache.ai if not c then c={c=b()}a.cache.ai=c end return c.c end end do local function b()
 
 local c = {
 	combo = "Combo Coconuts", showers = "Showers", precise = "Precise",
@@ -5440,7 +5600,7 @@ local function i(j, k)
 	end
 end
 return { Names = c, Tokens = g, Farm = f, Visible = h, Apply = i }
-end a.ag=function()local c=a.cache.ag if not c then c={c=b()}a.cache.ag=c end return c.c end end do local function b()
+end a.aj=function()local c=a.cache.aj if not c then c={c=b()}a.cache.aj=c end return c.c end end do local function b()
 const c = a.h().Folder
 const d = a.f()
 const e = a.i()
@@ -5597,8 +5757,10 @@ const function x(y, z)
 
 const A, B = pcall(h.JSONDecode, h, y)
 	if not A or type(B) ~= "table" then return false, `Failed to decode JSON: {B}` end
+a.ai()
 
-if z then
+.Migrate(B)
+	if z then
 		d.ActiveConfig = z
 	end
 
@@ -5651,7 +5813,7 @@ if e.Set(D, H, true) then
 	end
 
 if next(e.State.priority_tokens) and e.State.token_order == "" then
-		e.Set("token_order", table.concat(a.ag().Tokens(e.State), "|"), true)
+		e.Set("token_order", table.concat(a.aj().Tokens(e.State), "|"), true)
 	end
 
 for D, E in C do
@@ -5687,14 +5849,14 @@ SaveToConfig = w,
 	ImportJSON = x,
 	LoadConfig = y,
 }
-end a.ah=function()local c=a.cache.ah if not c then c={c=b()}a.cache.ah=c end return c.c end end do local function b()
+end a.ak=function()local c=a.cache.ak if not c then c={c=b()}a.cache.ak=c end return c.c end end do local function b()
 const c = a.f()
 const d = a.i()
 const e = d.GetUpdateEvent
 const f = d.OnChange
 
 const g = a.af()
-const h = a.ah()
+const h = a.ak()
 
 const function i()
 	d.Set("config_select", c.SelectedConfig, true)
@@ -5822,7 +5984,7 @@ k(
 )
 
 return i
-end a.ai=function()local c=a.cache.ai if not c then c={c=b()}a.cache.ai=c end return c.c end end do local function b()
+end a.al=function()local c=a.cache.al if not c then c={c=b()}a.cache.al=c end return c.c end end do local function b()
 return function(c, d, e, f, g, h, i)
 	const j = math.max(0, g - e)
 	const k = math.max(0, h - f)
@@ -5830,7 +5992,7 @@ return function(c, d, e, f, g, h, i)
 	const n = math.min(i or 0, k / 2)
 	return math.clamp(c, m, j - m), math.clamp(d, n, k - n)
 end
-end a.aj=function()local c=a.cache.aj if not c then c={c=b()}a.cache.aj=c end return c.c end end do local function b()
+end a.am=function()local c=a.cache.am if not c then c={c=b()}a.cache.am=c end return c.c end end do local function b()
 const c = a.i()
 const d = a.a()
 const e = a._()
@@ -5954,13 +6116,13 @@ return {
 	Button = o,
 	Enter = g,
 }
-end a.ak=function()local c=a.cache.ak if not c then c={c=b()}a.cache.ak=c end return c.c end end do local function b()
-const c = a.aj()
+end a.an=function()local c=a.cache.an if not c then c={c=b()}a.cache.an=c end return c.c end end do local function b()
+const c = a.am()
 const d = a._()
 const e = d.AddCorner
 
 const f = a.a()
-const g = a.ak()
+const g = a.an()
 const h = f.RunService.PreRender
 
 local i
@@ -6103,10 +6265,10 @@ w.Activated:Connect(function()
 r.Parent = k
 	return r, u
 end
-end a.al=function()local c=a.cache.al if not c then c={c=b()}a.cache.al=c end return c.c end end do local function b()
-const c = a.aj()
-const d = a.ak()
-const e = a.al()
+end a.ao=function()local c=a.cache.ao if not c then c={c=b()}a.cache.ao=c end return c.c end end do local function b()
+const c = a.am()
+const d = a.an()
+const e = a.ao()
 const f = a._()
 
 const g = TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
@@ -6326,8 +6488,8 @@ Present = H,
 		GetExpandedSize = Q,
 	}
 end
-end a.am=function()local c=a.cache.am if not c then c={c=b()}a.cache.am=c end return c.c end end do local function b()
-const c = a.ak()
+end a.ap=function()local c=a.cache.ap if not c then c={c=b()}a.cache.ap=c end return c.c end end do local function b()
+const c = a.an()
 const d = a._()
 local e
 
@@ -6353,16 +6515,16 @@ const i = e:Clone()
 	i.Parent = f
 	return i
 end
-end a.an=function()local c=a.cache.an if not c then c={c=b()}a.cache.an=c end return c.c end end do local function b()
-const c = a.aj()
+end a.aq=function()local c=a.cache.aq if not c then c={c=b()}a.cache.aq=c end return c.c end end do local function b()
+const c = a.am()
 
 const d = a._()
 const e = d.AddCorner
 const f = d.AddPadding
 const g = d.AddListLayout
 
-const h = a.am()
-const i = a.an()
+const h = a.ap()
+const i = a.aq()
 
 const j = 8
 local k
@@ -6440,7 +6602,7 @@ return {
 		Bar = u.Bar,
 	}
 end
-end a.ao=function()local c=a.cache.ao if not c then c={c=b()}a.cache.ao=c end return c.c end end do local function b()
+end a.ar=function()local c=a.cache.ar if not c then c={c=b()}a.cache.ar=c end return c.c end end do local function b()
 return {
 	{
 		Version = "PTatlas 2.0 · Monochrome",
@@ -6458,11 +6620,11 @@ return {
 		},
 	},
 }
-end a.ap=function()local c=a.cache.ap if not c then c={c=b()}a.cache.ap=c end return c.c end end do local function b()
+end a.as=function()local c=a.cache.as if not c then c={c=b()}a.cache.as=c end return c.c end end do local function b()
 const c = a.D()
 a.b()
-const e = a.ao()
-const f = a.ap()
+const e = a.ar()
+const f = a.as()
 
 const function g(h, i, j)
 	const k = Instance.new"TextLabel"
@@ -6501,7 +6663,7 @@ for o, p in n.Changes do
 		end
 	end
 end
-end a.aq=function()local c=a.cache.aq if not c then c={c=b()}a.cache.aq=c end return c.c end end do local function b()a.b()
+end a.at=function()local c=a.cache.at if not c then c={c=b()}a.cache.at=c end return c.c end end do local function b()a.b()
 
 const d = a.f()
 
@@ -6528,10 +6690,10 @@ m(e, j, { Type = "warning" })
 		return false
 	end
 end
-end a.ar=function()local c=a.cache.ar if not c then c={c=b()}a.cache.ar=c end return c.c end end do local function b()a.b()
+end a.au=function()local c=a.cache.au if not c then c={c=b()}a.cache.au=c end return c.c end end do local function b()a.b()
 
 const d = a.i()
-const e = a.ak()
+const e = a.an()
 const f = a._()
 
 const g= setmetatable({}, { __mode = "k" })
@@ -6711,18 +6873,18 @@ return {
 	Track = j,
 	SetVisible = h,
 }
-end a.as=function()local c=a.cache.as if not c then c={c=b()}a.cache.as=c end return c.c end end do local function b()
+end a.av=function()local c=a.cache.av if not c then c={c=b()}a.cache.av=c end return c.c end end do local function b()
 const c = a.D()
 a.b()
 const e = a.f()
 const f = a.d()
 .Cache
-const g = a.ak()
+const g = a.an()
 
 const h = a.i()const i = h.State
 
-const j = a.ar()
-const k = a.as()
+const j = a.au()
+const k = a.av()
 const m = a._()
 const n = m.AddCorner
 
@@ -6956,11 +7118,11 @@ k.Bind(y, x and x.ShowIf)
 	y.Parent = s
 	return y
 end
-end a.at=function()local c=a.cache.at if not c then c={c=b()}a.cache.at=c end return c.c end end do local function b()
+end a.aw=function()local c=a.cache.aw if not c then c={c=b()}a.cache.aw=c end return c.c end end do local function b()
 const c = a.D()
 a.b()
 const e = a.i()
-const f = a.as()
+const f = a.av()
 const g = a._()
 
 local h
@@ -7019,129 +7181,17 @@ f.Bind(p, m and m.ShowIf)
 	p.Parent = i
 	return n
 end
-end a.au=function()local c=a.cache.au if not c then c={c=b()}a.cache.au=c end return c.c end end do local function b()
-const c= {
-
-{ Name = "Inspire", Icon = "2000457501" },
-	{ Name = "Scratch", Icon = "1104415222" },
-	{ Name = "Festive Mark", Icon = "6077288982" },
-
-{ Name = "Blue Boost", Icon = "1442863423" },
-	{ Name = "Red Boost", Icon = "1442859163" },
-	{ Name = "Haste", Icon = "65867881" },
-	{ Name = "Focus", Icon = "1629649299" },
-	{ Name = "Melody", Icon = "253828517" },
-	{ Name = "Baby Love", Icon = "1472256444" },
-	{ Name = "Inflate Balloon", Icon = "8083436978" },
-	{ Name = "Surprise Party", Icon = "8083943936" },
-	{ Name = "Fuzz Bombs", Icon = "4889322534" },
-	{ Name = "Pollen Haze", Icon = "4889470194" },
-	{ Name = "Target Practice", Icon = "8173559749" },
-	{ Name = "Flame Fuel", Icon = "4528208186" },
-	{ Name = "Summon Frog", Icon = "4528414666" },
-	{ Name = "Pollen Mark", Icon = "2499540966" },
-	{ Name = "Honey Mark", Icon = "2499514197" },
-	{ Name = "Mark Surge", Icon = "4528379338" },
-	{ Name = "Festive Gift", Icon = "1874564120" },
-	{ Name = "Inferno", Icon = "4519549299" },
-	{ Name = "Triangulate", Icon = "4519523935" },
-	{ Name = "Tornado", Icon = "3582519526" },
-}
-
-return c
-end a.av=function()local c=a.cache.av if not c then c={c=b()}a.cache.av=c end return c.c end end do local function b()
-const c= {
-	{ Name = "Inspire", Icon = "rbxassetid://2000457501" },
-	{ Name = "Glob", Icon = "rbxassetid://177997841" },
-
-{ Name = "Red Boost", Icon = "rbxassetid://1442859163" },
-	{ Name = "Blue Boost", Icon = "rbxassetid://1442863423" },
-	{ Name = "White Boost", Icon = "http://www.roblox.com/asset/?id=3877732821" },
-
-{ Name = "Buzz Bomb", Icon = "rbxassetid://1442725244" },
-	{ Name = "Buzz Bomb+", Icon = "rbxassetid://1442725244" },
-	{ Name = "Red Bomb", Icon = "" },
-	{ Name = "Red Bomb+", Icon = "" },
-	{ Name = "Blue Bomb", Icon = "" },
-	{ Name = "Blue Bomb+", Icon = "" },
-
-{ Name = "Focus", Icon = "rbxassetid://1629649299" },
-	{ Name = "Rage", Icon = "rbxassetid://1442700745" },
-	{ Name = "Honey Gift", Icon = "rbxassetid://1472135114" },
-
-{ Name = "SnowFlake", Icon = "rbxassetid://6087969886" },
-	{ Name = "Treats", Icon = "rbxassetid://2028574353" },
-}
-
-return c
-end a.aw=function()local c=a.cache.aw if not c then c={c=b()}a.cache.aw=c end return c.c end end do local function b()
-
-const c= {}
-const d= {}
-
-const function e(f, g)
-	const h = g:match"%d+"
-
-if not h or c[h] then
-		return
-	end
-	c[h] = f
-	table.insert(d, { Name = f, Icon = "rbxassetid://" .. h })
-end
-
-for f, g in a.av() do
-	e(g.Name, g.Icon)
-end
-for f, g in a.aw() do
-	e(g.Name, g.Icon)
-end
-e("Dark Heat", "4097473201")
-for f, g in a.R()
-do
-	e(f, g)
-end
-for f, g in {
-	["Token Link"] = "1629547638", Smiley = "5877939956", Ticket = "1674871631",
-	["Sunflower Seed"] = "1952682401",
-	Pineapple = "1952796032", ["Royal Jelly"] = "1471882621", Gumdrops = "1838129169",
-	["Moon Charm"] = "2306224708", Bitterberry="4483236276", Neonberry="4483267595",
-	["Field Dice"] = "2863468407", ["Star Jelly"] = "2319943273",
-	["Magic Bean"] = "2529092020", Impale="2319083910",
-	["Red Extract"] = "2495935291", ["Blue Extract"] = "2495936060", Oil="2545746569",
-Glue="2504978518", Glitter="2542899798", Coconut="3012679515",
-	["Tropical Drink"] = "3835877932", ["Purple Potion"] = "4935580111",
-	["Star Treat"] = "2028603146",
-} do
-	e(f, g)
-end
-local function f(g)	local h = g:match"%d+"
-if not h then return nil end
-	if not c[h] and #d < 512 then e("#" .. h, h) end
-	return c[h]
-end
-table.sort(d, function(g, h)
-	return g.Name < h.Name
-end)
-
-return {
-	Choices = d,
-	Discover = f,
-	Identify = function(g)
-const h = g:match"%d+"
-return if h then c[h] else nil
-	end,
-}
 end a.ax=function()local c=a.cache.ax if not c then c={c=b()}a.cache.ax=c end return c.c end end do local function b()
-const c = a.ag()a.b()
+const c = a.aj()a.b()
 
 const e = a.i()
 const f = a.D()
-const g = a.ak()
-const h = a.ao()
-const i = a.at()
-const j = a.an()
-const k = a.au()
-const m = a.ax()
+const g = a.an()
+const h = a.ar()
+const i = a.aw()
+const j = a.aq()
+const k = a.ax()
+const m = a.ai()
 const n = m.Choices
 
 local o
@@ -7207,7 +7257,7 @@ const z = k(t, "No tokens found")
 		const B = u.Text:lower()
 		local C = false
 		for D, E in x do
-			E.Visible = D:lower():find(B, 1, true) ~= nil
+			E.Visible = m.Matches(D, B)
 			C = C or E.Visible
 		end
 		z.Visible = not C
@@ -7244,10 +7294,10 @@ end
 end a.ay=function()local c=a.cache.ay if not c then c={c=b()}a.cache.ay=c end return c.c end end do local function b()a.b()
 
 const d = a.i()
-const e = a.ao()
-const f = a.at()
+const e = a.ar()
+const f = a.aw()
 
-const g = a.av()
+const g = a.ag()
 local h
 
 return function(i)
@@ -7308,9 +7358,9 @@ const c = a.D()
 a.b()
 const e = a.f()
 
-const f = a.ak()
+const f = a.an()
 
-const g = a.as()
+const g = a.av()
 const h = a._()
 const i = h.AddCorner
 const j = h.AddPadding
@@ -7584,11 +7634,11 @@ const f = a.d()
 const g = f.MemoryMatchGameTypes
 const h = f.StickerTypes
 
-const i = a.as()
+const i = a.av()
 const j = a._()
-const k = a.ao()
+const k = a.ar()
 const m = a.aA()
-const n = a.at()
+const n = a.aw()
 
 const o = {
 	Basic = "Memory Match",
@@ -8058,12 +8108,12 @@ end
 return d.Tab("Materials", "", g)
 end a.aE=function()local c=a.cache.aE if not c then c={c=b()}a.cache.aE=c end return c.c end end do local function b()
 const c = a.D()
-const d = a.ak()
+const d = a.an()
 a.b()
 const f = a.i()
 const g = f.GetSliderValue
 
-const h = a.as()
+const h = a.av()
 const i = a._()
 const j = i.AddCorner
 
@@ -8271,9 +8321,9 @@ const f = a.aE().Children
 const g = a.a()
 .ReplicatedStorage.EggTypes
 
-const h = a.ao()
+const h = a.ar()
 const i = a.aF()
-const j = a.at()
+const j = a.aw()
 
 const k = a._()
 const m = k.AddListLayout
@@ -8438,9 +8488,9 @@ a.b()
 const e = a.i()
 
 const f = a.a()
-const g = a.ak()
+const g = a.an()
 
-const h = a.as()
+const h = a.av()
 const i = a._()
 const j = i.AddCorner
 const k = i.AddPadding
@@ -8979,7 +9029,7 @@ const ad = a.d()
 .StickerTypes
 
 const ae = a._()
-const af = a.ao()
+const af = a.ar()
 const ag = a.aI()
 
 const ah = a.a()
@@ -9238,12 +9288,12 @@ end a.aL=function()local ab=a.cache.aL if not ab then ab={c=aa()}a.cache.aL=ab e
 const ac = a.i()
 const ad = a.aL().Children
 
-const ae = a.ao()
+const ae = a.ar()
 const af = a.aF()
-const ag = a.at()
-const ah = a.au()
+const ag = a.aw()
+const ah = a.ax()
 
-const ai = a.as()
+const ai = a.av()
 const aj = a._()
 const ak = aj.AddListLayout
 
@@ -9381,12 +9431,12 @@ end a.aO=function()local ab=a.cache.aO if not ab then ab={c=aa()}a.cache.aO=ab e
 const ac = a.i()
 const ad = a.aO().Children
 
-const ae = a.ao()
+const ae = a.ar()
 const af = a.aF()
-const ag = a.at()
-const ah = a.au()
+const ag = a.aw()
+const ah = a.ax()
 
-const ai = a.as()
+const ai = a.av()
 const aj = a._()
 const ak = aj.AddListLayout
 
@@ -9505,12 +9555,12 @@ end a.aQ=function()local ab=a.cache.aQ if not ab then ab={c=aa()}a.cache.aQ=ab e
 const ac = a.i()
 const ad = a.aQ().Children
 
-const ae = a.ao()
+const ae = a.ar()
 const af = a.aF()
-const ag = a.at()
-const ah = a.au()
+const ag = a.aw()
+const ah = a.ax()
 
-const ai = a.as()
+const ai = a.av()
 const aj = a._()
 const ak = aj.AddListLayout
 
@@ -9601,7 +9651,7 @@ end a.aR=function()local ab=a.cache.aR if not ab then ab={c=aa()}a.cache.aR=ab e
 
 const ac = a.aD()
 
-const ad = a.aw()
+const ad = a.ah()
 const ae = #ad
 
 const af= {}
@@ -9630,12 +9680,12 @@ end a.aS=function()local ab=a.cache.aS if not ab then ab={c=aa()}a.cache.aS=ab e
 const ac = a.i()
 const ad = a.aS().Children
 
-const ae = a.ao()
+const ae = a.ar()
 const af = a.aF()
-const ag = a.at()
-const ah = a.au()
+const ag = a.aw()
+const ah = a.ax()
 
-const ai = a.as()
+const ai = a.av()
 const aj = a._()
 const ak = aj.AddListLayout
 
@@ -9724,7 +9774,7 @@ b.Instance.Destroying:Once(function()
 end
 end a.aT=function()local ab=a.cache.aT if not ab then ab={c=aa()}a.cache.aT=ab end return ab.c end end do local function aa()
 const ab = a.aD()
-const ac = a.av()
+const ac = a.ag()
 
 const ad= {}
 for ae, af in ac do
@@ -9782,7 +9832,7 @@ return ab.Tab("Token Priority", "", {
 end a.aX=function()local ab=a.cache.aX if not ab then ab={c=aa()}a.cache.aX=ab end return ab.c end end do local function aa()
 return {
 
-Changelogs = a.aq(),
+Changelogs = a.at(),
 
 TokenPriority = a.ay(),
 	DupedTokens = a.az(),
@@ -10462,165 +10512,188 @@ return {
 end a.a3=function()local ab=a.cache.a3 if not ab then ab={c=aa()}a.cache.a3=ab end return ab.c end end do local function aa()
 
 local ab = a.a3()
-local function ac(ad)
-	local ae = game:GetService"EncodingService"
-return ae:DecompressBuffer(ae:Base64Decode(buffer.fromstring(ad)), Enum.CompressionAlgorithm.Zstd)
+local ac = 3
+local function ad(ae)
+	local af = game:GetService"EncodingService"
+return af:DecompressBuffer(af:Base64Decode(buffer.fromstring(ae)), Enum.CompressionAlgorithm.Zstd)
 end
 
-local function ad(ae, af)
-	local ag, ah, ai = {}, {}, {}
-local _=buffer.len(af) == ab.Vertices*13 + ab.Faces*6
-for aj=0,ab.Vertices-1 do
-		local ak = aj*13
-		ag[aj] = ae:AddVertex(Vector3.new(buffer.readi16(af,ak),buffer.readi16(af,ak+2),buffer.readi16(af,ak+4)) / 7500)
-		ah[aj] = ae:AddNormal(Vector3.new(buffer.readi8(af,ak+6),buffer.readi8(af,ak+7),buffer.readi8(af,ak+8)).Unit)
-		ai[aj] = ae:AddUV(Vector2.new(buffer.readu16(af,ak+9),buffer.readu16(af,ak+11)) / 65535)
-		if aj % 1024 == 1023 then task.wait() end
+local function ae(af, ag)
+	local ah, ai, aj = {}, {}, {}
+local _=buffer.len(ag) == ab.Vertices*13 + ab.Faces*6
+for ak=0,ab.Vertices-1 do
+		local al = ak*13
+		ah[ak] = af:AddVertex(Vector3.new(buffer.readi16(ag,al),buffer.readi16(ag,al+2),buffer.readi16(ag,al+4)) / 7500)
+		ai[ak] = af:AddNormal(Vector3.new(buffer.readi8(ag,al+6),buffer.readi8(ag,al+7),buffer.readi8(ag,al+8)).Unit)
+		aj[ak] = af:AddUV(Vector2.new(buffer.readu16(ag,al+9),buffer.readu16(ag,al+11)) / 65535)
+		if ak % 1024 == 1023 then task.wait() end
 	end
-	for aj=0,ab.Faces-1 do
-		local ak = ab.Vertices*13 + aj*6
-		local al,am,an = buffer.readu16(af,ak),buffer.readu16(af,ak+2),buffer.readu16(af,ak+4)
-		local ao = ae:AddTriangle(ag[al],ag[am],ag[an])
-		ae:SetFaceUVs(ao,{ai[al],ai[am],ai[an]})
-		ae:SetFaceNormals(ao,{ah[al],ah[am],ah[an]})
-		if aj % 1024 == 1023 then task.wait() end
+	for ak=0,ab.Faces-1 do
+		local al = ab.Vertices*13 + ak*6
+		local am,an,ao = buffer.readu16(ag,al),buffer.readu16(ag,al+2),buffer.readu16(ag,al+4)
+		local b = af:AddTriangle(ah[am],ah[an],ah[ao])
+		af:SetFaceUVs(b,{aj[am],aj[an],aj[ao]})
+		af:SetFaceNormals(b,{ai[am],ai[an],ai[ao]})
+		if ak % 1024 == 1023 then task.wait() end
 	end
 end
 
-local ae, af = false
-local function ag()
-	if ae then return end
-	ae = true
+local af, ag = false
+local function ah()
+	if af then return end
+	af = true
 	task.spawn(function()
-		local ah, ai = pcall(function()
-			local ah = game:GetService"AssetService"
-local ai = select(1, ah:CreateEditableMesh(), "Mesh unavailable")
-ad(ai, ac(ab.Mesh))
-			local aj = ah:CreateMeshPartAsync(Content.fromObject(ai), {CollisionFidelity=Enum.CollisionFidelity.Box})
-			aj.Name = "Storm Shadow Ukraine"
-			aj.Anchored, aj.CanCollide, aj.CanTouch, aj.CanQuery = true,false,false,false
-			aj.CastShadow = false
-			aj.Material = Enum.Material.SmoothPlastic
-			local ak = pcall(function()
-				local ak = Vector2.new(512,512)
-				local al = ah:CreateEditableImage{Size=ak}
-al:WritePixelsBuffer(Vector2.zero,ak,ac(ab.Pixels))
-				aj.TextureContent = Content.fromObject(al)
+		local ai, aj = pcall(function()
+			local ai = game:GetService"AssetService"
+local aj = select(1, ai:CreateEditableMesh(), "Mesh unavailable")
+ae(aj, ad(ab.Mesh))
+			local ak = ai:CreateMeshPartAsync(Content.fromObject(aj), {CollisionFidelity=Enum.CollisionFidelity.Box})
+			ak.Size = ak.Size * ac
+			ak.Name = "Storm Shadow Ukraine"
+			ak.Anchored, ak.CanCollide, ak.CanTouch, ak.CanQuery = true,false,false,false
+			ak.CastShadow = false
+			ak.Material = Enum.Material.SmoothPlastic
+			local al = pcall(function()
+				local al = Vector2.new(512,512)
+				local am = ai:CreateEditableImage{Size=al}
+am:WritePixelsBuffer(Vector2.zero,al,ad(ab.Pixels))
+				ak.TextureContent = Content.fromObject(am)
 			end)
-			aj.Color = if ak then Color3.new(1,1,1) else Color3.fromRGB(105,119,122)
-			af = aj
+			ak.Color = if al then Color3.new(1,1,1) else Color3.fromRGB(105,119,122)
+			ag = ak
 		end)
-		if not ah then warn("Storm Shadow: using simplified model",ai) end
+		if not ai then warn("Storm Shadow: using simplified model",aj) end
 	end)
 end
-return { Preload=ag, Get=function() return af end, Fill=ad }
+return { Preload=ah, Get=function() return ag end, Fill=ae, Scale=ac }
 end a.a4=function()local ab=a.cache.a4 if not ab then ab={c=aa()}a.cache.a4=ab end return ab.c end end do local function aa()
 local ab = a.a4()
+local ac = a.a()
+.RunService
+local ad = ab.Scale
+local ae = "PTatlasStormShadowVisibility"
 
-local ac, ad
-local function ae()
-	local af = Instance.new"Model"
-af.Name = "PTatlas Storm Shadow"
-	local ag = Color3.fromRGB(102,116,123)
-	local ah = Color3.fromRGB(146,157,161)
-	local ai = Color3.fromRGB(68,80,89)
-	local aj = Color3.fromRGB(27,37,44)
-	local ak = Color3.fromRGB(255,182,57)
-	local function al(am, an, ao, b, c)
-		local d = Instance.new(c or "Part")
-		d.Name = am
-		d.Size = an
-		d.CFrame = ao
-		d.Color = b
-		d.Material = Enum.Material.SmoothPlastic
-		d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery = true,false,false,false
-		d.CastShadow = false
-		d.Parent = af
-		return d
+local af, ag
+local function ah()
+	local ai = Instance.new"Model"	ai.Name = "PTatlas Storm Shadow"
+	local aj = Color3.fromRGB(102,116,123)
+	local ak = Color3.fromRGB(146,157,161)
+	local al = Color3.fromRGB(68,80,89)
+	local am = Color3.fromRGB(27,37,44)
+	local an = Color3.fromRGB(255,182,57)
+	local function ao(b, c, d, e, f)
+		local g = Instance.new(f or "Part")
+		g.Name = b
+		g.Size = c
+		g.CFrame = d
+		g.Color = e
+		g.Material = Enum.Material.SmoothPlastic
+		g.Anchored, g.CanCollide, g.CanTouch, g.CanQuery = true,false,false,false
+		g.CastShadow = false
+		g.Parent = ai
+		return g
 	end
-	local am, an, ao = Vector3.new, CFrame.new, CFrame.Angles
-	af.PrimaryPart = al("Fuselage",am(1.34,0.93,6.35),an(),ag)
-	al("Spine",am(1.06,0.18,5.93),an(0,0.5,0.1),ah)
-	al("Chin",am(1.12,0.22,5.6),an(0,-0.5,0),ai)
-	al("Nose",am(1.32,0.86,1.56),an(0,-3E-2,-3.94),ag,"WedgePart")
-	al("Sensor",am(1.14,0.62,1.43),an(0,-0.23,-4.13),aj).Shape = Enum.PartType.Ball
-	al("Band",am(1.355,0.95,0.12),an(0,0,-2.63),ak)
-	al("Intake",am(0.86,0.38,1.85),an(0,-0.66,1.66),ai)
-	al("Inlet",am(0.66,0.23,0.05),an(0,-0.66,0.72),aj)
-	local function b(c,d,e,f,g)
-		local h = al(c,am(f,e,e),an(0,0,d)*ao(0,math.pi/2,0),g)
-		h.Shape = Enum.PartType.Cylinder
-		return h
+	local b, c, d = Vector3.new, CFrame.new, CFrame.Angles
+	ai.PrimaryPart = ao("Fuselage",b(1.34,0.93,6.35),c(),aj)
+	ao("Spine",b(1.06,0.18,5.93),c(0,0.5,0.1),ak)
+	ao("Chin",b(1.12,0.22,5.6),c(0,-0.5,0),al)
+	ao("Nose",b(1.32,0.86,1.56),c(0,-3E-2,-3.94),aj,"WedgePart")
+	ao("Sensor",b(1.14,0.62,1.43),c(0,-0.23,-4.13),am).Shape = Enum.PartType.Ball
+	ao("Band",b(1.355,0.95,0.12),c(0,0,-2.63),an)
+	ao("Intake",b(0.86,0.38,1.85),c(0,-0.66,1.66),al)
+	ao("Inlet",b(0.66,0.23,0.05),c(0,-0.66,0.72),am)
+	local function e(f,g,h,i,j)
+		local k = ao(f,b(i,h,h),c(0,0,g)*d(0,math.pi/2,0),j)
+		k.Shape = Enum.PartType.Cylinder
+		return k
 	end
-	b("Nozzle",3.28,0.9,0.35,ai)
-	b("Exhaust",3.46,0.71,0.05,aj)
-	b("Glow",3.5,0.46,0.04,ak).Material = Enum.Material.Neon
-	ad = {}
-	for c, d in {-1,1} do
-		al("Tailplane",am(1.17,0.08,0.55),an(d*1.12,0,2.77)*ao(0,-d*0.25,0),ag)
-		al("Fin",am(0.09,1.04,0.86),an(d*0.76,0.72,2.78)*ao(0,0,-d*0.48),ai,"WedgePart")
-		al("Shoulder",am(0.18,0.16,5.84),an(d*0.59,0.45,0.09)*ao(0,0,math.pi/4),ag)
-		local e = al("Wing",am(3.12,0.11,0.72),an(),ah)
-		local f = al("Wingtip",am(0.19,0.12,0.72),an(),ai)
-		table.insert(ad,{side=d,wing=e,tip=f})
+	e("Nozzle",3.28,0.9,0.35,al)
+	e("Exhaust",3.46,0.71,0.05,am)
+	e("Glow",3.5,0.46,0.04,an).Material = Enum.Material.Neon
+	ag = {}
+	for f, g in {-1,1} do
+		ao("Tailplane",b(1.17,0.08,0.55),c(g*1.12,0,2.77)*d(0,-g*0.25,0),aj)
+		ao("Fin",b(0.09,1.04,0.86),c(g*0.76,0.72,2.78)*d(0,0,-g*0.48),al,"WedgePart")
+		ao("Shoulder",b(0.18,0.16,5.84),c(g*0.59,0.45,0.09)*d(0,0,math.pi/4),aj)
+		local h = ao("Wing",b(3.12,0.11,0.72),c(),ak)
+		local i = ao("Wingtip",b(0.19,0.12,0.72),c(),al)
+		table.insert(ag,{side=g,wing=h,tip=i})
 	end
-	return af
+	ai:ScaleTo(ad)
+	return ai
 end
 
-return function(af, ag, ah)
-	if ah.Magnitude < 0.01 then return nil end
-	local ai = ab.Get()
-	if not ai then
-		ac = ac or ae()
-		ai = ac
+return function(ai, aj, ak)
+	if ak.Magnitude < 0.01 then return nil end
+	local al = ab.Get()
+	if not al then
+		af = af or ah()
+		al = af
 	end
-	local aj = if math.abs(ah.Unit.Y)>0.99 then Vector3.zAxis else Vector3.yAxis
-	local ak = CFrame.lookAt(Vector3.zero,ah.Unit,aj)
-	local al = {}
-	local am, an = 0,false
-	local function ao(b)
-		if b:IsA"BasePart"then
-			if al[b] == nil then al[b] = b.LocalTransparencyModifier end
-			b.LocalTransparencyModifier = 1
+	local am = if math.abs(ak.Unit.Y)>0.99 then Vector3.zAxis else Vector3.yAxis
+	local an = CFrame.lookAt(Vector3.zero,ak.Unit,am)
+	local ao = {}
+	local b, c = 0,false
+	local d, e = false
+local function f(g)
+		if not c and (g:IsA"BasePart"or g:IsA"Decal") then
+			if ao[g] == nil then ao[g] = g.LocalTransparencyModifier end
+			g.LocalTransparencyModifier = 1
 		end
 	end
-	local function b()
-		if an then return end
-		an = true
-		ai.Parent = nil
-		for c, d in al do
-			pcall(function() c.LocalTransparencyModifier = d end)
+	local function g(h)
+		local i = ao[h]
+		if i == nil then return end
+		ao[h] = nil
+		pcall(function() h.LocalTransparencyModifier = i end)
+	end
+	local function h()
+		if c then return end
+
+for i in ao do
+			if i.LocalTransparencyModifier ~= 1 then i.LocalTransparencyModifier = 1 end
 		end
 	end
-	local function c(d,e)
-		local f = CFrame.new(d) * ak
-		local g = ab.Get()
-		if g and ai ~= g then
-			ai.Parent = nil
-			ai = g
-			ai:PivotTo(f)
-			ai.Parent = workspace
+	local function i()
+		if c then return end
+		c = true
+		if d then ac:UnbindFromRenderStep(ae) end
+		if e then e:Disconnect() end
+		al.Parent = nil
+		for j in ao do g(j) end
+	end
+	local function j(k,m)
+		local n = CFrame.new(k) * an
+		local o = ab.Get()
+		if o and al ~= o then
+			al.Parent = nil
+			al = o
+			al:PivotTo(n)
+			al.Parent = workspace
 		else
-			ai:PivotTo(f)
+			al:PivotTo(n)
 		end
-		if ai == ac and am < 0.32 then
-			am += e
-			local h = 0.19 + 1.28 * math.max(0,1-am/0.32)^2
-			for i,j in ad do
-				local k = j.side
-				local m = f * CFrame.new(k*0.46,0.38,-0.95) * CFrame.Angles(0,-k*h,0)
-				j.wing.CFrame = m * CFrame.new(k*1.56,0,0)
-				j.tip.CFrame = m * CFrame.new(k*3.13,0,0)
+		if al == af and b < 0.32 then
+			b += m
+			local p = 0.19 + 1.28 * math.max(0,1-b/0.32)^2
+			for q,r in ag do
+				local s = r.side
+				local t = n * CFrame.new(s*0.46*ad,0.38*ad,-0.95*ad) * CFrame.Angles(0,-s*p,0)
+				r.wing.CFrame = t * CFrame.new(s*1.56*ad,0,0)
+				r.tip.CFrame = t * CFrame.new(s*3.13*ad,0,0)
 			end
 		end
 	end
-	local d, e = pcall(function()
-		c(ag,0)
-		ai.Parent = workspace
-		for d,e in af:GetDescendants() do ao(e) end
+	local k, m = pcall(function()
+		j(aj,0)
+		for k,m in ai:GetDescendants() do f(m) end
+		e = ai.DescendantRemoving:Connect(g)
+		ac:BindToRenderStep(ae, Enum.RenderPriority.Last.Value, h)
+		d = true
+		al.Parent = workspace
 	end)
-	if not d then b() error(e) end
-	return { Move=c, Hide=ao, Close=b }
+	if not k then i() error(m) end
+	return { Move=j, Hide=f, Close=i }
 end
 end a.a5=function()local ab=a.cache.a5 if not ab then ab={c=aa()}a.cache.a5=ab end return ab.c end end do local function aa()a.b()
 
@@ -10867,7 +10940,7 @@ a.X()
 a.Y()
 a.Z()
 a.ae()
-a.ai()
+a.al()
 
 return a.a7()
 end a.a8=function()local ab=a.cache.a8 if not ab then ab={c=aa()}a.cache.a8=ab end return ab.c end end do local function aa()const ab = a.aD()
@@ -12219,7 +12292,7 @@ const ab = a.aD()
 const ac = a.f()
 
 const ad = a.af()
-const ae = a.ah()
+const ae = a.ak()
 
 return ab.Tab("Config", "rbxassetid://10747372167", {
 	ab.Folder("Config", {
@@ -12403,7 +12476,7 @@ return {
 }
 end a.bm=function()local ab=a.cache.bm if not ab then ab={c=aa()}a.cache.bm=ab end return ab.c end end do local function aa()
 const ab = a.D()
-const ac = a.ak()
+const ac = a.an()
 const ad = a.bm()
 const ae = a.a()
 .RunService
@@ -12522,7 +12595,7 @@ return al
 end
 end a.bn=function()local ab=a.cache.bn if not ab then ab={c=aa()}a.cache.bn=ab end return ab.c end end do local function aa()
 const ab = a._()
-const ac = a.an()
+const ac = a.aq()
 
 local ad
 
@@ -13090,11 +13163,11 @@ return {
 	}
 end
 end a.bq=function()local ab=a.cache.bq if not ab then ab={c=aa()}a.cache.bq=ab end return ab.c end end do local function aa()
-const ab = a.am()
+const ab = a.ap()
 const ac = a.bo()
 const ad = a.bq()
 
-const ae = a.aj()
+const ae = a.am()
 const af = 8
 
 return function(ag, ah)
@@ -13135,7 +13208,7 @@ aj.Parent = ag
 	return ao
 end
 end a.br=function()local ab=a.cache.br if not ab then ab={c=aa()}a.cache.br=ab end return ab.c end end do local function aa()
-const ab = a.ak()
+const ab = a.an()
 const ac = a._()
 
 return function(ad)
@@ -13191,7 +13264,7 @@ end a.bt=function()local ab=a.cache.bt if not ab then ab={c=aa()}a.cache.bt=ab e
 const ab = a.D()
 a.b()
 const ad = a.f()
-const ae = a.ak()
+const ae = a.an()
 
 const af = a._()
 const ag = af.AddCorner
@@ -13616,7 +13689,7 @@ y(ad.Desktop)
 end
 end a.bu=function()local ab=a.cache.bu if not ab then ab={c=aa()}a.cache.bu=ab end return ab.c end end do local function aa()
 const ab = a.D()
-const ac = a.ak()
+const ac = a.an()
 const ad = a._()
 const ae = ad.AddCorner
 const af = ad.AddPadding
@@ -13878,7 +13951,7 @@ for ai, aj in ah do
 	return table.concat(ah, " / ")
 end
 
-const af = a.ak()
+const af = a.an()
 a.b()
 const ah = a.f()
 const ai = a.i().Values
@@ -14212,7 +14285,7 @@ Toggle = z,
 	}
 end
 end a.bx=function()local ab=a.cache.bx if not ab then ab={c=aa()}a.cache.bx=ab end return ab.c end end do local function aa()
-const ab = a.ak()
+const ab = a.an()
 const ac = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 const ad = a.bt()
 const ae = Color3.new(1,1,1)
@@ -14448,12 +14521,12 @@ end a.bC=function()local ab=a.cache.bC if not ab then ab={c=aa()}a.cache.bC=ab e
 const ab = a.i()
 const ac = a.D()
 const ad = a.bC()
-const ae = a.ak()
+const ae = a.an()
 const af = a.by()
 const ag = a.a()
 const ah = a._()
-const ai = a.am()
-const aj = a.an()
+const ai = a.ap()
+const aj = a.aq()
 
 const ak = 50
 const al = 154
@@ -14932,7 +15005,7 @@ return false
 	return true
 end
 end a.bI=function()local ab=a.cache.bI if not ab then ab={c=aa()}a.cache.bI=ab end return ab.c end end do local function aa()
-const ab = a.ak()
+const ab = a.an()
 const ac = a.bH()
 const ad = a.bI()
 
@@ -15131,7 +15204,7 @@ const ae = a.a0()
 .FormatNum
 const af = a.bF()
 const ag = a.bG()
-const ah = a.ak()
+const ah = a.an()
 const ai = a.bJ()
 a.b()
 const ak = a.i()const al = a._()
@@ -15594,11 +15667,11 @@ ae.Parent = ac
 end
 end a.bM=function()local ab=a.cache.bM if not ab then ab={c=aa()}a.cache.bM=ab end return ab.c end end do local function aa()
 const ab = a.D()
-const ac = a.ak()
+const ac = a.an()
 a.b()
 const ae = a.i()
 
-const af = a.as()
+const af = a.av()
 const ag = a._()
 const ah = ag.AddCorner
 local ai
@@ -15724,10 +15797,10 @@ const ad = a.i()
 
 const ae = a.a()
 .TextService
-const af = a.ak()
+const af = a.an()
 
-const ag = a.ar()
-const ah = a.as()
+const ag = a.au()
+const ah = a.av()
 const ai = a._()
 const aj = ai.AddCorner
 
@@ -15781,14 +15854,14 @@ const ac = a.i()
 const ad = a.a()
 const ae = ad.GuiService
 
-const af = a.an()
+const af = a.aq()
 const ag = a.bO()
-const ah = a.ao()
+const ah = a.ar()
 const ai = a.aF()
 const aj = a.bM()
 const ak = a.bN()
 
-const al = a.as()
+const al = a.av()
 const am = a._()
 const an = am.OriginalColor
 local ao
@@ -16071,8 +16144,8 @@ local an, ao = "", ""
 end
 end a.bQ=function()local ab=a.cache.bQ if not ab then ab={c=aa()}a.cache.bQ=ab end return ab.c end end do local function aa()
 local ab = a.i()
-local ac = a.ag()
-local ad = a.ax()
+local ac = a.aj()
+local ad = a.ai()
 local ae = a._()
 local af = a.D()
 local ag = a.a()
@@ -16325,7 +16398,7 @@ end
 end a.bS=function()local ab=a.cache.bS if not ab then ab={c=aa()}a.cache.bS=ab end return ab.c end end do local function aa()
 local ab = a.ad()
 local ac = a.w().Items
-local ad = a.ax()
+local ad = a.ai()
 local ae = a._()
 local af = a.D()
 .Text
@@ -16449,8 +16522,8 @@ i.AnchorPoint = Vector2.new(0.5,0.5)
 					i = table.remove(am) or aw()
 					i.token = g
 					local j = g.Icon:match"%d+"
-local k = g.PriorityName or ad.Identify(g.Icon) or ("#" .. (j or "?"))
-					i.key = k
+i.key = g.PriorityName or ad.Identify(g.Icon) or ("#" .. (j or "?"))
+					local k = ad.Variant(g.Icon) or i.key
 					i.name = if h then "×2  " .. k else k
 					i.icon.Image = if j then "rbxassetid://" .. j else g.Icon
 					i.icon.Name = i.name
@@ -16529,7 +16602,7 @@ au.AnchorPoint = Vector2.new(0.5, 0.5)
 	end
 
 const function aw()
-a.as()
+a.av()
 .SetVisible(al, ab.State.perf_preview, false)
 		if not ab.State.perf_preview then ai("map_info", "") end
 	end
@@ -16633,7 +16706,7 @@ a.as()
 	end)
 end
 end a.bU=function()local ab=a.cache.bU if not ab then ab={c=aa()}a.cache.bU=ab end return ab.c end end do local function aa()
-const ab = a.ak()
+const ab = a.an()
 a.b()
 const ad = a.i()
 const ae = a._()
@@ -16643,8 +16716,8 @@ const ag = a.bL()
 const ah = a.bu()
 const ai = a.aA()
 const aj = a.bM()
-const ak = a.au()
-const al = a.at()
+const ak = a.ax()
+const al = a.aw()
 const am = a.aI()
 const an = a.aF()
 const ao = a.bN()
@@ -17050,7 +17123,7 @@ al = ae.IsEnabled()
 	end))
 end
 end a.bW=function()local ab=a.cache.bW if not ab then ab={c=aa()}a.cache.bW=ab end return ab.c end end do local function aa()
-const ab = a.ak()
+const ab = a.an()
 const ac = a.bJ()
 const ad = a._()
 
@@ -17105,7 +17178,7 @@ const al = a.ab()
 const am = a._()
 const an = am.AddCorner
 
-const ao = a.an()
+const ao = a.aq()
 const ap = a.bn()
 const aq = a.br()
 const ar = a.bs()
@@ -52703,8 +52776,7 @@ const aj = ai.Field
 const ak = ai.TokensIdMap
 
 const al = os.clock
-const am = a.ax()
-.Discover
+const am = a.ai().Discover
 
 const an= {
 	["rbxassetid://1629649299"] = "Focus",
@@ -52721,7 +52793,8 @@ const ao = a.d()
 .Events
 const ap = getconnections(ao.CollectibleEvent.OnClientEvent)[1].Function
 local aq
-const function ar(as, at)	if as == "Spawn" then
+const function ar(as, at)
+if as == "Spawn" then
 		const au = at
 const av, aw, ax, ay = au.Dur, au.Pos, au.ID, au.Icon
 		const az = au.Rainbow
@@ -53541,11 +53614,11 @@ ae.OnChange("hide_decorations", ah)
 ah(af.hide_decorations)
 return nil
 end a.cx=function()local ab=a.cache.cx if not ab then ab={c=aa()}a.cache.cx=ab end return ab.c end end do local function aa()
-const ab = a.ai()
+const ab = a.al()
 ab()
 return true
 end a.cy=function()local ab=a.cache.cy if not ab then ab={c=aa()}a.cache.cy=ab end return ab.c end end do local function aa()
-const ab = a.ag()
+const ab = a.aj()
 local ac a.b()
 
 const ae = a.i().State
@@ -57716,7 +57789,7 @@ const ac = a.f()
 const ad = a.x()
 .State.Tasks
 const ae = a.w().Items.DupedTokens
-const af = a.av()
+const af = a.ag()
 const ag = a.cj().FarmParticle
 const ah = a.i().State
 
@@ -57858,7 +57931,7 @@ const ab = a.g()
 const ac = a.f()
 
 const ad = a.w().Items.Lob
-const ae = a.aw()
+const ae = a.ah()
 
 const af = a.a()
 .WaitWhile
@@ -59466,7 +59539,7 @@ const ae = a.i()ae.GenerateDefaults(ad)
 ae.GenerateDefaults(a.aY()
 .Schemas)
 a.af()
-.LoadPlayerConfig(a.ah()
+.LoadPlayerConfig(a.ak()
 .LoadConfig)
 
 if a.h().Slot ~= "" and ae.State.perf_mode ~= "Multi-Instance" then

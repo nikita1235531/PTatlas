@@ -167,6 +167,7 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 	if not ok or type(content) ~= "table" then return false, `Failed to decode JSON: {content}` end
 	-- stylua: ignore end
 
+	require("@s/utils/constants/priority_tokens").Migrate(content)
 	if loaded_name then
 		State.ActiveConfig = loaded_name
 	end

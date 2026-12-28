@@ -124,8 +124,8 @@ return function(map, publish)
 					marker = table.remove(free) or create()
 					marker.token = token
 					local id = token.Icon:match("%d+")
-					local name = token.PriorityName or Catalog.Identify(token.Icon) or ("#" .. (id or "?"))
-					marker.key = name
+					marker.key = token.PriorityName or Catalog.Identify(token.Icon) or ("#" .. (id or "?"))
+					local name = Catalog.Variant(token.Icon) or marker.key
 					marker.name = if duplicate then "×2  " .. name else name
 					marker.icon.Image = if id then "rbxassetid://" .. id else token.Icon
 					marker.icon.Name = marker.name
