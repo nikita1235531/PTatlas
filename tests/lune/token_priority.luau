@@ -17,8 +17,11 @@ local modules = {
 	},
 	["@s/state"] = { FieldName = "Test", Root = { Position = r.Vector3.zero }, Humanoid = { WalkSpeed = 20 } },
 	["@s/listeners/state"] = { Items = { Field = { Test = field }, TokensIdMap = records } },
-	["@s/movement"] = {
-		FarmParticle = function(_, _, source, id)
+	["@s/movement/token_walk"] = {
+		Reachable = function(record, distance, speed, now)
+			return record and record.End > now + distance / speed
+		end,
+		Collect = function(_, _, source, id)
 			assert(source[id])
 			chosen = id
 		end,
@@ -84,6 +87,7 @@ expect(1)
 field.Token[1] = r.Vector3.new(4, 12, 0)
 expect(nil)
 config.priority_tokens = {}
+records[3] = { End = math.huge }
 field.PriorityTokenLoot[3] = r.Vector3.new(6, 0, 0)
 expect(3)
 print("Token priority checks passed")

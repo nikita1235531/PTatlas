@@ -321,7 +321,7 @@ return function(
 			end
 		end
 
-		Motion.Play(indicator, Utils.Tween16, {
+		Motion.Play(indicator, Utils.LayoutTween, {
 			Rotation = if open then 90 else 180,
 		})
 

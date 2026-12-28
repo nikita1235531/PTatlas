@@ -17,20 +17,13 @@ const function clone_folder()
 		folder_instance = folder
 
 		folder.BackgroundColor3 = Utils.BackgroundColor
-		folder.BackgroundTransparency = 1
+		folder.BackgroundTransparency = 0.42
 		folder.BorderSizePixel = 0
 		folder.ClipsDescendants = true
 		folder.Size = UDim2.new(1, 0, 0, 23)
-		AddCorner(folder, 8)
-		const outline = Instance.new("Frame")
-		outline.Visible = false
-		outline.BackgroundTransparency = 1
-		outline.BorderSizePixel = 0
-		outline.Position = UDim2.fromOffset(1, 11)
-		outline.Size = UDim2.new(1, -2, 1, -12)
-		AddCorner(outline, 8)
-		Utils.AddBorder(outline, Color3.fromRGB(55, 55, 55))
-		outline.Parent = folder
+		AddCorner(folder, 10)
+		const outline = Utils.AddBorder(folder, Utils.Muted)
+		outline.Transparency = 0.8
 
 		const header = Instance.new("TextButton")
 		header.AutoButtonColor = false
@@ -39,11 +32,11 @@ const function clone_folder()
 		header.BorderSizePixel = 0
 		header.ClipsDescendants = true
 		header.Size = UDim2.new(1, 0, 0, 23)
-		AddCorner(header, 4)
+		AddCorner(header, 10)
 		header.Parent = folder
 
 		const title = Instance.new("TextLabel")
-		title.BackgroundColor3 = Utils.BackgroundColor
+		title.BackgroundTransparency = 1
 		title.BorderSizePixel = 0
 		title.TextTruncate = Enum.TextTruncate.AtEnd
 		title.RichText = true
@@ -52,18 +45,19 @@ const function clone_folder()
 		title.TextColor3 = Color3.fromRGB(235, 235, 235)
 		title.TextSize = 12
 		title.TextXAlignment = Enum.TextXAlignment.Left
-		title.Position = UDim2.fromOffset(9, 0)
+		title.Position = UDim2.fromOffset(7, 1)
 		title.Size = UDim2.new(1, -38, 0, 20)
 		title.Parent = header
 
 		const indicator = Instance.new("ImageLabel")
-		indicator.BackgroundColor3 = Utils.BackgroundColor
+		indicator.BackgroundTransparency = 1
 		indicator.BorderSizePixel = 0
 		indicator.Image = Utils.Indicator
 		indicator.Rotation = 180
 		indicator.Position = UDim2.new(1, -21, 0, 5)
 		indicator.Size = UDim2.fromOffset(12, 12)
-		indicator.ImageTransparency = 0.45
+		indicator.ImageTransparency = 0.3
+		indicator.ImageColor3 = Utils.Muted
 		indicator.Parent = header
 
 		const box = Instance.new("Frame")
@@ -77,11 +71,25 @@ const function clone_folder()
 		AddListLayout(box, 3)
 		AddPadding(box, { Top = 4, Left = 11 })
 		box.Parent = folder
+
+		-- A single non-interactive overlay fades rows without changing their
+		-- individual transparencies or rasterizing long lists in a CanvasGroup.
+		const fade = Instance.new("Frame")
+		fade.Name = "Fade"
+		fade.Interactable = false
+		fade.BorderSizePixel = 0
+		fade.Position = UDim2.fromOffset(2, 22)
+		fade.Size = UDim2.new(1, -4, 1, -23)
+		fade.Visible = false
+		fade.ZIndex = 3
+		AddCorner(fade, 8)
+		fade.Parent = folder
 	end
 
 	return (folder_instance :: Frame & {
 		read UICorner: UICorner,
-		read Frame: Frame,
+		read Fade: Frame,
+		read UIStroke: UIStroke,
 		read Box: Frame & {
 			read UICorner: UICorner,
 			read UIListLayout: UIListLayout,
@@ -108,7 +116,7 @@ return function(
 	const layout = box.UIListLayout
 
 	const header = instance.TextButton
-	const ui_corner = header.UICorner
+	const fade = instance.Fade
 	const indicator = header.ImageLabel
 
 	const right = if options then options.Right else nil
@@ -130,23 +138,11 @@ return function(
 	const pushed_heights: { [GuiObject]: number? } = {}
 	setmetatable(pushed_heights, { __mode = "k" })
 
-	const function tween_size(height: number, closing: boolean?)
-		const tween = Motion.Create(instance, Utils.LayoutTween, {
-			Size = UDim2.new(1, 0, 0, height),
-			BackgroundTransparency = if closing then 1 else 0,
-		})
-
-		if closing then
-			tween.Completed:Once(function(state)
-				if state == Enum.PlaybackState.Completed and not is_open then
-					box.Visible = false
-					ui_corner.BottomLeftRadius = UDim.new(0, 4)
-					ui_corner.BottomRightRadius = UDim.new(0, 4)
-				end
-			end)
-		end
-
-		tween:Play()
+	local target_height = 23
+	const function tween_size(height: number)
+		if height == target_height then return end
+		target_height = height
+		Motion.Play(instance, Utils.LayoutTween, { Size = UDim2.new(1, 0, 0, height) })
 	end
 
 	local refresh_folder: () -> ()
@@ -211,21 +207,32 @@ return function(
 		-- stylua: ignore
 		if is_open == open then return end
 		is_open = open
-		instance.Frame.Visible = open
+		box.Interactable = open
+		if open then box.Visible = true end
+		tween_size(if open then get_open_height() else 23)
+		Motion.Play(instance, Utils.LayoutTween, { BackgroundTransparency = if open then 0 else 0.42 })
+		Motion.Play(indicator, Utils.LayoutTween, { Rotation = if open then 90 else 180 })
 
-		if open then
-			box.Visible = true
-			ui_corner.BottomLeftRadius = UDim.new(0, 0)
-			ui_corner.BottomRightRadius = UDim.new(0, 0)
-		end
-
-		tween_size(if open then get_open_height() else 23, not open)
-
-		Motion.Play(indicator, Utils.Tween16, {
-			Rotation = if open then 90 else 180,
-		})
+		-- Reverse from the current opacity on a second click. An unrelated
+		-- height update must not cancel the fade or hide the reopened rows.
+		fade.BackgroundColor3 = instance.BackgroundColor3
+		fade.Visible = Motion.Enabled()
+		const tween = Motion.Create(fade, Utils.LayoutTween, { BackgroundTransparency = if open then 1 else 0 })
+		tween.Completed:Once(function(state)
+			if state == Enum.PlaybackState.Completed and is_open == open then
+				fade.Visible = false
+				box.Visible = open
+			end
+		end)
+		tween:Play()
 	end
 
+	const function hover(active: boolean)
+		Motion.Play(instance.UIStroke, Utils.Tween16, { Transparency = if active then 0.42 else 0.8 })
+		Motion.Play(indicator, Utils.Tween16, { ImageColor3 = if active then Utils.Ice else Utils.Muted })
+	end
+	header.MouseEnter:Connect(function() hover(true) end)
+	header.MouseLeave:Connect(function() hover(false) end)
 	header.Activated:Connect(function()
 		SetOpen(not is_open)
 	end)
