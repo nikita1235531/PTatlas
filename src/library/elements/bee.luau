@@ -66,20 +66,35 @@ return function(parent: GuiObject, size: number, isIntro: boolean?)
 		return bee, art
 	end
 
-	local play, reset = animate(bee, art)
-	local name, base, idle, turn
+	-- The turn layer inherits the sprite's size and rotation and shares its texture.
+	local turn = Instance.new("ImageLabel")
+	turn.Name = "Turning"
+	turn.BackgroundTransparency = 1
+	turn.ImageTransparency = 1
+	turn.Size = UDim2.fromScale(1, 1)
+	if not bind(turn) then
+		turn:Destroy()
+		turn = nil
+	else
+		turn.Parent = art
+	end
+	local play, reset = animate(bee, art, turn)
+	local name, base
 	local function replay()
-		play(name, base, cfg.perf_light, idle, turn)
+		play(name, base, cfg.perf_light)
 	end
 	local function refresh()
 		name = bee:GetAttribute("BeeTheme") or cfg.theme or "Standard"
 		local tile = tiles[name] or tiles.Standard
-		idle = Vector2.new(tile[1], tile[2])
-		turn = Vector2.new(tile[1], tile[3])
+		art.ImageRectOffset = Vector2.new(tile[1], tile[2])
 		art.ImageRectSize = Vector2.new(176, tile[4])
+		if turn then
+			turn.ImageRectOffset = Vector2.new(tile[1], tile[3])
+			turn.ImageRectSize = art.ImageRectSize
+		end
 		local height = math.min(0.91, 1.39 * tile[4] / 176)
 		base = UDim2.fromScale(height * 176 / (1.5 * tile[4]), height)
-		play(nil, base, false, idle)
+		play(nil, base, false)
 	end
 	bee:GetAttributeChangedSignal("BeeTheme"):Connect(refresh)
 	bee.MouseEnter:Connect(replay)

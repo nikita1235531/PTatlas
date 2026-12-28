@@ -42,6 +42,15 @@ local motion = {
 }
 function motion.Create(o, info, goals)
 	local t = { Completed = event() }
+	if goals.ImageTransparency ~= nil then
+		function t:Play()
+			apply(o, info, goals)
+		end
+		function t:Cancel()
+			self.cancel = true
+		end
+		return t
+	end
 	function t:Play()
 		apply(o, info, goals)
 		table.insert(queue, self)
@@ -104,6 +113,8 @@ end
 modules["@s/library/elements/bee_motion"] = loadElement("bee_motion")
 local create = loadElement("bee")
 local root, art = create({}, 96)
+local turn = nodes[3]
+assert(turn.Parent == art and turn.bound and turn.ImageTransparency == 1)
 assert(art.bound and art.Rotation == 0 and #queue == 0)
 for name, v in
 	{
@@ -117,11 +128,16 @@ do
 	local before = #nodes
 	root.theme.fire()
 	assert(art.ImageRectOffset == r.Vector2.new(v[1], v[2]) and art.ImageRectSize == r.Vector2.new(176, v[3]))
-	assert(art.Rotation == 0 and v[7] + v[3] <= atlas.SheetHeight and v[1]+176 <= atlas.SheetWidth)
+	assert(art.Rotation == 0 and v[7] + v[3] <= atlas.SheetHeight and v[1] + 176 <= atlas.SheetWidth)
 	local idle = art.ImageRectOffset
 	root.MouseEnter.fire()
-	assert(art.ImageRectOffset == r.Vector2.new(v[1],v[7]) and art.Rotation == v[4])
+	assert(turn.ImageRectOffset == r.Vector2.new(v[1], v[7]) and art.Rotation == v[4])
+	assert(art.ImageRectOffset == idle and turn.ImageTransparency == 0 and art.ImageTransparency == 1)
+	local pending = #queue
+	root.MouseEnter.fire()
+	assert(#queue == pending)
 	assert(drain() == v[5] and art.ImageRectOffset == idle)
+	assert(art.ImageTransparency == 0 and turn.ImageTransparency == 1)
 	assert(art.Position == r.UDim2.fromScale(0.5, 0.5) and art.Rotation == 0)
 	local count = 0
 	for i = before + 1, #nodes do
@@ -135,10 +151,12 @@ do
 	root.MouseEnter.fire()
 	assert(art.Rotation == v[4])
 end
+root.theme.fire()
+assert(drain() == 0 and turn.ImageTransparency == 1)
 cfg.perf_light = true
 local before = #nodes
 root.InputBegan.fire({ UserInputType = r.Enum.UserInputType.Touch })
-assert(art.ImageRectOffset.Y >= 352)
+assert(turn.ImageTransparency == 0 and turn.ImageRectOffset.Y >= 352)
 assert(drain() > 0 and before == #nodes and art.ImageRectOffset.Y < 352)
 enabled = false
 root.MouseEnter.fire()

@@ -15829,108 +15829,131 @@ local ac = {
 	},
 }
 
-return function(ad, ae)
-	local af, ag = 0
-local ah = {}
-	local function ai()
-		af += 1
-		if ag then
-			ag:Cancel()
-			ag = nil
-		end
-		for aj, ak in ah do
-			ak:Destroy()
-		end
-		table.clear(ah)
+return function(ad, ae, af)
+	local ag = {}
+	local function ah(ai, aj, ak)
+
+local al = if aj == 0 then Enum.EasingDirection.Out else Enum.EasingDirection.In
+		local am = ab.Create(ai, TweenInfo.new(ak, Enum.EasingStyle.Sine, al), {
+			ImageTransparency = aj,
+		})
+		table.insert(ag, am)
+		am:Play()
 	end
-	local function aj(ak, al, am, an, ao, b, c, d, e)
-		local f = Instance.new"Frame"
-f.Name = "BeeAccent"
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(ak, al)
-		f.Size = UDim2.fromScale(am, an)
-		f.Rotation = ao
-		f.BorderSizePixel = 0
-		f.BackgroundColor3 = Color3.fromHex(b)
-		f.BackgroundTransparency = 0.1
-		f.ZIndex = ae.ZIndex + 1
-		local g = Instance.new"UICorner"
-g.CornerRadius = UDim.new(1, 0)
-		g.Parent = f
-		f.Parent = ad
-		table.insert(ah, f)
-		ab.Play(f, TweenInfo.new(e, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Position = UDim2.fromScale(ak + c, al + d),
+	local ai, aj = 0
+local ak = {}
+	local function al()
+		ai += 1
+		for am, an in ag do
+			an:Cancel()
+		end
+		table.clear(ag)
+		ae.ImageTransparency = 0
+		if af then
+			af.ImageTransparency = 1
+		end
+		if aj then
+			aj:Cancel()
+			aj = nil
+		end
+		for am, an in ak do
+			an:Destroy()
+		end
+		table.clear(ak)
+	end
+	local function am(an, ao, b, c, d, e, f, g, h)
+		local i = Instance.new"Frame"
+i.Name = "BeeAccent"
+		i.AnchorPoint = Vector2.new(0.5, 0.5)
+		i.Position = UDim2.fromScale(an, ao)
+		i.Size = UDim2.fromScale(b, c)
+		i.Rotation = d
+		i.BorderSizePixel = 0
+		i.BackgroundColor3 = Color3.fromHex(e)
+		i.BackgroundTransparency = 0.1
+		i.ZIndex = ae.ZIndex + 1
+		local j = Instance.new"UICorner"
+j.CornerRadius = UDim.new(1, 0)
+		j.Parent = i
+		i.Parent = ad
+		table.insert(ak, i)
+		ab.Play(i, TweenInfo.new(h, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.fromScale(an + f, ao + g),
 			BackgroundTransparency = 1,
 		})
 	end
-	local function ak(al, am)
-		if al == "Standard" and am == 2 then
-			for an, ao in { 0.13, 0.82, 0.91 } do
-				local b = 0.022 + an * 0.009
-				aj(ao, 0.77 - an * 0.06, b, b * 1.5, 0, "B9EFFF", 0.02, -0.34- an * 0.036, 0.48 + an * 0.08)
+	local function an(ao, b)
+		if ao == "Standard" and b == 2 then
+			for c, d in { 0.13, 0.82, 0.91 } do
+				local e = 0.022 + c * 0.009
+				am(d, 0.77 - c * 0.06, e, e * 1.5, 0, "B9EFFF", 0.02, -0.34- c * 0.036, 0.48 + c * 0.08)
 			end
-		elseif al == "Gummy" and am == 3 then
-			for an, ao in { -1, 1 } do
-				aj(0.5 + ao * 0.28, 0.76, 0.04, 0.06, 0, "FF81D8", ao * 0.13, -0.16, 0.35)
-				aj(0.5 + ao * 0.32, 0.74, 0.025, 0.038, 0, "2ACDB4", ao * 0.05, -0.26, 0.36)
+		elseif ao == "Gummy" and b == 3 then
+			for c, d in { -1, 1 } do
+				am(0.5 + d * 0.28, 0.76, 0.04, 0.06, 0, "FF81D8", d * 0.13, -0.16, 0.35)
+				am(0.5 + d * 0.32, 0.74, 0.025, 0.038, 0, "2ACDB4", d * 0.05, -0.26, 0.36)
 			end
-		elseif al == "Dark" and am == 1 then
-			for an, ao in { -1, 1 } do
-				aj(0.59 + ao * 0.21, 0.59, 0.09, 0.019, 0, "FFF1F6", -ao * 0.13, 0, 0.36)
-				aj(0.59, 0.59 + ao * 0.32, 0.013, 0.135, 0, "FFF1F6", 0, -ao * 0.2, 0.36)
+		elseif ao == "Dark" and b == 1 then
+			for c, d in { -1, 1 } do
+				am(0.59 + d * 0.21, 0.59, 0.09, 0.019, 0, "FFF1F6", -d * 0.13, 0, 0.36)
+				am(0.59, 0.59 + d * 0.32, 0.013, 0.135, 0, "FFF1F6", 0, -d * 0.2, 0.36)
 			end
-		elseif al == "Dark" and am == 3 then
-			aj(0.28, 0.29, 0.25, 0.026, 20, "FF86E4", -0.13, -7.000000000000001E-2, 0.14)
-		elseif al == "Ultra Black" and am == 2 then
-			for an = 1, 3 do
-				aj(0.74 + an * 0.04, 0.13 + an * 0.055, 0.069, 0.021, -80+ an * 24, "FFFFFF", 0.04 * an, -8.5E-2, 0.42)
+		elseif ao == "Dark" and b == 3 then
+			am(0.28, 0.29, 0.25, 0.026, 20, "FF86E4", -0.13, -7.000000000000001E-2, 0.14)
+		elseif ao == "Ultra Black" and b == 2 then
+			for c = 1, 3 do
+				am(0.74 + c * 0.04, 0.13 + c * 0.055, 0.069, 0.021, -80+ c * 24, "FFFFFF", 0.04 * c, -8.5E-2, 0.42)
 			end
 		end
 	end
-	local function al(am, an, ao, b, c)
-		ai()
-		ae.Position = UDim2.fromScale(0.5, 0.5)
-		ae.Rotation = 0
-		ae.Size = an
-		if not ac[am] or not ab.Enabled() then
-			ae.ImageRectOffset = b
+	local function ao(b, c, d)
+		if b and aj and ab.Enabled() then
 			return
 		end
-		ae.ImageRectOffset = c
-		local d = af
-		local function e(f)
-			if d ~= af then
+		al()
+		ae.Position = UDim2.fromScale(0.5, 0.5)
+		ae.Rotation = 0
+		ae.Size = c
+		if not ac[b] or not ab.Enabled() then
+			return
+		end
+		local e = ai
+		local function f(g)
+			if e ~= ai then
 				return
 			end
-			local g = ac[am][f]
-			if not g or not ab.Enabled() then
-				ai()
+			local h = ac[b][g]
+			if not h or not ab.Enabled() then
+				al()
 				ae.Position = UDim2.fromScale(0.5, 0.5)
 				ae.Rotation = 0
-				ae.ImageRectOffset = b
-				ae.Size = an
+				ae.Size = c
 				return
 			end
-			if not ao then
-				ak(am, f)
+			if af and (g == 1 or g == #ac[b]) then
+				local i = if g == 1 then 0.22 else h[1]
+				ah(ae, if g == 1 then 1 else 0, i)
+				ah(af, if g == 1 then 0 else 1, i)
 			end
-			ag = ab.Create(ae, TweenInfo.new(g[1], Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
-				Position = UDim2.fromScale(0.5 + g[2], 0.5 + g[3]),
-				Rotation = g[4],
-				Size = UDim2.fromScale(an.X.Scale * g[5], an.Y.Scale * g[6]),
+			if not d then
+				an(b, g)
+			end
+			aj = ab.Create(ae, TweenInfo.new(h[1], Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+				Position = UDim2.fromScale(0.5 + h[2], 0.5 + h[3]),
+				Rotation = h[4],
+				Size = UDim2.fromScale(c.X.Scale * h[5], c.Y.Scale * h[6]),
 			})
-			ag.Completed:Once(function()
-				if d == af then
-					ag = nil
-					e(f + 1)
+			aj.Completed:Once(function()
+				if e == ai then
+					aj = nil
+					f(g + 1)
 				end
 			end)
-			ag:Play()
+			aj:Play()
 		end
-		e(1)
+		f(1)
 	end
-	return al, ai
+	return ao, al
 end
 end a.bS=function()local ab=a.cache.bS if not ab then ab={c=aa()}a.cache.bS=ab end return ab.c end end do local function aa()
 local ab = a.aq()
@@ -15999,30 +16022,44 @@ am.Name = "Sprite"
 		return al, am
 	end
 
-local an, ao = af(al, am)
-	local b, c, d, e
+local an = Instance.new"ImageLabel"
+an.Name = "Turning"
+	an.BackgroundTransparency = 1
+	an.ImageTransparency = 1
+	an.Size = UDim2.fromScale(1, 1)
+	if not ac(an) then
+		an:Destroy()
+		an = nil
+	else
+		an.Parent = am
+	end
+	local ao, b = af(al, am, an)
+	local c, d
+	local function e()
+		ao(c, d, ae.perf_light)
+	end
 	local function f()
-		an(b, c, ae.perf_light, d, e)
+		c = al:GetAttribute"BeeTheme"or ae.theme or "Standard"
+		local g = ag[c] or ag.Standard
+		am.ImageRectOffset = Vector2.new(g[1], g[2])
+		am.ImageRectSize = Vector2.new(176, g[4])
+		if an then
+			an.ImageRectOffset = Vector2.new(g[1], g[3])
+			an.ImageRectSize = am.ImageRectSize
+		end
+		local h = math.min(0.91, 1.39 * g[4] / 176)
+		d = UDim2.fromScale(h * 176 / (1.5 * g[4]), h)
+		ao(nil, d, false)
 	end
-	local function g()
-		b = al:GetAttribute"BeeTheme"or ae.theme or "Standard"
-		local h = ag[b] or ag.Standard
-		d = Vector2.new(h[1], h[2])
-		e = Vector2.new(h[1], h[3])
-		am.ImageRectSize = Vector2.new(176, h[4])
-		local i = math.min(0.91, 1.39 * h[4] / 176)
-		c = UDim2.fromScale(i * 176 / (1.5 * h[4]), i)
-		an(nil, c, false, d)
-	end
-	al:GetAttributeChangedSignal"BeeTheme":Connect(g)
-	al.MouseEnter:Connect(f)
-	al.InputBegan:Connect(function(h)
-		if h.UserInputType == Enum.UserInputType.Touch then
-			f()
+	al:GetAttributeChangedSignal"BeeTheme":Connect(f)
+	al.MouseEnter:Connect(e)
+	al.InputBegan:Connect(function(g)
+		if g.UserInputType == Enum.UserInputType.Touch then
+			e()
 		end
 	end)
-	al.Destroying:Once(ao)
-	g()
+	al.Destroying:Once(b)
+	f()
 	return al, am
 end
 end a.bT=function()local ab=a.cache.bT if not ab then ab={c=aa()}a.cache.bT=ab end return ab.c end end do local function aa()

@@ -29,11 +29,29 @@ local poses = {
 	},
 }
 
-return function(bee, art)
+return function(bee, art, turn)
+	local fades = {}
+	local function fade(layer, target, duration)
+		-- Reveal the incoming layer faster than the outgoing one fades to avoid a dip in opacity.
+		local direction = if target == 0 then Enum.EasingDirection.Out else Enum.EasingDirection.In
+		local track = Motion.Create(layer, TweenInfo.new(duration, Enum.EasingStyle.Sine, direction), {
+			ImageTransparency = target,
+		})
+		table.insert(fades, track)
+		track:Play()
+	end
 	local generation, tween = 0, nil
 	local accents = {}
 	local function reset()
 		generation += 1
+		for _, track in fades do
+			track:Cancel()
+		end
+		table.clear(fades)
+		art.ImageTransparency = 0
+		if turn then
+			turn.ImageTransparency = 1
+		end
 		if tween then
 			tween:Cancel()
 			tween = nil
@@ -88,16 +106,17 @@ return function(bee, art)
 			end
 		end
 	end
-	local function play(name, base, light, idle, turn)
+	local function play(name, base, light)
+		if name and tween and Motion.Enabled() then
+			return
+		end
 		reset()
 		art.Position = UDim2.fromScale(0.5, 0.5)
 		art.Rotation = 0
 		art.Size = base
 		if not poses[name] or not Motion.Enabled() then
-			art.ImageRectOffset = idle
 			return
 		end
-		art.ImageRectOffset = turn
 		local ticket = generation
 		local function step(i)
 			if ticket ~= generation then
@@ -108,9 +127,13 @@ return function(bee, art)
 				reset()
 				art.Position = UDim2.fromScale(0.5, 0.5)
 				art.Rotation = 0
-				art.ImageRectOffset = idle
 				art.Size = base
 				return
+			end
+			if turn and (i == 1 or i == #poses[name]) then
+				local duration = if i == 1 then 0.22 else pose[1]
+				fade(art, if i == 1 then 1 else 0, duration)
+				fade(turn, if i == 1 then 0 else 1, duration)
 			end
 			if not light then
 				effects(name, i)
