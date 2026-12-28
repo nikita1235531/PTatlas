@@ -238,7 +238,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 							label.Visible = value ~= ""
 							resize()
 						end)
-					elseif item.ID == "boss_summary" or item.ID == "decision_log" or item.ID == "pot_eta" or item.ID == "income_forecast" or item.ID == "report_fields" or item.ID == "report_daily" then
+					elseif (item.ID and item.ID:match("^economy_")) or item.ID == "boss_summary" or item.ID == "decision_log" or item.ID == "pot_eta" or item.ID == "income_forecast" or item.ID == "report_fields" or item.ID == "report_daily" then
 						const label = CreateLabel(folder.Box, "")
 						label.TextYAlignment = Enum.TextYAlignment.Top
 						label.LineHeight = 1.3

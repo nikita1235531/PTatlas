@@ -37,6 +37,7 @@ end
 local function reset()
 	nextChoice = 0
 	table.clear(fields)
+	stats.Loot={}
 	stats.Attempts, stats.Pickups, stats.Detours, stats.Rate = 0, 0, 0, 0
 	stats.Kind, stats.Route, stats.Updated = "", {}, 0
 end

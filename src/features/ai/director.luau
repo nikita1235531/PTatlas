@@ -55,7 +55,7 @@ local function prepare(now, field)
 		local server = workspace:GetServerTimeNow()
 		while #plan.items > 0 do
 			local name = table.remove(plan.items,1)
-			if cfg.plan_items[name] and Strategy.Available(name,data,server,cfg.plan_reserve,Remotes.GetBuffInfo) then
+			if cfg.plan_items[name] and not (cfg.locked_materials and cfg.locked_materials[name]) and Strategy.Available(name,data,server,math.max(cfg.plan_reserve,cfg.supply_reserve or 0),Remotes.GetBuffInfo) then
 				plan.used += 1
 				Remotes.Event.PlayerActivesCommand({Name=name})
 				data.PlayerActiveTimes[name] = server

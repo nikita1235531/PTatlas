@@ -132,7 +132,7 @@ const function farm_sprout(instance: Instance, data: Types.Sprout, planted_by_me
 			const last = cache.PlayerActiveTimes["Magic Bean"]
 			const amount = cache.Eggs.MagicBean
 
-			if amount and amount > 0 and (not last or workspace:GetServerTimeNow() - last > 5) then
+			if not require("@s/features/economy").Protected(StateConfig,"Magic Bean",amount or 0) and (not last or workspace:GetServerTimeNow() - last > 5) then
 				plant_amount_left -= 1
 				update_amount_label()
 				--todo webhook.stats["Total Sprouts"] += 1
@@ -160,7 +160,7 @@ const function plant_sprout(): boolean
 	const magic_beans = data.Eggs.MagicBean
 	local amount = get_sprout_amount()
 
-	if magic_beans and magic_beans > 0 then
+	if not require("@s/features/economy").Protected(StateConfig,"Magic Bean",magic_beans or 0) then
 		const console = assert(State.Console)
 		console.Status(nil, "Planting sprout in", StateConfig.field)
 		SetField(StateConfig.field)
@@ -190,6 +190,7 @@ const function plant_sprout(): boolean
 			end
 		end
 
+		if require("@s/features/economy").Protected(StateConfig,"Magic Bean",Cache().Eggs.MagicBean or 0) then return true end
 		plant_amount_left -= 1
 		update_amount_label()
 

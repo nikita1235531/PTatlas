@@ -94,7 +94,7 @@ const function get_printer_egg(data: Types.ClientStatCache): string?
 		const key = egg:gsub(" Egg", ""):gsub(" ", "")
 		const amount = data.Eggs[key] or 0
 
-		if amount > 0 then
+		if require("@s/features/economy").Egg(StateConfig,egg,amount) then
 			return egg
 		end
 	end

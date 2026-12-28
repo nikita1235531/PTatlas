@@ -106,7 +106,7 @@ const function Run(
 	local pop: boolean?, scorch: boolean?, gummy: boolean?
 
 	for _, material in materials do
-		if (data.Eggs[material.EggType] or 0) <= 0 then
+		if require("@s/features/economy").Protected(StateConfig,material.Name,data.Eggs[material.EggType] or 0) then
 			continue
 		end
 

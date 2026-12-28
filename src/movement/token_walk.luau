@@ -90,6 +90,9 @@ const function collect(
 			Config.ai_window or 120
 		)
 		if collected then
+			local loot=Session.Stats.Loot or {}
+			Session.Stats.Loot=loot
+			loot[kind]=(loot[kind] or 0)+1
 			context.IgnoreFlower = true
 		else
 			retry[token] = os.clock() + (if ai then Config.ai_retry / 1000 else 0.65)

@@ -103,6 +103,7 @@ MoveToGlueDispenser = function(waypoint: Vector3): boolean
 			end
 		end
 
+		if require("@s/features/economy").Protected(Config,"Gumdrops",Remotes.Cache().Eggs.Gumdrops or 0) then return false end
 		Remotes.Event.PlayerActivesCommand({
 			Name = "Gumdrops",
 		})

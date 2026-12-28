@@ -43,7 +43,7 @@ local function supply(key,now)
 		elseif cfg.stingers and cfg.stingers_wl[names[key]] and not Remotes.GetBuffInfo("Stinger") then "Stinger" else nil
 	if not name or (used[name] or 0)>now then return end
 	local data=Remotes.Cache()
-	if (data.Eggs[name] or 0)<=(cfg.combat_reserve or 0) then return end
+	if require("@s/features/economy").Protected(cfg,name,data.Eggs[name] or 0,cfg.combat_reserve) then return end
 	used[name]=now+(if name=="Oil" then 600 else 30)
 	Remotes.Event.PlayerActivesCommand({Name=name})
 end

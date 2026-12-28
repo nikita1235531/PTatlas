@@ -7,6 +7,7 @@ return {
 	require("@s/ui_schema/5.planters"),
 	require("@s/ui_schema/6.toys"),
 	require("@s/ui_schema/7.rbc"),
+	require("@s/ui_schema/14.economy"),
 	require("@s/ui_schema/8.webhook"),
 	require("@s/ui_schema/9.settings"),
 	require("@s/ui_schema/10.config"),

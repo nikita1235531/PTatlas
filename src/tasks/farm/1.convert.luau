@@ -61,6 +61,7 @@ const function whirligig(times: Types.CacheNumberMap): boolean
 
 	const now = workspace:GetServerTimeNow()
 	const last = times["Whirligig"]
+	if require("@s/features/economy").Protected(StateConfig,"Whirligig",Cache().Eggs.Whirligig or 0) then return false end
 
 	if (not last or now - last > 180) and (spawn_pos - root.Position).Magnitude > 9 then
 		Remotes.Event.PlayerActivesCommand({
@@ -115,14 +116,14 @@ const function try_field_converter(
 
 	const snowflake = StateConfig.convert_snowflake
 		and bag_percentage >= StateConfig.convert_snowflake_at
-		and (eggs.Snowflake or 0) > 0
+		and not require("@s/features/economy").Protected(StateConfig,"Snowflake",eggs.Snowflake or 0)
 		and (not times["Snowflake"] or now - times["Snowflake"] > 3)
 		and not Remotes.GetBuffInfo("Cool Breeze")
 
 	const coconut = StateConfig.convert_coconut_stand
 		and StateConfig.convert_coconut_use
 		and bag_percentage >= StateConfig.convert_coconut_use_at
-		and (eggs.Coconut or 0) > 0
+		and not require("@s/features/economy").Protected(StateConfig,"Coconut",eggs.Coconut or 0)
 		and (not times["Coconut"] or now - times["Coconut"] > 10)
 
 	if not (snowflake or coconut) or FindField(root.Position) ~= field then
@@ -301,7 +302,7 @@ Manager.Add("convert", function(context, rbc: boolean?)
 			const times = cache.PlayerActiveTimes
 			const now = workspace:GetServerTimeNow()
 
-			if (cache.Eggs.Snowflake or 0) > 0 and (not times["Snowflake"] or now - times["Snowflake"] > 3) then
+			if not require("@s/features/economy").Protected(StateConfig,"Snowflake",cache.Eggs.Snowflake or 0) and (not times["Snowflake"] or now - times["Snowflake"] > 3) then
 				Remotes.Event.PlayerActivesCommand({ Name = "Snowflake" })
 				times["Snowflake"] = now
 			end
