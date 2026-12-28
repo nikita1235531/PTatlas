@@ -88,14 +88,16 @@ return function(bee, art)
 			end
 		end
 	end
-	local function play(name, base, light)
+	local function play(name, base, light, idle, turn)
 		reset()
 		art.Position = UDim2.fromScale(0.5, 0.5)
 		art.Rotation = 0
 		art.Size = base
-		if not Motion.Enabled() or not poses[name] then
+		if not poses[name] or not Motion.Enabled() then
+			art.ImageRectOffset = idle
 			return
 		end
+		art.ImageRectOffset = turn
 		local ticket = generation
 		local function step(i)
 			if ticket ~= generation then
@@ -106,6 +108,7 @@ return function(bee, art)
 				reset()
 				art.Position = UDim2.fromScale(0.5, 0.5)
 				art.Rotation = 0
+				art.ImageRectOffset = idle
 				art.Size = base
 				return
 			end

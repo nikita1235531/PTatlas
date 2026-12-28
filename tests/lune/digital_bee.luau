@@ -104,21 +104,24 @@ end
 modules["@s/library/elements/bee_motion"] = loadElement("bee_motion")
 local create = loadElement("bee")
 local root, art = create({}, 96)
-assert(art.bound and art.Rotation == 3)
+assert(art.bound and art.Rotation == 0 and #queue == 0)
 for name, v in
 	{
-		Standard = { 0, 622, 144, 3, 4, 3 },
-		Gummy = { 0, 478, 112, 0, 5, 4 },
-		Dark = { 176, 473, 116, -4, 4, 5 },
-		["Ultra Black"] = { 176, 622, 144, -12, 4, 3 },
+		Standard = { 352, 182, 144, 3, 4, 3, 534 },
+		Gummy = { 352, 32, 112, 0, 5, 4, 390 },
+		Dark = { 528, 30, 116, -4, 4, 5, 385 },
+		["Ultra Black"] = { 528, 186, 144, -12, 4, 3, 534 },
 	}
 do
 	root.value = name
 	local before = #nodes
 	root.theme.fire()
 	assert(art.ImageRectOffset == r.Vector2.new(v[1], v[2]) and art.ImageRectSize == r.Vector2.new(176, v[3]))
-	assert(v[2] + v[3] <= atlas.SheetHeight and art.Rotation == v[4])
-	assert(drain() == v[5])
+	assert(art.Rotation == 0 and v[7] + v[3] <= atlas.SheetHeight and v[1]+176 <= atlas.SheetWidth)
+	local idle = art.ImageRectOffset
+	root.MouseEnter.fire()
+	assert(art.ImageRectOffset == r.Vector2.new(v[1],v[7]) and art.Rotation == v[4])
+	assert(drain() == v[5] and art.ImageRectOffset == idle)
 	assert(art.Position == r.UDim2.fromScale(0.5, 0.5) and art.Rotation == 0)
 	local count = 0
 	for i = before + 1, #nodes do
@@ -135,10 +138,11 @@ end
 cfg.perf_light = true
 local before = #nodes
 root.InputBegan.fire({ UserInputType = r.Enum.UserInputType.Touch })
-assert(drain() > 0 and before == #nodes)
+assert(art.ImageRectOffset.Y >= 352)
+assert(drain() > 0 and before == #nodes and art.ImageRectOffset.Y < 352)
 enabled = false
 root.MouseEnter.fire()
-assert(drain() == 0 and art.Rotation == 0)
+assert(drain() == 0 and art.Rotation == 0 and art.ImageRectOffset.Y < 352)
 enabled = true
 cfg.perf_light = false
 root.MouseEnter.fire()

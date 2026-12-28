@@ -8,7 +8,7 @@ const function createTexture()
 	const encoding = game:GetService("EncodingService")
 	const compressed = encoding:Base64Decode(buffer.fromstring(atlas.Pixels))
 	const pixels = encoding:DecompressBuffer(compressed, Enum.CompressionAlgorithm.Zstd)
-	const size = Vector2.new(atlas.Width, atlas.SheetHeight)
+	const size = Vector2.new(atlas.SheetWidth, atlas.SheetHeight)
 	if buffer.len(pixels) ~= size.X * size.Y * 4 then return nil end
 	const image = game:GetService("AssetService"):CreateEditableImage({Size = size})
 	if image then image:WritePixelsBuffer(Vector2.zero, size, pixels) end

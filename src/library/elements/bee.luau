@@ -4,11 +4,12 @@ local atlas = require("@s/library/elements/bee_atlas")
 local cfg = require("@s/core/config").State
 local animate = require("@s/library/elements/bee_motion")
 
+-- Column, resting Y, turning Y, height. Leave space around the wings.
 local tiles = {
-	Gummy = { 0, 478, 112 },
-	Dark = { 176, 473, 116 },
-	Standard = { 0, 622, 144 },
-	["Ultra Black"] = { 176, 622, 144 },
+	Gummy = { 352, 32, 390, 112 },
+	Dark = { 528, 30, 385, 116 },
+	Standard = { 352, 182, 534, 144 },
+	["Ultra Black"] = { 528, 186, 534, 144 },
 }
 
 -- Only the intro uses Digital Bee's second pose and split scanlines.
@@ -66,18 +67,19 @@ return function(parent: GuiObject, size: number, isIntro: boolean?)
 	end
 
 	local play, reset = animate(bee, art)
-	local name, base
+	local name, base, idle, turn
 	local function replay()
-		play(name, base, cfg.perf_light)
+		play(name, base, cfg.perf_light, idle, turn)
 	end
 	local function refresh()
 		name = bee:GetAttribute("BeeTheme") or cfg.theme or "Standard"
 		local tile = tiles[name] or tiles.Standard
-		art.ImageRectOffset = Vector2.new(tile[1], tile[2])
-		art.ImageRectSize = Vector2.new(176, tile[3])
-		local height = math.min(0.91, 1.39 * tile[3] / 176)
-		base = UDim2.fromScale(height * 176 / (1.5 * tile[3]), height)
-		replay()
+		idle = Vector2.new(tile[1], tile[2])
+		turn = Vector2.new(tile[1], tile[3])
+		art.ImageRectSize = Vector2.new(176, tile[4])
+		local height = math.min(0.91, 1.39 * tile[4] / 176)
+		base = UDim2.fromScale(height * 176 / (1.5 * tile[4]), height)
+		play(nil, base, false, idle)
 	end
 	bee:GetAttributeChangedSignal("BeeTheme"):Connect(refresh)
 	bee.MouseEnter:Connect(replay)
@@ -88,5 +90,5 @@ return function(parent: GuiObject, size: number, isIntro: boolean?)
 	end)
 	bee.Destroying:Once(reset)
 	refresh()
-	return bee, art, replay
+	return bee, art
 end

@@ -154,7 +154,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	const hero = card(root, "Session", "101D40", "2638CA")
 	const pattern = Grid(hero)
 	const shine = add_shine(hero)
-	const mark, _, replayBee = DigitalBee(hero, 96)
+	const mark = DigitalBee(hero, 96)
 	mark.AnchorPoint = Vector2.new(0.5, 0.5)
 	const totals = {}
 	const stats = {}
@@ -439,7 +439,6 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 
 		shine.Offset = Vector2.new(-1, 0)
 		Motion.Play(shine, SHINE, { Offset = Vector2.new(1, 0) })
-		if replayBee then replayBee() end
 	end
 
 	host:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
