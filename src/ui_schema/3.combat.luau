@@ -22,13 +22,14 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 			UI.Switch("Auto Oil", "crab_oil", false),
 		}, { Enabled_D = true }),
 
-		--todo pathfinding commando chick
-		--[[ UI.Folder("Commando Chick", {
-		UI.Switch("Auto Kill Commando Chick", "commando", false),
-		UI.Switch("Respawn When Shell", "commando_shell", true),
-		UI.Switch("Help Alt", "commando_help", false),
-		--todo alt whitelist
-	}), ]]
+		UI.Folder("Additional targets", {
+			UI.Switch("Auto Kill Commando Chick","commando",false),
+			UI.Switch("Auto Stick Bug","stick_bug",false),
+			UI.Switch("Prefer Gifted Vicious","gifted_first",true),
+			UI.Slider("Combat reserve","combat_reserve",0,1000,10),
+			UI.Label("Wins / loot"),
+			UI.Label("","boss_summary"),
+		}, {Right=true,Enabled=true}),
 
 		UI.Folder("Mondo Chick", {
 			UI.Switch("Auto Kill Mondo Chick", "mondo", false),
@@ -133,6 +134,48 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		}, { Right = true, Enabled_D = true }),
 	}),
 
+	UI.NavBar("Tactics", {
+		UI.Folder("Coconut Crab", {
+			UI.Dropdown("Movement","tactic_crab",{"Default","Walk","Tween"},"Default"),
+			UI.Slider("Orbit radius","radius_crab",6,45,32),
+		}, {Right=false,Enabled=true}),
+		UI.Folder("Windy Bee", {
+			UI.Dropdown("Movement","tactic_windy",{"Default","Walk","Tween"},"Default"),
+			UI.Slider("Orbit radius","radius_windy",6,45,15),
+		}, {Right=true,Enabled=true}),
+		UI.Folder("Mondo Chick", {
+			UI.Dropdown("Movement","tactic_mondo",{"Default","Walk","Tween"},"Default"),
+			UI.Slider("Orbit radius","radius_mondo",6,45,15),
+		}, {Right=false,Enabled=true}),
+		UI.Folder("Vicious Bee", {
+			UI.Dropdown("Movement","tactic_vicious",{"Default","Walk","Tween"},"Default"),
+			UI.Slider("Orbit radius","radius_vicious",6,45,15),
+		}, {Right=true,Enabled=true}),
+		UI.Folder("Stump Snail", {
+			UI.Dropdown("Movement","tactic_snail",{"Default","Walk","Tween"},"Default"),
+			UI.Slider("Orbit radius","radius_snail",6,45,15),
+		}, {Right=false,Enabled=true}),
+		UI.Folder("King Beetle", {
+			UI.Dropdown("Movement","tactic_king_beetle",{"Default","Walk","Tween"},"Default"),
+			UI.Slider("Orbit radius","radius_king_beetle",6,45,15),
+		}, {Right=true,Enabled=true}),
+		UI.Folder("Tunnel Bear", {
+			UI.Dropdown("Movement","tactic_tunnel_bear",{"Default","Walk","Tween"},"Default"),
+			UI.Slider("Orbit radius","radius_tunnel_bear",6,45,15),
+		}, {Right=false,Enabled=true}),
+		UI.Folder("Snowbear", {
+			UI.Dropdown("Movement","tactic_snowbear",{"Default","Walk","Tween"},"Default"),
+			UI.Slider("Orbit radius","radius_snowbear",6,45,15),
+		}, {Right=true,Enabled=true}),
+		UI.Folder("Commando Chick", {
+			UI.Dropdown("Movement","tactic_commando",{"Default","Walk","Tween"},"Default"),
+			UI.Slider("Orbit radius","radius_commando",6,45,15),
+		}, {Right=false,Enabled=true}),
+		UI.Folder("Stick Bug", {
+			UI.Dropdown("Movement","tactic_stick_bug",{"Default","Walk","Tween"},"Default"),
+			UI.Slider("Orbit radius","radius_stick_bug",6,45,15),
+		}, {Right=true,Enabled=true}),
+	}),
 	UI.NavBar("Challenges", {
 		UI.Folder("Ant Challenge", {
 			UI.Switch("Auto Ant Challenge", "ant", false),

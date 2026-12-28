@@ -13,10 +13,45 @@ local text=require("@s/library/preferences").Text
 local nextScan,nextCrab=0,0
 local cooldown=setmetatable({},{__mode="k"})
 local names={windy="Windy Bee",crab="Coconut Crab",mondo="Mondo Chick",vicious="Vicious Bee"}
+local arenas = {king_beetle="King Beetle Cave",tunnel_bear="TunnelBear",commando="Commando Chick",snail="StumpSnail"}
+local singles = {king_beetle="KingBeetle",tunnel_bear="TunnelBear",snail="StumpSnail"}
+local groups = {snowbear="Snowbear",commando="Commando",stick_bug="StickBug"}
+names.king_beetle,names.tunnel_bear,names.snail="King Beetle","Tunnel Bear","Stump Snail"
+names.commando,names.snowbear,names.stick_bug="Commando Chick","Snowbear","Stick Bug"
+local visits,results,used = {},{},{}
+local function report(key,count)
+	local row=results[key] or {wins=0,loot=0}
+	results[key]=row
+	row.wins+=1
+	row.loot+=count or 0
+	local update=Config.GetUpdateEvent("boss_summary")
+	if not update then return end
+	local lines={}
+	for id,r in results do table.insert(lines,text(names[id]).." · "..r.wins.." / "..r.loot) end
+	table.sort(lines)
+	update(table.concat(lines,"\n"))
+end
+local function active(key)
+	if singles[key] then return items[singles[key]] end
+	for model in items[groups[key]] or {} do
+		local target=model:FindFirstChild("Target")
+		if model.Parent and (not target or not target.Value or target.Value==Services.LocalPlayer or target.Value==State.Character) then return model end
+	end
+end
+local function supply(key,now)
+	local name=if key=="crab" and cfg.crab_oil and not Remotes.GetBuffInfo("Oil") then "Oil"
+		elseif cfg.stingers and cfg.stingers_wl[names[key]] and not Remotes.GetBuffInfo("Stinger") then "Stinger" else nil
+	if not name or (used[name] or 0)>now then return end
+	local data=Remotes.Cache()
+	if (data.Eggs[name] or 0)<=(cfg.combat_reserve or 0) then return end
+	used[name]=now+(if name=="Oil" then 600 else 30)
+	Remotes.Event.PlayerActivesCommand({Name=name})
+end
 local day,wins=0,0
 local handled={}
 local function killTime(key)
 	local t=items.LastKill[names[key]] or 0
+	if arenas[key] then return math.max(t,items.LastKill[arenas[key]] or 0) end
 	if key=="crab" then return math.max(t,items.LastKill.CoconutCrab or 0) end
 	if key=="vicious" then return math.max(t,items.LastKill["Gifted Vicious Bee"] or 0) end
 	return t
@@ -39,6 +74,20 @@ local function zoneFor(model)
 end
 
 local function choose(now)
+	if cfg.vicious and cfg.gifted_first and items.Vicious and items.Vicious.Gifted then
+		local v=items.Vicious
+		if body(v.Instance) and now>=(cooldown[v.Instance] or 0) and v.Lvl>=cfg.vicious_min and v.Lvl<=cfg.vicious_max
+			and (not cfg.vicious_daily or cfg.vicious_ignore or not items.LastKill["Vicious Bee"]) then
+			return "vicious",v.Instance,v.Field
+		end
+	end
+	for _,key in {"snowbear","stick_bug","commando","king_beetle","tunnel_bear","snail"} do
+		if not cfg[key] then continue end
+		local model=active(key)
+		if body(model) and now>=(cooldown[model] or 0) then
+			return key,model,if arenas[key] and key~="snail" then nil else zoneFor(model)
+		end
+	end
 	if cfg.crab and body(items.CocoCrab) and now>=(cooldown[items.CocoCrab] or 0) then
 		return "crab",items.CocoCrab,"Coconut Field"
 	end
@@ -60,6 +109,19 @@ local function choose(now)
 	if cfg.mondo and body(items.Mondo) and now>=(cooldown[items.Mondo] or 0) then
 		return "mondo",items.Mondo,"Mountain Top Field"
 	end
+	for key,spawn in arenas do
+		if not cfg[key] or now<(visits[key] or 0) or active(key) then continue end
+		visits[key]=now+35
+		local folder=workspace:FindFirstChild("MonsterSpawners")
+		local node=folder and folder:FindFirstChild(spawn)
+		if node and Remotes.IsMobReady(spawn) then
+			local ref=node:FindFirstChild("Territory")
+			local area=ref and ref:IsA("ObjectValue") and ref.Value or node
+			if area:IsA("Model") or area:IsA("BasePart") then
+				return key,nil,if key=="snail" then "Stump Field" else nil,area:GetPivot().Position
+			end
+		end
+	end
 	if cfg.crab and not items.CocoCrab and now>=nextCrab and Field.FieldNames["Coconut Field"] then
 		nextCrab=now+15
 		if Remotes.IsMobReady("CoconutCrab") then return "crab",nil,"Coconut Field" end
@@ -67,11 +129,11 @@ local function choose(now)
 end
 
 -- Keep each movement short so new hazard events can change the next step.
-local function step(root,hum,goal)
+local function step(root,hum,goal,tween)
 	local delta=goal-root.Position
 	local length=delta.Magnitude
 	if length<0.25 then hum:Move(Vector3.zero,false) task.wait(0.08) return end
-	if not cfg.boss_tween then
+	if not tween then
 		hum:Move(delta.Unit,false)
 		task.wait(0.1)
 		return
@@ -85,16 +147,24 @@ local function step(root,hum,goal)
 	tween:Cancel()
 end
 
-local function hunt(ctx,key,model,field)
+local function hunt(ctx,key,model,field,anchor)
 	local root,hum=State.Root,State.Humanoid
 	local function running()
 		return State.Active and cfg.autofarm and cfg[key] and not ctx.Cancelled and not ctx.Cancelled2
 			and State.Root==root and hum.Health>0 and root.Parent~=nil
 	end
-	local zone=workspace.FlowerZones:FindFirstChild(field)
-	if not zone or not Field.FieldNames[field] then return end
+	local zone=field and workspace.FlowerZones:FindFirstChild(field)
+	if not zone and not field then
+		anchor=anchor or (body(model) and body(model).Position)
+		if not anchor then return end
+		zone={Position=anchor,Size=Vector3.new(46,8,46)}
+	elseif not zone or not Field.FieldNames[field] then return end
+	local mode=cfg["tactic_"..key]
+	local tween=mode=="Tween" or (mode~="Walk" and cfg.boss_tween)
+	local lastDisplay=0
 	local started=os.clock()
 	local function arrive()
+		if not field then return (root.Position-anchor).Magnitude<28 or Movement.Move(anchor,names[key]) end
 		Field.Set(field)
 		if Field.Find(root.Position)==field then return true end
 		local target=zone.Position
@@ -107,9 +177,12 @@ local function hunt(ctx,key,model,field)
 	end
 	if not model then
 		local deadline=os.clock()+6
-		while running() and not body(items.CocoCrab) and os.clock()<deadline do task.wait(0.15) end
-		model=items.CocoCrab
-		nextCrab=os.clock()+30
+		repeat
+			model=if key=="crab" then items.CocoCrab else active(key)
+			if body(model) then break end
+			task.wait(0.15)
+		until not running() or os.clock()>=deadline
+		if key=="crab" then nextCrab=os.clock()+30 end
 	end
 	if not model or not running() then return end
 	local enemy=body(model)
@@ -120,7 +193,7 @@ local function hunt(ctx,key,model,field)
 	local missing,won=nil,false
 	local bossHum=model:FindFirstChildOfClass("Humanoid")
 	status(key,"Dodging attacks")
-	while running() and os.clock()-started<(if key=="crab" then 7200 else 300) do
+	while running() and os.clock()-started<(if key=="crab" or key=="snail" then 7200 else 300) do
 		local now=os.clock()
 		local kill=killTime(key)
 		if kill>started or bossHum and bossHum.Health<=0 then won=true break end
@@ -134,7 +207,7 @@ local function hunt(ctx,key,model,field)
 		missing=nil
 		origin=enemy.Position
 		local current=zoneFor(model)
-		if key=="windy" and current and current~=field then
+		if (key=="windy" or key=="stick_bug") and current and current~=field then
 			field=current
 			zone=workspace.FlowerZones:FindFirstChild(field)
 			if not zone or not arrive() then break end
@@ -148,9 +221,14 @@ local function hunt(ctx,key,model,field)
 		end
 		if hum.Health<health then side=-side end
 		health=hum.Health
+		if now-lastDisplay>=1 then
+			lastDisplay=now
+			if bossHum then status(key,"HP",math.ceil(bossHum.Health)) end
+			if cfg.stingers or key=="crab" and cfg.crab_oil then supply(key,now) end
+		end
 		local goal=Battle.Dodge(root.Position,origin,enemy.AssemblyLinearVelocity,zone,key=="crab",items,now,
-			if cfg.boss_tween then cfg.boss_speed else hum.WalkSpeed,side)
-		step(root,hum,goal)
+			if tween then cfg.boss_speed else hum.WalkSpeed,side,cfg["radius_"..key])
+		step(root,hum,goal,tween)
 	end
 	hum:Move(Vector3.zero,false)
 	cooldown[model]=os.clock()+(if won then 60 else 5)
@@ -161,12 +239,13 @@ local function hunt(ctx,key,model,field)
 	if key=="crab" then nextCrab=os.clock()+60 end
 	status(key,"Collecting boss rewards")
 	local count=rewards(ctx,origin,field,true,os.clock(),cfg.boss_loot_time)
+	report(key,count)
 	status(key,"Rewards collected",count)
 end
 
 Manager.Add("bosses",function(ctx)
 	local now=os.clock()
-	if now<nextScan or not (cfg.windy or cfg.crab or cfg.mondo or cfg.mondo_loot or cfg.vicious) then return true end
+	if now<nextScan or not (cfg.windy or cfg.crab or cfg.mondo or cfg.mondo_loot or cfg.vicious or cfg.snail or cfg.king_beetle or cfg.tunnel_bear or cfg.commando or cfg.snowbear or cfg.stick_bug) then return true end
 	nextScan=now+0.75
 	local today=math.floor(os.time()/86400)
 	if today~=day then day,wins=today,0 end
@@ -182,13 +261,15 @@ Manager.Add("bosses",function(ctx)
 			if key=="windy" then wins+=1 end
 			status(key,"Collecting boss rewards")
 			local count=rewards(ctx,origin,field,true,at,cfg.boss_loot_time)
-			status(key,"Rewards collected",count)
+			report(key,count)
+	status(key,"Rewards collected",count)
 			return false
 		end
 	end
-	local key,model,field=choose(now)
+	local key,model,field,anchor=choose(now)
 	if not key then return true end
-	local ok,reason=pcall(hunt,ctx,key,model,field)
+	if cfg.baby_love and not Remotes.GetBuffInfo("Baby Love") then status(key,"Waiting for Baby Love") return true end
+	local ok,reason=pcall(hunt,ctx,key,model,field,anchor)
 	if State.Humanoid then State.Humanoid:Move(Vector3.zero,false) end
 	if not ok then nextScan=os.clock()+5 error(reason) end
 	return false

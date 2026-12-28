@@ -2113,6 +2113,13 @@ end a.C=function()local c=a.cache.C if not c then c={c=b()}a.cache.C=c end retur
 
 const c= {
 	["Draw Pathfinding Routes"] = "Показывать маршруты",
+	["Additional targets"] = "Дополнительные цели",
+	["Prefer Gifted Vicious"] = "Сначала одарённая Vicious",
+	["Combat reserve"] = "Запас масла и жал",
+	["Wins / loot"] = "Победы / добыча",
+Tactics="Тактика",
+	["Orbit radius"] = "Радиус обхода",
+	["Waiting for Baby Love"] = "Ожидание Baby Love",
 Diagnostics="Диагностика",
 Runtime="Состояние",
 	["Error log"] = "Журнал ошибок",
@@ -11760,6 +11767,15 @@ ab.Folder("Coconut Crab", {
 			ab.Switch("Auto Oil", "crab_oil", false),
 		}, { Enabled_D = true }),
 
+ab.Folder("Additional targets", {
+			ab.Switch("Auto Kill Commando Chick","commando",false),
+			ab.Switch("Auto Stick Bug","stick_bug",false),
+			ab.Switch("Prefer Gifted Vicious","gifted_first",true),
+			ab.Slider("Combat reserve","combat_reserve",0,1000,10),
+			ab.Label"Wins / loot",
+			ab.Label("","boss_summary"),
+		}, {Right=true,Enabled=true}),
+
 ab.Folder("Mondo Chick", {
 			ab.Switch("Auto Kill Mondo Chick", "mondo", false),
 			ab.Switch("Collect Mondo Chick Loot", "mondo_loot", false),
@@ -11849,7 +11865,49 @@ ab.Switch("Auto Star Saw", "starsaw", false),
 		}, { Right = true, Enabled_D = true }),
 	}),
 
-ab.NavBar("Challenges", {
+ab.NavBar("Tactics", {
+		ab.Folder("Coconut Crab", {
+			ab.Dropdown("Movement","tactic_crab",{"Default","Walk","Tween"},"Default"),
+			ab.Slider("Orbit radius","radius_crab",6,45,32),
+		}, {Right=false,Enabled=true}),
+		ab.Folder("Windy Bee", {
+			ab.Dropdown("Movement","tactic_windy",{"Default","Walk","Tween"},"Default"),
+			ab.Slider("Orbit radius","radius_windy",6,45,15),
+		}, {Right=true,Enabled=true}),
+		ab.Folder("Mondo Chick", {
+			ab.Dropdown("Movement","tactic_mondo",{"Default","Walk","Tween"},"Default"),
+			ab.Slider("Orbit radius","radius_mondo",6,45,15),
+		}, {Right=false,Enabled=true}),
+		ab.Folder("Vicious Bee", {
+			ab.Dropdown("Movement","tactic_vicious",{"Default","Walk","Tween"},"Default"),
+			ab.Slider("Orbit radius","radius_vicious",6,45,15),
+		}, {Right=true,Enabled=true}),
+		ab.Folder("Stump Snail", {
+			ab.Dropdown("Movement","tactic_snail",{"Default","Walk","Tween"},"Default"),
+			ab.Slider("Orbit radius","radius_snail",6,45,15),
+		}, {Right=false,Enabled=true}),
+		ab.Folder("King Beetle", {
+			ab.Dropdown("Movement","tactic_king_beetle",{"Default","Walk","Tween"},"Default"),
+			ab.Slider("Orbit radius","radius_king_beetle",6,45,15),
+		}, {Right=true,Enabled=true}),
+		ab.Folder("Tunnel Bear", {
+			ab.Dropdown("Movement","tactic_tunnel_bear",{"Default","Walk","Tween"},"Default"),
+			ab.Slider("Orbit radius","radius_tunnel_bear",6,45,15),
+		}, {Right=false,Enabled=true}),
+		ab.Folder("Snowbear", {
+			ab.Dropdown("Movement","tactic_snowbear",{"Default","Walk","Tween"},"Default"),
+			ab.Slider("Orbit radius","radius_snowbear",6,45,15),
+		}, {Right=true,Enabled=true}),
+		ab.Folder("Commando Chick", {
+			ab.Dropdown("Movement","tactic_commando",{"Default","Walk","Tween"},"Default"),
+			ab.Slider("Orbit radius","radius_commando",6,45,15),
+		}, {Right=false,Enabled=true}),
+		ab.Folder("Stick Bug", {
+			ab.Dropdown("Movement","tactic_stick_bug",{"Default","Walk","Tween"},"Default"),
+			ab.Slider("Orbit radius","radius_stick_bug",6,45,15),
+		}, {Right=true,Enabled=true}),
+	}),
+	ab.NavBar("Challenges", {
 		ab.Folder("Ant Challenge", {
 			ab.Switch("Auto Ant Challenge", "ant", false),
 			ab.Switch("Auto Buy Ant Pass", "ant_buy_pass", false),
@@ -11871,8 +11929,7 @@ ab.Folder("Beesmas", {
 		}, { Right = true, ShowIf = { Id = ac }, Enabled_D = true }),
 	}),
 })
-end a.bg=function()local ab=a.cache.bg if not ab then ab={c=aa()}a.cache.bg=ab end return ab.c end end do local function aa()
-const ab = a.aF()
+end a.bg=function()local ab=a.cache.bg if not ab then ab={c=aa()}a.cache.bg=ab end return ab.c end end do local function aa()const ab = a.aF()
 const ac = a.k()
 const ad = a.d()
 .IsBeesmas
@@ -12209,8 +12266,7 @@ ai(1),
 	aj(4),
 	aj(5),
 })
-end a.bi=function()local ab=a.cache.bi if not ab then ab={c=aa()}a.cache.bi=ab end return ab.c end end do local function aa()
-const ab = a.aF()
+end a.bi=function()local ab=a.cache.bi if not ab then ab={c=aa()}a.cache.bi=ab end return ab.c end end do local function aa()const ab = a.aF()
 const ac = a.k()
 const ad = a.d()
 .IsBeesmas
@@ -17521,7 +17577,7 @@ a.bV()(c.Box, g.ID)
 							j.Visible = m ~= ""
 							k()
 						end)
-					elseif g.ID == "decision_log" or g.ID == "pot_eta" or g.ID == "income_forecast" or g.ID == "report_fields" or g.ID == "report_daily" then
+					elseif g.ID == "boss_summary" or g.ID == "decision_log" or g.ID == "pot_eta" or g.ID == "income_forecast" or g.ID == "report_fields" or g.ID == "report_daily" then
 						const j = ak(c.Box, "")
 						j.TextYAlignment = Enum.TextYAlignment.Top
 						j.LineHeight = 1.3
@@ -55137,37 +55193,38 @@ local function ac(ad,ae,af)
 	local ai=math.clamp(((af.X-ad.X)*ag+(af.Z-ad.Z)*ah)/math.max(ag*ag+ah*ah,0.001),0,1)
 	return ab(ad:Lerp(ae,ai),af)
 end
-local function ad(ae,af,ag,ah,ai,aj,ak,al,am)
-	local an,ao=ah.Position,ah.Size
-	local ap,aq=math.max(1,ao.X/2-5),math.max(1,ao.Z/2-5)
-	local ar,as=ae.X-af.X,ae.Z-af.Z
-	local at=math.atan2(as,ar)
-	local au=if ai then 32 else 15
-	local av=if ai then 26 else 8
-	local aw=af+ag*math.min(0.35,10/math.max(1,ag.Magnitude))
-	local az,ay=math.huge
-	for aA=0,23 do
-		local aB=(aA-11)*math.pi/12
-		local aC=at+aB*am
-		local aD=Vector3.new(math.clamp(af.X+au*math.cos(aC),an.X-ap,an.X+ap),
-			ae.Y,math.clamp(af.Z+au*math.sin(aC),an.Z-aq,an.Z+aq))
-		local aE=ab(ae,aD)
-		local aF=math.abs(aB-0.53)*6+aE*0.08+math.abs(ab(aD,af)-au)
-		aF+=math.max(0,av-ab(aD,aw))*12
-		aF+=math.max(0,math.min(av,ab(ae,af))-ac(ae,aD,af))*18
-		for aG,aH in aj.CrabCoconut do
-			local b=aH.End-ak
-			if b>=0 then
-				local c=ae:Lerp(aD,math.min(1,b*al/math.max(aE,0.01)))
-				aF+=math.max(0,23-ab(c,aG))*25+math.max(0,22-ab(aD,aG))*5
+local function ad(ae,af,ag,ah,ai,aj,ak,al,am,an)
+	local ao,ap=ah.Position,ah.Size
+	local aq,ar=math.max(1,ap.X/2-5),math.max(1,ap.Z/2-5)
+	local as,at=ae.X-af.X,ae.Z-af.Z
+	local au=math.atan2(at,as)
+	local av=if ai then 32 else 15
+	av=an or av
+	local aw=if ai then 26 else 8
+	local ay=af+ag*math.min(0.35,10/math.max(1,ag.Magnitude))
+	local aA,az=math.huge
+	for aB=0,23 do
+		local aC=(aB-11)*math.pi/12
+		local aD=au+aC*am
+		local aE=Vector3.new(math.clamp(af.X+av*math.cos(aD),ao.X-aq,ao.X+aq),
+			ae.Y,math.clamp(af.Z+av*math.sin(aD),ao.Z-ar,ao.Z+ar))
+		local aF=ab(ae,aE)
+		local aG=math.abs(aC-0.53)*6+aF*0.08+math.abs(ab(aE,af)-av)
+		aG+=math.max(0,aw-ab(aE,ay))*12
+		aG+=math.max(0,math.min(aw,ab(ae,af))-ac(ae,aE,af))*18
+		for aH,b in aj.CrabCoconut do
+			local c=b.End-ak
+			if c>=0 then
+				local d=ae:Lerp(aE,math.min(1,c*al/math.max(aF,0.01)))
+				aG+=math.max(0,23-ab(d,aH))*25+math.max(0,22-ab(aE,aH))*5
 			end
 		end
-		for aG,aH in aj.Avoid do
-			aF+=math.max(0,aH+3-ac(ae,aD,aG))*9+math.max(0,aH+3-ab(aD,aG))*12
+		for aH,b in aj.Avoid do
+			aG+=math.max(0,b+3-ac(ae,aE,aH))*9+math.max(0,b+3-ab(aE,aH))*12
 		end
-		if aF<az then az,ay=aF,aD end
+		if aG<aA then aA,az=aG,aE end
 	end
-	return ay
+	return az
 end
 local function ae(af,ag,ah,ai,aj,ak,al,am,an)
 	local ap,ao=math.huge
@@ -55455,182 +55512,263 @@ local am=a.E()
 local an,ao=0,0
 local ap=setmetatable({},{__mode="k"})
 local aq={windy="Windy Bee",crab="Coconut Crab",mondo="Mondo Chick",vicious="Vicious Bee"}
-local ar,as=0,0
-local at={}
-local function au(av)
-	local aw=aj.LastKill[aq[av] ] or 0
-	if av=="crab" then return math.max(aw,aj.LastKill.CoconutCrab or 0) end
-	if av=="vicious" then return math.max(aw,aj.LastKill["Gifted Vicious Bee"] or 0) end
-	return aw
+local ar = {king_beetle="King Beetle Cave",tunnel_bear="TunnelBear",commando="Commando Chick",snail="StumpSnail"}
+local as = {king_beetle="KingBeetle",tunnel_bear="TunnelBear",snail="StumpSnail"}
+local at = {snowbear="Snowbear",commando="Commando",stick_bug="StickBug"}
+aq.king_beetle,aq.tunnel_bear,aq.snail="King Beetle","Tunnel Bear","Stump Snail"
+aq.commando,aq.snowbear,aq.stick_bug="Commando Chick","Snowbear","Stick Bug"
+local au,av,aw = {},{},{}
+local function ay(az,aA)
+	local aB=av[az] or {wins=0,loot=0}
+	av[az]=aB
+	aB.wins+=1
+	aB.loot+=aA or 0
+	local aC=ac.GetUpdateEvent"boss_summary"	if not aC then return end
+	local aD={}
+	for aE,aF in av do table.insert(aD,am(aq[aE]).." · "..aF.wins.." / "..aF.loot) end
+	table.sort(aD)
+	aC(table.concat(aD,"\n"))
 end
-
-local function av(aw,ay,az)
-	local aA=ac.GetUpdateEvent"boss_status"	if aA then aA(am(aq[aw]).." · "..am(ay)..(if az then " "..az else "")) end
-end
-
-local function aw(ay)
-	if ay and ay.Parent then return ay:FindFirstChild"HumanoidRootPart"or ay.PrimaryPart end
-end
-
-local function ay(az)
-	local aA=aw(az)
-	if not aA then return end
-	local aB=af.Find(aA.Position)
-	if aB and af.FieldNames[aB] then return aB end
-end
-
 local function az(aA)
-	if ad.crab and aw(aj.CocoCrab) and aA>=(ap[aj.CocoCrab] or 0) then
+	if as[aA] then return aj[as[aA] ] end
+	for aB in aj[at[aA] ] or {} do
+		local aC=aB:FindFirstChild"Target"
+if aB.Parent and (not aC or not aC.Value or aC.Value==ai.LocalPlayer or aC.Value==ae.Character) then return aB end
+	end
+end
+local function aA(aB,aC)
+	local aD=if aB=="crab" and ad.crab_oil and not ah.GetBuffInfo"Oil"then "Oil"
+		elseif ad.stingers and ad.stingers_wl[aq[aB] ] and not ah.GetBuffInfo"Stinger"then "Stinger" else nil
+	if not aD or (aw[aD] or 0)>aC then return end
+	local aE=ah.Cache()
+	if (aE.Eggs[aD] or 0)<=(ad.combat_reserve or 0) then return end
+	aw[aD]=aC+(if aD=="Oil" then 600 else 30)
+	ah.Event.PlayerActivesCommand{Name=aD}
+end
+local aB,aC=0,0
+local aD={}
+local function aE(aF)
+	local aG=aj.LastKill[aq[aF] ] or 0
+	if ar[aF] then return math.max(aG,aj.LastKill[ar[aF] ] or 0) end
+	if aF=="crab" then return math.max(aG,aj.LastKill.CoconutCrab or 0) end
+	if aF=="vicious" then return math.max(aG,aj.LastKill["Gifted Vicious Bee"] or 0) end
+	return aG
+end
+
+local function aF(aG,aH,b)
+	local c=ac.GetUpdateEvent"boss_status"
+if c then c(am(aq[aG]).." · "..am(aH)..(if b then " "..b else "")) end
+end
+
+local function aG(aH)
+	if aH and aH.Parent then return aH:FindFirstChild"HumanoidRootPart"or aH.PrimaryPart end
+end
+
+local function aH(b)
+	local c=aG(b)
+	if not c then return end
+	local d=af.Find(c.Position)
+	if d and af.FieldNames[d] then return d end
+end
+
+local function b(c)
+	if ad.vicious and ad.gifted_first and aj.Vicious and aj.Vicious.Gifted then
+		local d=aj.Vicious
+		if aG(d.Instance) and c>=(ap[d.Instance] or 0) and d.Lvl>=ad.vicious_min and d.Lvl<=ad.vicious_max
+			and (not ad.vicious_daily or ad.vicious_ignore or not aj.LastKill["Vicious Bee"]) then
+			return "vicious",d.Instance,d.Field
+		end
+	end
+	for d,e in {"snowbear","stick_bug","commando","king_beetle","tunnel_bear","snail"} do
+		if not ad[e] then continue end
+		local f=az(e)
+		if aG(f) and c>=(ap[f] or 0) then
+			return e,f,if ar[e] and e~="snail" then nil else aH(f)
+		end
+	end
+	if ad.crab and aG(aj.CocoCrab) and c>=(ap[aj.CocoCrab] or 0) then
 		return "crab",aj.CocoCrab,"Coconut Field"
 	end
-	if ad.windy and (not ad.windy_degrade or as<ad.windy_max_kills) then
-		for aB in aj.WindyMob do
-			local aC=tonumber(aB.Name:match"%d+")
-			local aD=ay(aB)
-			if aD and aA>=(ap[aB] or 0) and (not aC or aC>=ad.windy_min and aC<=ad.windy_max) then
-				return "windy",aB,aD
+	if ad.windy and (not ad.windy_degrade or aC<ad.windy_max_kills) then
+		for d in aj.WindyMob do
+			local e=tonumber(d.Name:match"%d+")
+			local f=aH(d)
+			if f and c>=(ap[d] or 0) and (not e or e>=ad.windy_min and e<=ad.windy_max) then
+				return "windy",d,f
 			end
 		end
 	end
-	local aB=aj.Vicious
-	if ad.vicious and aB and aw(aB.Instance) and aA>=(ap[aB.Instance] or 0)
-		and (not ad.vicious_gifted or aB.Gifted) and aB.Lvl>=ad.vicious_min and aB.Lvl<=ad.vicious_max
-		and (not ad.vicious_daily or ad.vicious_ignore and aB.Gifted or not aj.LastKill["Vicious Bee"]) then
-		return "vicious",aB.Instance,aB.Field
+	local d=aj.Vicious
+	if ad.vicious and d and aG(d.Instance) and c>=(ap[d.Instance] or 0)
+		and (not ad.vicious_gifted or d.Gifted) and d.Lvl>=ad.vicious_min and d.Lvl<=ad.vicious_max
+		and (not ad.vicious_daily or ad.vicious_ignore and d.Gifted or not aj.LastKill["Vicious Bee"]) then
+		return "vicious",d.Instance,d.Field
 	end
-	if ad.mondo and aw(aj.Mondo) and aA>=(ap[aj.Mondo] or 0) then
+	if ad.mondo and aG(aj.Mondo) and c>=(ap[aj.Mondo] or 0) then
 		return "mondo",aj.Mondo,"Mountain Top Field"
 	end
-	if ad.crab and not aj.CocoCrab and aA>=ao and af.FieldNames["Coconut Field"] then
-		ao=aA+15
+	for e,f in ar do
+		if not ad[e] or c<(au[e] or 0) or az(e) then continue end
+		au[e]=c+35
+		local g=workspace:FindFirstChild"MonsterSpawners"
+local h=g and g:FindFirstChild(f)
+		if h and ah.IsMobReady(f) then
+			local i=h:FindFirstChild"Territory"
+local j=i and i:IsA"ObjectValue"and i.Value or h
+			if j:IsA"Model"or j:IsA"BasePart"then
+				return e,nil,if e=="snail" then "Stump Field" else nil,j:GetPivot().Position
+			end
+		end
+	end
+	if ad.crab and not aj.CocoCrab and c>=ao and af.FieldNames["Coconut Field"] then
+		ao=c+15
 		if ah.IsMobReady"CoconutCrab"then return "crab",nil,"Coconut Field" end
 	end
 end
 
-local function aA(aB,aC,aD)
-	local aE=aD-aB.Position
-	local aF=aE.Magnitude
-	if aF<0.25 then aC:Move(Vector3.zero,false) task.wait(0.08) return end
-	if not ad.boss_tween then
-		aC:Move(aE.Unit,false)
+local function c(d,e,f,g)
+	local h=f-d.Position
+	local i=h.Magnitude
+	if i<0.25 then e:Move(Vector3.zero,false) task.wait(0.08) return end
+	if not g then
+		e:Move(h.Unit,false)
 		task.wait(0.1)
 		return
 	end
-	aC:Move(Vector3.zero,false)
-	local aG=math.min(0.14,aF/ad.boss_speed)
-	local aH=aE.Unit*aG*ad.boss_speed
-	local b=ai.TweenService:Create(aB,TweenInfo.new(aG,Enum.EasingStyle.Linear),{CFrame=aB.CFrame+aH})
-	b:Play()
-	task.wait(aG)
-	b:Cancel()
+	e:Move(Vector3.zero,false)
+	local j=math.min(0.14,i/ad.boss_speed)
+	local k=h.Unit*j*ad.boss_speed
+	local m=ai.TweenService:Create(d,TweenInfo.new(j,Enum.EasingStyle.Linear),{CFrame=d.CFrame+k})
+	m:Play()
+	task.wait(j)
+	m:Cancel()
 end
 
-local function aB(aC,aD,aE,aF)
-	local aG,aH=ae.Root,ae.Humanoid
-	local function b()
-		return ae.Active and ad.autofarm and ad[aD] and not aC.Cancelled and not aC.Cancelled2
-			and ae.Root==aG and aH.Health>0 and aG.Parent~=nil
+local function d(e,f,g,h,i)
+	local j,k=ae.Root,ae.Humanoid
+	local function m()
+		return ae.Active and ad.autofarm and ad[f] and not e.Cancelled and not e.Cancelled2
+			and ae.Root==j and k.Health>0 and j.Parent~=nil
 	end
-	local c=workspace.FlowerZones:FindFirstChild(aF)
-	if not c or not af.FieldNames[aF] then return end
-	local d=os.clock()
-	local function e()
-		af.Set(aF)
-		if af.Find(aG.Position)==aF then return true end
-		local f=c.Position
-		if aD=="crab" then f+=Vector3.new(0,0,-10) end
-		return ag.Move(f,aF) and af.Find(aG.Position)==aF
+	local n=h and workspace.FlowerZones:FindFirstChild(h)
+	if not n and not h then
+		i=i or (aG(g) and aG(g).Position)
+		if not i then return end
+		n={Position=i,Size=Vector3.new(46,8,46)}
+	elseif not n or not af.FieldNames[h] then return end
+	local o=ad["tactic_"..f]
+	local p=o=="Tween" or (o~="Walk" and ad.boss_tween)
+	local q=0
+	local r=os.clock()
+	local function s()
+		if not h then return (j.Position-i).Magnitude<28 or ag.Move(i,aq[f]) end
+		af.Set(h)
+		if af.Find(j.Position)==h then return true end
+		local t=n.Position
+		if f=="crab" then t+=Vector3.new(0,0,-10) end
+		return ag.Move(t,h) and af.Find(j.Position)==h
 	end
-	if not e() or not b() then
-		if aE then ap[aE]=os.clock()+6 end
+	if not s() or not m() then
+		if g then ap[g]=os.clock()+6 end
 		return
 	end
-	if not aE then
-		local f=os.clock()+6
-		while b() and not aw(aj.CocoCrab) and os.clock()<f do task.wait(0.15) end
-		aE=aj.CocoCrab
-		ao=os.clock()+30
+	if not g then
+		local t=os.clock()+6
+		repeat
+			g=if f=="crab" then aj.CocoCrab else az(f)
+			if aG(g) then break end
+			task.wait(0.15)
+		until not m() or os.clock()>=t
+		if f=="crab" then ao=os.clock()+30 end
 	end
-	if not aE or not b() then return end
-	local f=aw(aE)
-	local g=if f then f.Position else aG.Position
-	local h=1
-	local i,j=os.clock(),aG.Position
-	local k=aH.Health
-	local n,m=false
-	local o=aE:FindFirstChildOfClass"Humanoid"
-av(aD,"Dodging attacks")
-	while b() and os.clock()-d<(if aD=="crab" then 7200 else 300) do
-		local p=os.clock()
-		local q=au(aD)
-		if q>d or o and o.Health<=0 then n=true break end
-		f=aw(aE)
-		if not f then
-			if not m then m=p aH:Move(Vector3.zero,false) end
-			if p-m>2.5 then break end
+	if not g or not m() then return end
+	local t=aG(g)
+	local u=if t then t.Position else j.Position
+	local v=1
+	local w,x=os.clock(),j.Position
+	local y=k.Health
+	local A,z=false
+	local B=g:FindFirstChildOfClass"Humanoid"
+aF(f,"Dodging attacks")
+	while m() and os.clock()-r<(if f=="crab" or f=="snail" then 7200 else 300) do
+		local C=os.clock()
+		local D=aE(f)
+		if D>r or B and B.Health<=0 then A=true break end
+		t=aG(g)
+		if not t then
+			if not z then z=C k:Move(Vector3.zero,false) end
+			if C-z>2.5 then break end
 			task.wait(0.1)
 			continue
 		end
-		m=nil
-		g=f.Position
-		local r=ay(aE)
-		if aD=="windy" and r and r~=aF then
-			aF=r
-			c=workspace.FlowerZones:FindFirstChild(aF)
-			if not c or not e() then break end
+		z=nil
+		u=t.Position
+		local E=aH(g)
+		if (f=="windy" or f=="stick_bug") and E and E~=h then
+			h=E
+			n=workspace.FlowerZones:FindFirstChild(h)
+			if not n or not s() then break end
 			continue
 		end
-		if ak.Distance(aG.Position,j)>1 then
-			i,j=p,aG.Position
-		elseif p-i>5 then
+		if ak.Distance(j.Position,x)>1 then
+			w,x=C,j.Position
+		elseif C-w>5 then
 
 break
 		end
-		if aH.Health<k then h=-h end
-		k=aH.Health
-		local s=ak.Dodge(aG.Position,g,f.AssemblyLinearVelocity,c,aD=="crab",aj,p,
-			if ad.boss_tween then ad.boss_speed else aH.WalkSpeed,h)
-		aA(aG,aH,s)
+		if k.Health<y then v=-v end
+		y=k.Health
+		if C-q>=1 then
+			q=C
+			if B then aF(f,"HP",math.ceil(B.Health)) end
+			if ad.stingers or f=="crab" and ad.crab_oil then aA(f,C) end
+		end
+		local F=ak.Dodge(j.Position,u,t.AssemblyLinearVelocity,n,f=="crab",aj,C,
+			if p then ad.boss_speed else k.WalkSpeed,v,ad["radius_"..f])
+		c(j,k,F,p)
 	end
-	aH:Move(Vector3.zero,false)
-	ap[aE]=os.clock()+(if n then 60 else 5)
-	if not ae.Active or not ad.autofarm or ae.Root~=aG or aH.Health<=0 then return end
-	if not n then av(aD,"Boss lost") return end
-	at[aD]=os.clock()+2
-	if aD=="windy" then as+=1 end
-	if aD=="crab" then ao=os.clock()+60 end
-	av(aD,"Collecting boss rewards")
-	local p=al(aC,g,aF,true,os.clock(),ad.boss_loot_time)
-	av(aD,"Rewards collected",p)
+	k:Move(Vector3.zero,false)
+	ap[g]=os.clock()+(if A then 60 else 5)
+	if not ae.Active or not ad.autofarm or ae.Root~=j or k.Health<=0 then return end
+	if not A then aF(f,"Boss lost") return end
+	aD[f]=os.clock()+2
+	if f=="windy" then aC+=1 end
+	if f=="crab" then ao=os.clock()+60 end
+	aF(f,"Collecting boss rewards")
+	local C=al(e,u,h,true,os.clock(),ad.boss_loot_time)
+	ay(f,C)
+	aF(f,"Rewards collected",C)
 end
 
-ab.Add("bosses",function(aC)
-	local aD=os.clock()
-	if aD<an or not (ad.windy or ad.crab or ad.mondo or ad.mondo_loot or ad.vicious) then return true end
-	an=aD+0.75
-	local aE=math.floor(os.time()/86400)
-	if aE~=ar then ar,as=aE,0 end
+ab.Add("bosses",function(e)
+	local f=os.clock()
+	if f<an or not (ad.windy or ad.crab or ad.mondo or ad.mondo_loot or ad.vicious or ad.snail or ad.king_beetle or ad.tunnel_bear or ad.commando or ad.snowbear or ad.stick_bug) then return true end
+	an=f+0.75
+	local g=math.floor(os.time()/86400)
+	if g~=aB then aB,aC=g,0 end
 	if ah.InRoboRound() then return true end
 
-for aF in aq do
-		local aG=au(aF)
-		if (ad[aF] or aF=="mondo" and ad.mondo_loot) and aG>(at[aF] or 0) and aD-aG<7 then
-			at[aF]=aD+2
-			local aH=ae.Root.Position
-			local b=af.Find(aH)
-			if not b then continue end
-			if aF=="windy" then as+=1 end
-			av(aF,"Collecting boss rewards")
-			local c=al(aC,aH,b,true,aG,ad.boss_loot_time)
-			av(aF,"Rewards collected",c)
+for h in aq do
+		local i=aE(h)
+		if (ad[h] or h=="mondo" and ad.mondo_loot) and i>(aD[h] or 0) and f-i<7 then
+			aD[h]=f+2
+			local j=ae.Root.Position
+			local k=af.Find(j)
+			if not k then continue end
+			if h=="windy" then aC+=1 end
+			aF(h,"Collecting boss rewards")
+			local m=al(e,j,k,true,i,ad.boss_loot_time)
+			ay(h,m)
+	aF(h,"Rewards collected",m)
 			return false
 		end
 	end
-	local aF,aG,aH=az(aD)
-	if not aF then return true end
-	local b,c=pcall(aB,aC,aF,aG,aH)
+	local h,i,j,k=b(f)
+	if not h then return true end
+	if ad.baby_love and not ah.GetBuffInfo"Baby Love"then aF(h,"Waiting for Baby Love") return true end
+	local m,n=pcall(d,e,h,i,j,k)
 	if ae.Humanoid then ae.Humanoid:Move(Vector3.zero,false) end
-	if not b then an=os.clock()+5 error(c) end
+	if not m then an=os.clock()+5 error(n) end
 	return false
 end)
 ab.EnabledTasks.bosses=true

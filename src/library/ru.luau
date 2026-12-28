@@ -1,6 +1,13 @@
 -- Only translate display strings. Keep IDs, game values and tab names stable.
 const labels: { [string]: string } = {
 	["Draw Pathfinding Routes"] = "Показывать маршруты",
+	["Additional targets"] = "Дополнительные цели",
+	["Prefer Gifted Vicious"] = "Сначала одарённая Vicious",
+	["Combat reserve"] = "Запас масла и жал",
+	["Wins / loot"] = "Победы / добыча",
+	["Tactics"] = "Тактика",
+	["Orbit radius"] = "Радиус обхода",
+	["Waiting for Baby Love"] = "Ожидание Baby Love",
 	["Diagnostics"] = "Диагностика",
 	["Runtime"] = "Состояние",
 	["Error log"] = "Журнал ошибок",

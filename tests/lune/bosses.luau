@@ -33,7 +33,7 @@ local mods={
 	["@s/features/battle"]=battle,["@s/listeners/state"]={Items=items},
 	["@s/movement/field"]={Set=function() end,FieldNames={[field]=true},Find=function() return field end},
 	["@s/remotes"]={InRoboRound=function() return false end,IsMobReady=function() return false end},
-	["@s/movement"]={},["@s/services"]={TweenService={Create=function(_,_,_,goals)
+	["@s/movement"]={Move=function() return true end},["@s/services"]={TweenService={Create=function(_,_,_,goals)
 		return {Play=function() ticks+=1 root.CFrame=goals.CFrame root.Position=root.CFrame.Position end,Cancel=function() end}
 	end}},
 	["@s/movement/token_walk"]={Reachable=function() return true end,Collect=function(ctx,pos,b,id)
@@ -48,7 +48,7 @@ local function load(path)
 	setfenv(fn,setmetatable({Vector3=V,Enum=r.Enum,TweenInfo={new=function() end},
 		workspace={FlowerZones={FindFirstChild=function() return zone end}},
 		require=function(key) return assert(mods[key],key) end,os={clock=function() return now end,time=os.time},
-		task={wait=function(dt) now+=dt assert(now<180) onWait() end}},{__index=getfenv()}))
+		task={wait=function(dt) now+=dt assert(now<300) onWait() end}},{__index=getfenv()}))
 	return fn()
 end
 mods["@s/features/rewards"]=load("features/rewards")
@@ -81,3 +81,16 @@ onWait=function() end
 assert(run({})==false and pickups==4)
 assert(run({})==true and pickups==4)
 print("Late kill delivery triggers a single pickup pass")
+cfg.windy=false
+for index,row in {{"snail","StumpSnail"},{"king_beetle","KingBeetle"},{"tunnel_bear","TunnelBear"},{"commando","Commando"},{"stick_bug","StickBug"},{"snowbear","Snowbear"}} do
+	local boss=table.clone(model)
+	local hp={Health=100}
+	boss.FindFirstChildOfClass=function() return hp end
+	items[row[2]]=if index<4 then boss else {[boss]=true}
+	cfg[row[1]]=true
+	now+=2
+	onWait=function() hp.Health=0 end
+	assert(run({})==false,row[1])
+	cfg[row[1]]=false
+end
+print("Six additional live boss targets and HP completion passed")

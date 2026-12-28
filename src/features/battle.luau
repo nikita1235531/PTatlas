@@ -9,12 +9,13 @@ local function segment(a,b,p)
 	local t=math.clamp(((p.X-a.X)*x+(p.Z-a.Z)*z)/math.max(x*x+z*z,0.001),0,1)
 	return distance(a:Lerp(b,t),p)
 end
-local function dodge(start,enemy,velocity,zone,crab,items,now,speed,side)
+local function dodge(start,enemy,velocity,zone,crab,items,now,speed,side,customRadius)
 	local center,size=zone.Position,zone.Size
 	local w,h=math.max(1,size.X/2-5),math.max(1,size.Z/2-5)
 	local dx,dz=start.X-enemy.X,start.Z-enemy.Z
 	local angle=math.atan2(dz,dx)
 	local radius=if crab then 32 else 15
+	radius=customRadius or radius
 	local safe=if crab then 26 else 8
 	local future=enemy+velocity*math.min(0.35,10/math.max(1,velocity.Magnitude))
 	local best,score=nil,math.huge
