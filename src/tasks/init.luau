@@ -71,8 +71,8 @@ const function run_task(data: Types.Task, fallback: boolean): (boolean | string)
 	if not last or now - last >= TASK_ERROR_INTERVAL then
 		last_task_error[data.Name] = now
 
-		const notify = assert(State.Notify)
-		notify(`Task Error: {data.Name}`, tostring(result), { Type = "error", Persistent = true })
+		local shown = State.Notify and pcall(State.Notify, `Task Error: {data.Name}`, tostring(result), { Type = "error", Persistent = true })
+		if not shown then warn("Task Error", data.Name, result) end
 	end
 
 	return nil

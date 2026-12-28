@@ -10,7 +10,12 @@ local Remotes = require("@s/remotes")
 local Ready = require("@s/features/planters").Ready
 local Text = require("@s/library/preferences").Text
 local nextCheck, retry, seen = 0, {}, {}
-local function status(message)
+local lastStatus, keepUntil = "", 0
+local function status(message,hold)
+	if not hold and os.clock()<keepUntil and (message=="Waiting for growth" or message=="No local planters found") then return end
+	keepUntil=os.clock()+(hold or 0)
+	if message==lastStatus then return end
+	lastStatus=message
 	local update = Config.GetUpdateEvent("planter_status")
 	if update then update(Text(message)) end
 end
@@ -67,7 +72,7 @@ local function loot(context, pot)
 	local start = os.clock()
 	local last = start
 	Field.Set(pot.field)
-	while not stopped(context) and os.clock()-start < 10 do
+	while not stopped(context) and os.clock()-start < 14 do
 		local nearest, record, distance = nil, nil, math.huge
 		for id, token in Records do
 			if token.Field ~= pot.field or (token.Position-pot.pos).Magnitude > 28 then continue end
@@ -79,7 +84,7 @@ local function loot(context, pot)
 		if nearest and record then
 			Walk.Collect(context,record.Position,record.Bucket1,nearest)
 			last = os.clock()
-		elseif os.clock()-last > 1.8 then break end
+		elseif os.clock()-start >= 4 and os.clock()-last > 2.5 then break end
 		task.wait(0.1)
 	end
 end
@@ -120,6 +125,8 @@ local function plant(context,list,now)
 	nextPlant=now+15
 	status("Planting planter")
 	if Field.Find(State.Root.Position)~=field then Movement.Move(zone.Position,field) end
+	if stopped(context) then return true end
+	task.wait(0.45)
 	if stopped(context) or Field.Find(State.Root.Position)~=field then return true end
 	local fresh=read()
 	if not fresh then return true end
@@ -132,7 +139,7 @@ local function plant(context,list,now)
 		task.wait(0.25)
 		local after=read()
 		for id,p in after or {} do
-			if not fresh[id] and p.field==field then
+			if not fresh[id] and p.field==field and (not p.name or potKey(p.name)==potKey(name)) then
 				if key then cursor[key]=index end
 				cursor.replant[potKey(name)]=nil
 				status("Planter planted")
@@ -168,42 +175,76 @@ Manager.Add("planters", function(context)
 		return true
 	end
 	local id = pot.id
-	retry[id] = now + 6
-	status("Approaching planter")
-	-- Land next to the pot, never inside its collision volume.
-	local offset = State.Root.Position - pot.pos
-	local side = Vector3.new(offset.X,0,offset.Z)
-	local target = pot.pos + (if side.Magnitude > 0.1 then side.Unit else Vector3.xAxis)*4
-	if offset.Magnitude > 8 then
-		if not Movement.Move(target,pot.field) and (State.Root.Position-pot.pos).Magnitude > 14 then status("Planter out of range") return true end
-		if (State.Root.Position-pot.pos).Magnitude > 8 then
-			Movement.FarmParticle(target,2)
+	local root = State.Root
+	local function cancelled()
+		return stopped(context) or State.Root ~= root
+	end
+	local function approach(p,attempt)
+		local v = root.Position - p.pos
+		local side = Vector3.new(v.X,0,v.Z)
+		side = if side.Magnitude > 0.1 then side.Unit else Vector3.xAxis
+		if attempt == 2 then side = Vector3.new(-side.Z,0,side.X) end
+		local target = p.pos + side*4
+		if v.Magnitude > 7 then
+			status("Approaching planter")
+			Movement.Move(target,p.field)
+		end
+		if cancelled() then return end
+		if State.Humanoid.Move then State.Humanoid:Move(Vector3.zero,false) end
+		status("Waiting at planter")
+		task.wait(0.55)
+	end
+	local function complete()
+		status("Planter harvested",4)
+		if cfg.pot_repeat and cfg.planters_method=="Manual" then cursor.replant[potKey(pot.name)]=pot.field end
+		retry[id], seen[id], samples[id] = nil, nil, nil
+		loot(context,pot)
+		-- Re-evaluate the next pot or replant before allowing setfield to run.
+		nextCheck, nextPlant = 0, 0
+		return false
+	end
+	local sent,missingSince=false,nil
+	local function confirmed(actors)
+		if not sent or not actors or actors[id] then missingSince=nil return false end
+		missingSince=missingSince or os.clock()
+		return os.clock()-missingSince>=0.45
+	end
+	for attempt=1,2 do
+		if cancelled() then return false end
+		approach(pot,attempt)
+		if cancelled() then return false end
+		-- Streaming can replace the part. Track the owner and ActorID instead.
+		local untilReady=os.clock()+2
+		local current
+		repeat
+			local records,active=read()
+			if confirmed(active) then return complete() end
+			local p=records and records[id]
+			if p and p.field==pot.field and Ready(cfg,p) then
+				pot=p
+				if (root.Position-p.pos).Magnitude<=8 then current=p break end
+			end
+			task.wait(0.15)
+		until cancelled() or os.clock()>=untilReady
+		if cancelled() then return false end
+		if current then
+			status(if attempt==1 then "Harvesting planter" else "Retrying harvest")
+			local ok=pcall(Remotes.Event.PlanterCollect,id)
+			sent=sent or ok
+			local deadline=os.clock()+(if ok then 5 else 0.6)
+			while os.clock()<deadline do
+				task.wait(0.15)
+				if cancelled() then return false end
+				local _,active=read()
+				if confirmed(active) then return complete() end
+			end
 		end
 	end
-	if stopped(context) then return false end
-	local fresh = read()
-	local current = fresh and fresh[id]
-	if not current or current.part ~= pot.part or not Ready(cfg,current) then return true end
-	if (State.Root.Position-current.pos).Magnitude > 9 then status("Planter out of range") return true end
-	status("Harvesting planter")
-	retry[id] = os.clock()+30
-	local ok = pcall(Remotes.Event.PlanterCollect,id)
-	local deadline = os.clock()+5
-	while ok and not stopped(context) and os.clock()<deadline do
-		task.wait(0.2)
-		local _, after = read()
-		if after and not after[id] then
-			status("Planter harvested")
-			if cfg.pot_repeat and cfg.planters_method=="Manual" then cursor.replant[potKey(pot.name)]=pot.field end
-			nextPlant=os.clock()+1
-			retry[id], seen[id], samples[id] = nil, nil, nil
-			loot(context,pot)
-			nextCheck = os.clock()+1
-			return false
-		end
+	if not cancelled() then
+		status(if sent then "Harvest unconfirmed" else "Planter not ready nearby",10)
+		retry[id]=os.clock()+12
 	end
-	if not stopped(context) then status("Harvest unconfirmed") end
-	return not stopped(context)
+	return false
 end)
 local function refresh()
 	nextCheck = 0

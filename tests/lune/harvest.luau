@@ -102,3 +102,40 @@ elapsed=140
 run({})
 assert(plants==1)
 print("Confirmed full harvest followed by one reusable replant passed")
+-- Simulate streamed replacement, a dropped request, temporary disappearance and delayed loot.
+cfg.pot_repeat=false
+cfg[prefix.."harvest"]=true
+local env=getfenv(code)
+local function mature()
+	return {IsMine=true,ActorID=77,PotModel=part,GrowthPercent=1,Type="BlueClay"}
+end
+list[1]=mature()
+local first,second,looted
+local items=modules["@s/listeners/state"].Items.TokensIdMap
+local walker=modules["@s/movement/token_walk"]
+walker.Reachable=function() return true end
+walker.Collect=function(_,_,_,id) looted=id items[id]=nil end
+modules["@s/remotes"].Event.PlanterCollect=function(id)
+	assert(id==77 and (root.Position-part.Position).Magnitude<=8)
+	if not first then first=elapsed else assert(not second) second=elapsed end
+end
+local replacement={Parent=true,Position=part.Position,IsA=part.IsA}
+elapsed=200
+env.task.wait=function(dt)
+	elapsed+=dt
+	if not first then list[1].PotModel=replacement
+	elseif not second then
+		if elapsed-first<0.25 then list[1]=nil else list[1]=mature() end
+	elseif elapsed-second>0.5 then
+		list[1]=nil
+		if elapsed-second>4 and not looted then items[42]={Position=part.Position,Field="X"} end
+	end
+end
+assert(run({})==false)
+assert(first>=200.5 and second-first>=5 and looted==42 and status=="Planter harvested")
+local ctx={}
+list[1]=mature()
+elapsed=250
+env.task.wait=function(dt) elapsed+=dt ctx.Cancelled=true end
+assert(run(ctx)==false and elapsed<251)
+print("Replaced planter part, dropped request, delayed loot and cancellation passed")

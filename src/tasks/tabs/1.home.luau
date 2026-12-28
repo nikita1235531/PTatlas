@@ -39,7 +39,7 @@ local tail = 0
 local last_hour_honey = 0
 local last_honey = honey.Value
 
-local honey_start = last_honey
+local gained = 0
 local start = os.clock()
 local previous = start
 local previousField: string? = nil
@@ -58,7 +58,6 @@ Tasks.Add("home", function()
 		const elapsed = now - start
 
 		const current_honey = honey.Value
-		const gained = current_honey - honey_start
 
 		const delta = current_honey - last_honey
 		last_honey = current_honey
@@ -78,6 +77,7 @@ Tasks.Add("home", function()
 		previous = now
 
 		if delta > 0 then
+			gained += delta
 			tail += 1
 			history_time[tail] = now
 			history_gain[tail] = delta
@@ -118,7 +118,7 @@ OnChange("reset_stats", function()
 	Session.Reset()
 	previousField = nil
 	const current_honey = honey.Value
-	honey_start = current_honey
+	gained = 0
 	last_honey = current_honey
 	last_hour_honey = 0
 
