@@ -34,9 +34,9 @@ const function CreateContents(parent: Frame)
 	text_box.BorderSizePixel = 0
 	text_box.ClearTextOnFocus = false
 	text_box.Font = Enum.Font.GothamMedium
-	text_box.PlaceholderColor3 = Color3.fromRGB(200, 200, 200)
+	text_box.PlaceholderColor3 = Utils.Muted
 	Prefs.Watch(text_box, function() text_box.PlaceholderText = Prefs.Text("Find a setting to pin…") end)
-	text_box.TextColor3 = Color3.fromRGB(200, 200, 200)
+	text_box.TextColor3 = Utils.Text
 	text_box.TextSize = 13
 	text_box.TextXAlignment = Enum.TextXAlignment.Left
 	text_box.Size = UDim2.new(1, 0, 0, 30)
@@ -48,7 +48,7 @@ const function CreateContents(parent: Frame)
 	const result_count = Instance.new("TextLabel")
 	result_count.BackgroundTransparency = 1
 	result_count.Font = Enum.Font.GothamMedium
-	result_count.TextColor3 = Color3.fromRGB(200, 200, 200)
+	result_count.TextColor3 = Utils.Text
 	result_count.TextSize = 11
 	result_count.TextXAlignment = Enum.TextXAlignment.Left
 	result_count.Text = "Введите название или раздел."
@@ -88,7 +88,7 @@ const function CloneResult()
 		title.Name = "Title"
 		title.BackgroundTransparency = 1
 		title.Font = Enum.Font.GothamMedium
-		title.TextColor3 = Color3.fromRGB(200, 200, 200)
+		title.TextColor3 = Utils.Text
 		title.TextSize = 13
 		title.Font = Enum.Font.GothamBold
 		title.TextTruncate = Enum.TextTruncate.AtEnd
@@ -101,7 +101,7 @@ const function CloneResult()
 		path.Name = "Path"
 		path.BackgroundTransparency = 1
 		path.Font = Enum.Font.Gotham
-		path.TextColor3 = Color3.fromRGB(165, 165, 165)
+		path.TextColor3 = Utils.Muted
 		path.TextTransparency = 0.1
 		path.TextSize = 11
 		path.TextTruncate = Enum.TextTruncate.AtEnd
@@ -115,7 +115,7 @@ const function CloneResult()
 		value.BackgroundColor3 = Utils.ObjectLightColor
 		value.BorderSizePixel = 0
 		value.Font = Enum.Font.GothamMedium
-		value.TextColor3 = Color3.fromRGB(200, 200, 200)
+		value.TextColor3 = Utils.Text
 		value.TextSize = 12
 		value.TextTruncate = Enum.TextTruncate.AtEnd
 		value.Position = UDim2.new(0.68, -8, 0.25, 0)
@@ -143,7 +143,7 @@ const function CloneResult()
 			const stroke = Instance.new("Frame")
 			stroke.Name = "Stroke"
 			stroke.AnchorPoint = Vector2.new(0.5, 0.5)
-			stroke.BackgroundColor3 = Color3.fromRGB(171, 171, 171)
+			stroke.BackgroundColor3 = Utils.Ice
 			stroke.BorderSizePixel = 0
 			stroke.Rotation = if i == 1 then 231 else 129
 			stroke.Position = UDim2.fromOffset(8, if i == 1 then 6 else 10)

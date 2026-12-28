@@ -50,7 +50,7 @@ return function(title_text: string): Types.UI
 	main.Active = true
 	main.BackgroundColor3 = Utils.TabsBackColor
 	main.BackgroundTransparency = 0.09
-	Utils.AddBorder(main, Color3.fromRGB(65, 65, 65))
+	Utils.AddBorder(main, Color3.fromHex("304571"))
 	main.BorderSizePixel = 0
 	main.ClipsDescendants = true
 	AddCorner(main, 10)
@@ -120,6 +120,7 @@ return function(title_text: string): Types.UI
 
 	screen.Destroying:Connect(function()
 		State.Active = false
+		require("@s/movement/pathfinding/route_tween").Cancel()
 		CloseWebsocket()
 
 		Listeners.DisconnectAll()

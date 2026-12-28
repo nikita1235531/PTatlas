@@ -11,6 +11,7 @@ const FindNodesModule = require("@s/movement/pathfinding/find_nodes")
 const FindNodes = FindNodesModule.Find
 const HasObstacle = FindNodesModule.HasObstacle
 
+const TweenRoute = require("@s/movement/pathfinding/route_tween")
 const Walk = require("@s/movement/walk")
 const DistanceSq = Walk.HorizontalDistanceSquared
 const Stopped = Walk.Stopped
@@ -93,29 +94,6 @@ const function GetPath(
 	return Search(waypoints, connections, from, to, start, destination, cannon_links, blocked, start_blocked)
 end
 
--- Retain custom route actions and jumps. Only interpolate ordinary walking segments.
-const function TweenSegment(humanoid: Humanoid, root: BasePart, target: Vector3): boolean
-	const distance = (target - root.Position).Magnitude
-	if distance < 1 then return true end
-	humanoid:Move(Vector3.zero, false)
-	const speed = math.clamp(StateConfig.route_tween_speed or 24, 8, 60)
-	const tween = Services.TweenService:Create(root, TweenInfo.new(distance / speed, Enum.EasingStyle.Linear), {
-		CFrame = CFrame.new(target) * root.CFrame.Rotation,
-	})
-	tween:Play()
-	while tween.PlaybackState == Enum.PlaybackState.Playing do
-		if Stopped(humanoid) or not StateConfig.route_tween or State.Root ~= root or not root.Parent then
-			tween:Cancel()
-			break
-		end
-		Services.RunService.Heartbeat:Wait()
-	end
-	const reached = tween.PlaybackState == Enum.PlaybackState.Completed and not Stopped(humanoid)
-		and State.Root == root and (target - root.Position).Magnitude <= 4
-	tween:Destroy()
-	return reached
-end
-
 const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boolean
 	const character = State.Character
 	const humanoid = State.Humanoid
@@ -148,7 +126,9 @@ const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boo
 	const overlay = if draw_route then draw_route.Draw(root.Position, path) else nil
 	local success = true
 
-	for i, point in path do
+	local i = 1
+	while i <= #path do
+		const point = path[i]
 		if Stopped(humanoid) then
 			success = false
 			break
@@ -163,7 +143,9 @@ const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boo
 				break
 			end
 		elseif StateConfig.route_tween and not should_jump then
-			if not TweenSegment(humanoid, root, point.Position) then
+			const first = i
+			while i < #path and path[i + 1].Label == "" do i += 1 end
+			if not TweenRoute.Run(character, humanoid, root, path, first, i) then
 				success = false
 				break
 			end
@@ -199,6 +181,7 @@ const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boo
 				break
 			end
 		end
+		i += 1
 	end
 
 	humanoid:Move(Vector3.zero, false)

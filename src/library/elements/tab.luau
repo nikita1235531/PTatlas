@@ -41,7 +41,7 @@ const function clone_tab_button()
 
 	const button = Instance.new("TextButton") :: TabButtonInstance
 	button.AutoButtonColor = false
-	button.BackgroundColor3 = Color3.new(1, 1, 1)
+	button.BackgroundColor3 = Color3.fromHex("3351DB")
 	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
 	button.Text = ""
@@ -170,7 +170,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 		section.Font = Enum.Font.GothamMedium
 		section.TextSize = 10
 		section.TextXAlignment = Enum.TextXAlignment.Left
-		section.TextColor3 = Color3.fromRGB(154, 154, 154)
+		section.TextColor3 = Color3.fromHex("91A4D0")
 		Prefs.Bind(section, if title == "Farming" then "   ACTIVITIES" else "   TOOLS")
 		section.Visible = ui.TabButtons.Size.X.Offset > 40
 		section.Parent = ui.TabButtons
@@ -182,7 +182,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 	marker.Size = UDim2.fromOffset(3, 0)
 	marker.Position = UDim2.fromScale(0, 0.5)
 	marker.BackgroundTransparency = 1
-	marker.BackgroundColor3 = Color3.new(1,1,1)
+	marker.BackgroundColor3 = Utils.Ice
 	AddCorner(marker, 2)
 	marker.Parent = button
 	button.Parent = ui.TabButtons
@@ -383,9 +383,9 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 				TextColor3 = if visible then Color3.new(1, 1, 1) else Utils.Muted,
 			})
 			Motion.Play(button.ImageLabel, Utils.Tween16, {
-				ImageColor3 = if visible then Color3.fromRGB(209, 209, 209) else Utils.Muted,
+				ImageColor3 = if visible then Utils.Ice else Utils.Muted,
 			})
-			tween_button(button, if visible then 0.91 else 1)
+			tween_button(button, if visible then 0.29 else 1)
 		end
 	end
 

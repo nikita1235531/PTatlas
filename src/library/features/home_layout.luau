@@ -4,6 +4,9 @@ return function(width: number)
 	const wide = width >= 522
 	const left = if wide then math.floor((width - 10) * 0.52) else width
 	const right = if wide then left + 10 else 0
+	const lower = not wide and width < 368
+	const space = width - (if wide then 458 elseif lower then 189 else 284)
+	const beeHeight = math.max(0, math.min(if lower then 56 else 96, math.floor(space / 1.5)))
 	const side = math.max(0, math.floor((width - 108) / 2))
 	return {
 		Wide = wide,
@@ -18,7 +21,9 @@ return function(width: number)
 		TravelX = if slim then 10 + side else 92,
 		ResetX = if slim then 102 + side else 186,
 		ResetWidth = if slim then side else 72,
-		Bee = width >= 550 or (not wide and width >= 355),
+		BeeWidth = math.floor(beeHeight * 1.5),
+		BeeHeight = beeHeight,
+		BeeY = if lower then 122 else 50,
 		ChartTitle = math.clamp(width - right - 106, 0, 128),
 	}
 end

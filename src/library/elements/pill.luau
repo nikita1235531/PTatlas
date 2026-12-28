@@ -45,6 +45,7 @@ return function(bar: Frame)
 		return label
 	end
 	const earned = line(7,13,true)
+	earned.TextColor3 = Utils.Ice
 	const rate = line(25,10,false)
 	earned.Text = "PTatlas"
 	rate.Text = "—"
@@ -52,11 +53,11 @@ return function(bar: Frame)
 	for i = 1, 7 do
 		const dot = Instance.new("Frame")
 		dot.BorderSizePixel = 0
-		dot.BackgroundColor3 = Color3.new(1,1,1)
+		dot.BackgroundColor3 = if i == 7 then Utils.Pink else Utils.Ice
 		dot.BackgroundTransparency = 0.75
 		dot.Size = UDim2.fromOffset(4,4)
 		dot.Position = UDim2.new(1,-62 + i * 6,0,14)
-		Utils.AddCorner(dot, 2)
+		Utils.AddCorner(dot, 1)
 		dot.Parent = pill
 		dots[i] = dot
 	end

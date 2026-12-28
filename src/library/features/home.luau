@@ -2,9 +2,10 @@ const HomeLayout = require("@s/library/features/home_layout")
 const Prefs = require("@s/library/preferences")
 const Metrics = require("@s/library/features/metrics")
 const FormatNum = require("@s/utils/format").FormatNum
-const Comb = require("@s/library/elements/comb")
+const Grid = require("@s/library/elements/digital_grid")
+const Smiley = require("@s/library/elements/smiley")
 const Motion = require("@s/library/motion")
-const CreateLogo = require("@s/library/elements/bee")
+const DigitalBee = require("@s/library/elements/bee")
 const Types = require("@s/types")
 const Config = require("@s/core/config")
 const Utils = require("@s/library/utils")
@@ -13,7 +14,7 @@ const Highlight = require("@s/library/features/search/highlight")
 const Overview = require("@s/library/features/overview")
 
 const WHITE = Color3.fromRGB(250, 250, 250)
-const SUBTLE = Color3.fromRGB(218, 218, 218)
+const SUBTLE = Color3.fromHex("C3D4EF")
 const SHINE = TweenInfo.new(0.95, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 const POP = TweenInfo.new(0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 const FILL = TweenInfo.new(0.38, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out)
@@ -27,10 +28,10 @@ const function block(parent: Instance, color: Color3, radius: number)
 	return frame
 end
 
-const function tint(frame: GuiObject, a: string, b: string)
+const function tint(frame: GuiObject, a: string, b: string, vertical: boolean?)
 	const gradient = Instance.new("UIGradient")
 	gradient.Color = ColorSequence.new(Color3.fromHex(a), Color3.fromHex(b))
-	gradient.Rotation = 18
+	gradient.Rotation = if vertical then 90 else 18
 	gradient.Parent = frame
 end
 
@@ -38,7 +39,7 @@ const function card(parent: Instance, name: string, a: string, b: string)
 	const frame = block(parent, Color3.new(1, 1, 1), 9)
 	frame.Name = name
 	frame.ClipsDescendants = true
-	const border = Utils.AddBorder(frame, WHITE)
+	const border = Utils.AddBorder(frame, Utils.Ice)
 	border.Transparency = 0.87
 	frame.MouseEnter:Connect(function()
 		Motion.Play(border, Motion.Enter, { Transparency = 0.46 })
@@ -111,13 +112,13 @@ const function action(parent: Instance, title: string, x: number, y: number, wid
 	button.BackgroundColor3 = WHITE
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.GothamBold
-	button.TextColor3 = Color3.fromRGB(35, 35, 35)
+	button.TextColor3 = Color3.fromHex("101938")
 	button.TextSize = 11
 	button.Text = title
 	button.Position = UDim2.fromOffset(x, y)
 	button.Size = UDim2.fromOffset(width, 24)
 	Utils.AddCorner(button, 6)
-	tint(button, "FFFFFF", "DDDDDD")
+	tint(button, "FFFFFF", "D6E8FF")
 	Motion.Button(button)
 	button.Activated:Connect(fn)
 	button.Parent = parent
@@ -148,24 +149,20 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		})
 	end
 
-	const hero = card(root, "Session", "101010", "505050")
-	const pattern = Comb(hero)
+	const hero = card(root, "Session", "101D40", "2638CA")
+	const pattern = Grid(hero)
 	const shine = add_shine(hero)
-	const mark = CreateLogo(hero, 76)
+	const mark = DigitalBee(hero, 96)
 	mark.AnchorPoint = Vector2.new(0.5, 0.5)
-	mark.Position = UDim2.new(1, -52, 0, 50)
-	mark.MouseEnter:Connect(function()
-		Motion.Play(mark, Motion.Enter, {Rotation = 8, Position = UDim2.new(1, -52, 0, 46)})
-	end)
-	mark.MouseLeave:Connect(function()
-		Motion.Play(mark, Motion.Enter, {Rotation = 0, Position = UDim2.new(1, -52, 0, 50)})
-	end)
+	const scale = Instance.new("UIScale")
+	scale.Parent = mark
 	const totals = {}
 	const stats = {}
 	for i, entry in { { "Session Honey", "session_honey" }, { "Honey per Hour", "honey_per_hour" } } do
 		const x = 16 + (i - 1) * 131
 		const caption = text(hero, entry[1], x, 9, 126, 11)
 		const total = bind(text(hero, "—", x, 25, 128, 24, true), entry[2])
+		if i == 2 then total.TextColor3 = Utils.Ice end
 		totals[i] = {caption,total}
 		index(entry[1], hero, "Section")
 	end
@@ -184,7 +181,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	const function show_stop(value: Types.ConfigValue)
 		stop.Text = Prefs.Text(if value == true then "Stop" else "Start")
 		stop.Interactable = true
-		stop.BackgroundTransparency = if value == true then 0 else 0.35
+		stop.BackgroundColor3 = if value == true then WHITE else Utils.Ice
 	end
 	Prefs.Watch(stop, function() show_stop(Config.State.autofarm) end)
 	stop.Destroying:Once(Config.Subscribe("autofarm", show_stop))
@@ -192,6 +189,8 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		Config.Set("route_tween", not Config.State.route_tween)
 	end)
 	const function show_mode(value: Types.ConfigValue)
+		travel.BackgroundColor3 = if value == true then Utils.Ice else Color3.fromHex("273B86")
+		travel.TextColor3 = if value == true then Utils.BackgroundColor else WHITE
 		travel.Text = "Tween · " .. Prefs.Text(if value == true then "On" else "Off")
 	end
 	Prefs.Watch(travel, function() show_mode(Config.State.route_tween) end)
@@ -201,7 +200,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		Config.RunAction("reset_stats")
 	end)
 	Prefs.Bind(reset, "Reset")
-	reset.BackgroundColor3 = Color3.fromRGB(69, 69, 69)
+	reset.BackgroundColor3 = Color3.fromHex("293A69")
 	reset.TextColor3 = WHITE
 	index("Start / Stop", stop, "Button")
 	index("Reset stats", reset, "Button")
@@ -209,8 +208,15 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	index("Server Uptime", hero, "Section")
 	index("Honey Last Hour", hero, "Section")
 
-	const now = card(root, "Now", "292929", "141414")
-	text(now, "Now", 12, 4, 90, 11, true)
+	const now = card(root, "Now", "192C52", "121C36")
+	text(now, "Now", 32, 4, 90, 11, true)
+	const mood = Smiley(now)
+	local full = false
+	const function updateMood()
+		mood(Config.State.autofarm, full)
+	end
+	updateMood()
+	now.Destroying:Once(Config.Subscribe("autofarm", updateMood))
 	const field_icon = image(now, 10, 23, 24)
 	const field = text(now, "—", 40, 19, 132, 11, true)
 	field.Size = UDim2.new(1, -154, 0, 16)
@@ -218,14 +224,15 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		field.Text = tostring(value)
 		field_icon.Image = Icons.Fields[field.Text] or Icons.Fields.None
 	end)
-	bind(text(now, "—", 40, 35, 108, 10), "home_status")
+	const status = bind(text(now, "—", 40, 35, 108, 10), "home_status")
+	status.Size = UDim2.new(1, -154, 0, 15)
 	const bag = text(now, "—", 0, 19, 98, 10)
 	bag.Position = UDim2.new(1, -110, 0, 19)
 	bag.TextXAlignment = Enum.TextXAlignment.Right
-	const track = block(now, Color3.fromRGB(35, 35, 35), 3)
+	const track = block(now, Color3.fromHex("101938"), 3)
 	track.Size = UDim2.fromOffset(94, 5)
 	track.Position = UDim2.new(1, -106, 0, 39)
-	const fill = block(track, Color3.fromRGB(200, 200, 200), 3)
+	const fill = block(track, Utils.Ice, 3)
 	fill.Size = UDim2.fromScale(0, 1)
 	local last_fill = 0
 	Config.BindUpdate(track, "home_backpack", function(value)
@@ -233,6 +240,9 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 			return
 		end
 		bag.Text = Prefs.Text("Backpack") .. (if value < 0 then "   —" else `   {math.round(100 * value)}%`)
+		full = value >= 1
+		updateMood()
+		fill.BackgroundColor3 = if full then Color3.fromHex("FF4756") else Utils.Ice
 		const width = math.clamp(value, 0, 1)
 		if last_fill ~= width then
 			last_fill = width
@@ -242,11 +252,11 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	index("Backpack", now, "Section")
 	index("Current field", now, "Section")
 
-	const bosses = card(root, "Bosses", "121212", "323232")
+	const bosses = card(root, "Bosses", "101933", "19274A")
 	text(bosses, "Boss Timers", 12, 5, 160, 12, true)
 	for i, boss in Overview.Bosses do
 		const y = 24 + 18 * (i - 1)
-		const dot = block(bosses, Color3.fromRGB(200, 200, 200), 3)
+		const dot = block(bosses, Utils.Ice, 1)
 		dot.Position = UDim2.fromOffset(13, y + 5)
 		dot.Size = UDim2.fromOffset(5, 5)
 		const bossTitle = text(bosses, boss[1], 26, y, 139, 11)
@@ -257,7 +267,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	end
 	index("Boss Timers", bosses, "Section")
 
-	const pots = card(root, "Planters", "292929", "171717")
+	const pots = card(root, "Planters", "18284A", "101A34")
 	text(pots, "Planters", 12, 4, 140, 12, true)
 	for i = 1, 3 do
 		const y = 23 + (i - 1) * 18
@@ -277,7 +287,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	end
 	index("Planter growth", pots, "Section")
 
-	const graph = card(root, "HoneyHistory", "242424", "111111")
+	const graph = card(root, "HoneyHistory", "172950", "0D1630")
 	const graphTitle = text(graph, "Honey · 60 min", 12, 8, 128, 12, true)
 	const peak = text(graph, "—", 0, 9, 77, 10)
 	peak.Position = UDim2.new(1, -89, 0, 9)
@@ -299,7 +309,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		bar.Position = UDim2.fromScale((i - 1) / 30, 1)
 		bar.Size = UDim2.new(1/30, -2, 0, 1)
 		bar.BackgroundTransparency = if i == 30 then 0 else 0.26
-		tint(bar, "FFFFFF", "8A8A8A")
+		tint(bar, if i == 30 then "FF94F3" else "96EDFF", if i == 30 then "EE39CC" else "375AFF", true)
 		columns[i] = bar
 	end
 	text(graph, "2 min per bar", 12, 104, 127, 10)
@@ -318,9 +328,10 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	end)
 	index("Honey · 60 min", graph, "Section")
 
-	const favorites = card(root, "Favorites", "1B1B1B", "242424")
+	const favorites = card(root, "Favorites", "111B37", "192549")
 	text(favorites, "Favorites", 12, 6, 115, 12, true)
 	const tip = text(favorites, "☆  Ctrl K", 0, 6, 70, 11)
+	tip.TextColor3 = Utils.Ice
 	tip.Position = UDim2.new(1, -84, 0, 6)
 	tip.TextXAlignment = Enum.TextXAlignment.Right
 	const shortcuts: {TextButton} = {}
@@ -349,7 +360,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 				openSearch()
 			end
 		end)
-		shortcut.BackgroundColor3 = Color3.fromRGB(54,54,54)
+		shortcut.BackgroundColor3 = Color3.fromHex("223562")
 		shortcut.Size = UDim2.new(1, -20, 0, 22)
 		shortcut.TextXAlignment = Enum.TextXAlignment.Left
 		shortcut.TextTruncate = Enum.TextTruncate.AtEnd
@@ -364,7 +375,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	const copy_discord = action(root, "Discord ↗", 0, 0, 100, function() Config.RunAction("discord_copy") end)
 	for _, link in {copy_link, copy_discord} do
 		link.TextColor3 = WHITE
-		link.BackgroundColor3 = Color3.fromRGB(42,42,42)
+		link.BackgroundColor3 = Color3.fromHex("1D3056")
 	end
 	index("Dashboard · Copy link", copy_link, "Button")
 	index("Copy Discord", copy_discord, "Button")
@@ -392,8 +403,9 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		const top = if wide then body else body + 290
 		root.Size = UDim2.new(1, 0, 0, top + 280)
 		hero.Size = UDim2.new(1, 0, 0, height)
-		mark.Visible = dims.Bee
-		pattern.Visible = mark.Visible
+		mark.Size = UDim2.fromOffset(dims.BeeWidth, dims.BeeHeight)
+		mark.Position = UDim2.new(1, -4 - dims.BeeWidth / 2, 0, dims.BeeY)
+		pattern.Visible = dims.BeeHeight >= 56 and dims.BeeY == 50
 		for i, row in stats do
 			row.Position = if wide
 				then UDim2.fromOffset(282, 18 + 22 * (i - 1))
@@ -422,10 +434,8 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 
 		shine.Offset = Vector2.new(-1, 0)
 		Motion.Play(shine, SHINE, { Offset = Vector2.new(1, 0) })
-		mark.Size = UDim2.fromOffset(57, 57)
-		mark.Rotation = -14
-		Motion.Play(mark, POP, { Size = UDim2.fromOffset(76, 76), Rotation = 0 })
-
+		scale.Scale = 0.82
+		Motion.Play(scale, POP, { Scale = 1 })
 	end
 
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)

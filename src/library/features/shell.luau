@@ -29,12 +29,12 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	panel.BackgroundColor3 = Color3.new(1,1,1)
 	const glass = Instance.new("UIGradient")
 	glass.Rotation = 80
-	glass.Color = ColorSequence.new(Color3.fromRGB(29,29,29), Color3.fromRGB(10,10,10))
+	glass.Color = ColorSequence.new(Color3.fromHex("101B38"), Color3.fromHex("080D1C"))
 	glass.Transparency = NumberSequence.new(0.06, 0.02)
 	glass.Parent = panel
 	panel.BorderSizePixel = 0
 	Utils.AddCorner(panel, 9)
-	Utils.AddBorder(panel, Color3.fromRGB(39, 39, 39))
+	Utils.AddBorder(panel, Color3.fromHex("23345B"))
 	panel.Parent = main
 
 	const content = Instance.new("Frame")
@@ -148,6 +148,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	const language = CreateBarButton(bar, "", UDim2.new(1, -163, 0, 15))
 	language.Size = UDim2.fromOffset(36, 20)
 	language.TextSize = 10
+	language.TextColor3 = Utils.Ice
 	language.Activated:Connect(Prefs.ToggleLanguage)
 
 	const mini = CreatePill(bar)
@@ -169,7 +170,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		language.Visible = not collapsed
 		brand.Visible = not compact and not collapsed
 		panel.Visible = not collapsed
-		cursor.TextColor3 = if free then Color3.fromRGB(213, 213, 213) else Utils.Muted
+		cursor.TextColor3 = if free then Utils.Ice else Utils.Muted
 		cursor.Visible = Services.UserInputService.MouseEnabled and not collapsed
 		nav.Visible = has_nav and not collapsed
 		content.Visible = not collapsed

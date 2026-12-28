@@ -15,17 +15,17 @@ return function(main: Frame)
 	const bee = Bee(veil, 68)
 	bee.AnchorPoint = Vector2.new(0.5, 0.5)
 	bee.Position = UDim2.new(0.5, -42, 0.5, -8)
-	bee.Rotation = -16
+	bee.ImageTransparency = 0.25
 	const title = Instance.new("TextLabel")
 	title.Size = UDim2.new(1,0,0,20)
 	title.Position = UDim2.new(0,0,0.5,20)
 	title.BackgroundTransparency = 1
-	title.TextColor3 = Color3.new(1,1,1)
+	title.TextColor3 = Utils.Ice
 	title.Font = Enum.Font.GothamBold
 	title.TextSize = 14
-	title.Text = "PTatlas    /    2.0"
+	title.Text = "PTatlas    /    Digital Bee"
 	title.Parent = veil
-	Motion.Play(bee, TweenInfo.new(0.32, Enum.EasingStyle.Quart), {Position = UDim2.new(0.5,0,0.5,-22), Rotation = 0})
+	Motion.Play(bee, TweenInfo.new(0.32, Enum.EasingStyle.Quart), {Position = UDim2.new(0.5,0,0.5,-22), ImageTransparency = 0})
 	task.delay(0.38, function()
 		if not veil.Parent then return end
 		const exit = Motion.Create(veil, Motion.Enter, {GroupTransparency = 1})
