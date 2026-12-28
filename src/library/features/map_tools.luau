@@ -64,9 +64,16 @@ return function(ui,map,panel)
 	ui.Main:GetPropertyChangedSignal("Visible"):Connect(function() if full and not ui.Main.Visible then toggle() end end)
 	pick.Activated:Connect(function() mode(not selecting) end)
 	clear.Activated:Connect(function() mode(false) State.FarmArea=nil rect.Visible=false end)
-	local function mouse() return input:GetMouseLocation()-map.AbsolutePosition end
+	local finger
+	local function mouse()
+		if finger then return Vector2.new(finger.Position.X,finger.Position.Y)-map.AbsolutePosition end
+		return input:GetMouseLocation()-map.AbsolutePosition
+	end
 	map.InputBegan:Connect(function(i)
-		if selecting and world and i.UserInputType==Enum.UserInputType.MouseButton1 and mouse().Y>32 then start=mouse() end
+		if not selecting or not world or start then return end
+		if i.UserInputType==Enum.UserInputType.Touch then finger=i
+		elseif i.UserInputType==Enum.UserInputType.MouseButton1 then finger=nil else return end
+		if mouse().Y>32 then start=mouse() end
 	end)
 	local function draw(a,b)
 		rect.Position=UDim2.fromOffset(math.min(a.X,b.X),math.min(a.Y,b.Y))
@@ -75,8 +82,9 @@ return function(ui,map,panel)
 	end
 	local drag=input.InputChanged:Connect(function() if start then draw(start,mouse()) end end)
 	local stop=input.InputEnded:Connect(function(i)
-		if not start or i.UserInputType~=Enum.UserInputType.MouseButton1 then return end
+		if not start or (finger and i~=finger) or (not finger and i.UserInputType~=Enum.UserInputType.MouseButton1) then return end
 		local a,b=world(start),world(mouse())
+		finger=nil
 		local d=b-a
 		if math.min(math.abs(d.X),math.abs(d.Z))>=8 then
 			State.FarmArea={field=field,center=(a+b)/2,size=Vector3.new(math.abs(d.X),1,math.abs(d.Z))}
@@ -84,9 +92,9 @@ return function(ui,map,panel)
 		mode(false)
 	end)
 	map.Destroying:Once(function() drag:Disconnect() stop:Disconnect() end)
-	local pool={}
+	local pool,trail={},{}
 	return function(name,center,extent,coords,scale,cfg)
-		if field~=name then mode(false) field=name info.Visible=false end
+		if field~=name then table.clear(trail) mode(false) field=name info.Visible=false end
 		local x,y=coords(center)
 		world=function(p)
 			return center+Vector3.new(math.clamp((p.X-x)/scale,-extent.X/2,extent.X/2),0,math.clamp((p.Y-y)/scale,-extent.Z/2,extent.Z/2))
@@ -117,8 +125,28 @@ return function(ui,map,panel)
 			b.Position=UDim2.fromOffset(coords(pos))
 			b.Visible=true
 		end
-		if cfg.map_entities or State.PotView then
+		if cfg.map_bosses then
+			local function boss(m)
+				if not m or not m.Parent then return end
+				local hp=m:FindFirstChildOfClass("Humanoid")
+				marker(m:GetPivot().Position,"!",m.Name..(if hp then " · "..math.ceil(hp.Health).." HP" else ""),"FF718A")
+			end
+			for _,key in {"Mondo","CocoCrab","KingBeetle","TunnelBear","StumpSnail"} do boss(Items[key]) end
+			if Items.Vicious then boss(Items.Vicious.Instance) end
+			for _,key in {"WindyMob","Snowbear","StickBug","Commando"} do for m in Items[key] or {} do boss(m) end end
+		end
+		if cfg.map_trail then
+			local pos=State.Root.Position
+			if #trail==0 or (pos-trail[#trail]).Magnitude>3 then
+				table.insert(trail,pos)
+				if #trail>40 then table.remove(trail,1) end
+			end
+			for _,v in trail do marker(v,"·",Prefs.Text("Movement trail"),"BCADFF") end
+		else table.clear(trail) end
+		if cfg.map_pots or State.PotView then
 			for _,p in State.VisiblePots or State.MapPots or {} do marker(p.pos,"P",tostring(p.name).." "..math.floor(p.percent).."%","90FF99") end
+			end
+		if cfg.map_entities then
 			for m in Items.Mob do if m.Parent then marker(m:GetPivot().Position,"!",m.Name,"FF6262") end end
 			for _,row in {{"Bubble","○","74CFFF"},{"Flame","▲","FF903A"},{"Mark","+","ECD4FF"},{"Coconut","●","CFAB83"}} do
 				for key,v in Items[row[1]] or {} do

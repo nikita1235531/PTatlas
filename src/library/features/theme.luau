@@ -1,61 +1,88 @@
-local Field=require("@s/movement/field")
-local State=require("@s/state")
-local cfg=require("@s/core/config").State
-local palettes={
-	Dark={"0C0508","301019","591521","D3233A","FF8590","FFF4F4"},
+local Field = require("@s/movement/field")
+local State = require("@s/state")
+local Config = require("@s/core/config")
+local policy = require("@s/features/field_policy")
+local motion = require("@s/library/motion")
+local Log = require("@s/core/diagnostics")
+local palettes = {
+	Dark={"0C0508","301019","591521","B11D35","FF8590","FFF4F4"},
 	Gummy={"FFF9FE","F4EAF5","E2D9EF","EFA9DB","007368","281B38"},
-	["Ultra Black"]={"000000","080808","202020","464646","DDDDDD","FFFFFF"},
+	["Ultra Black"]={"000000","0E0E0E","252525","505050","DDDDDD","FFFFFF"},
 }
-local policy=require("@s/features/field_policy")
-local function selected()
-	return policy.Theme(cfg,State.FarmingFieldName,Field)
+for _,palette in palettes do
+	for i,v in palette do palette[i]=Color3.fromHex(v) end
 end
-for _,palette in palettes do for i,v in palette do palette[i]=Color3.fromHex(v) end end
+
 return function(screen)
-	local cache=setmetatable({},{__mode="k"})
-	local current=selected()
-	local function tone(color,text)
+	local cache = setmetatable({}, {__mode="k"})
+	local current, disposed
+	local function tone(color,kind)
 		local p=palettes[current]
 		if not p then return color end
-		local h,s,v=color:ToHSV()
-		if text then
+		local _,s,v=color:ToHSV()
+		if kind=="image" and s<0.03 and v>0.98 then return color end
+		if kind=="text" or kind=="image" then
 			if v<0.35 then return if current=="Gummy" then p[6] else p[1] end
-			return if v>0.92 and s<0.2 then p[6] elseif s>0.3 then p[5] else p[6]:Lerp(p[3],0.23)
+			if s>0.3 then return p[5] end
+			return if v>0.92 then p[6] else p[6]:Lerp(p[3],0.23)
 		end
+		if kind=="border" then return p[3]:Lerp(p[5],0.24) end
 		if v>0.92 and s<0.12 then return color end
 		if v<0.14 then return p[1] elseif v<0.26 then return p[2] elseif v<0.47 then return p[3] end
-		if v<0.93 then return p[4] end
+		if v<0.93 or current=="Gummy" then return p[4] end
 		return p[5]
 	end
+	local function resolve(base,kind)
+		if kind~="gradient" or not palettes[current] then return tone(base,kind) end
+		local points={}
+		for _,pt in base.Keypoints do
+			table.insert(points,ColorSequenceKeypoint.new(pt.Time,tone(pt.Value,"surface")))
+		end
+		return ColorSequence.new(points)
+	end
+	local function write(o,k,item)
+		local value=resolve(item.base,item.kind)
+		item.last=value
+		if o[k]~=value then o[k]=value end
+		item.last=o[k]
+	end
 	local function paint(o)
+		if disposed or not o.Parent then return end
 		if o.Name=="DigitalBee" then o:SetAttribute("BeeTheme",current) return end
 		if o.Name=="Universe" or o:FindFirstAncestor("Universe") or o:FindFirstAncestor("DigitalBee") then return end
-		if not o.Parent or o:FindFirstAncestor("RouteMap") or o.Name=="RouteMap" then return end
-		local t=o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")
-		local grad=o:IsA("UIGradient")
-		local border=o:IsA("UIStroke")
+		if o:FindFirstAncestor("RouteMap") and not (o:IsA("TextButton") and o.ZIndex>=22) then return end
+		local grad,border=o:IsA("UIGradient"),o:IsA("UIStroke")
 		if not (o:IsA("GuiObject") or grad or border) then return end
-		local props=cache[o] or {}
-		cache[o]=props
-		local function apply(k,isText)
-			local v=o[k]
-			local item=props[k]
-			if not item or item.last~=v then item={base=v} props[k]=item end
-			local base=item.base
-			if grad then
-				if palettes[current] then
-					local points={}
-					for _,pt in base.Keypoints do table.insert(points,ColorSequenceKeypoint.new(pt.Time,tone(pt.Value,false))) end
-					o[k]=ColorSequence.new(points)
-				else o[k]=base end
-			else o[k]=tone(base,isText) end
-			item.last=o[k]
+		local props=cache[o]
+		if props then
+			for k,item in props do
+				if item.theme~=current then
+					item.theme=current
+					if item.tween then item.tween:Cancel() item.tween=nil end
+					write(o,k,item)
+				end
+			end
+			return
 		end
-		if grad or border then apply("Color",border) return end
-		if (o:IsA("ImageLabel") or o:IsA("ImageButton")) and o.ImageColor3~=Color3.new(1,1,1) then apply("ImageColor3",true) end
-		apply("BackgroundColor3",false)
-		if t then
-			apply("TextColor3",true)
+		props={}
+		cache[o]=props
+		local function bind(k,kind)
+			local item={base=o[k],kind=kind,theme=current}
+			props[k]=item
+			write(o,k,item)
+			o:GetPropertyChangedSignal(k):Connect(function()
+				if disposed or item.tween or o[k]==item.last then return end
+				item.base=o[k]
+				write(o,k,item)
+			end)
+		end
+		if grad or border then bind("Color",if grad then "gradient" else "border") return end
+		bind("BackgroundColor3","surface")
+		if o:IsA("ScrollingFrame") then bind("ScrollBarImageColor3","text") end
+		if o:IsA("ImageLabel") or o:IsA("ImageButton") then bind("ImageColor3","image") end
+		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+			bind("TextColor3","text")
+			if o:IsA("TextBox") then bind("PlaceholderColor3","text") end
 			if o.Font~=Enum.Font.Code or o.Text:find("[\208\209]") then
 				local bold=o.FontFace.Weight.Value>=600
 				o.Font=if bold then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
@@ -63,27 +90,48 @@ return function(screen)
 			end
 		end
 	end
-	local motion=require("@s/library/motion")
+	local function safePaint(o)
+		local ok,err=pcall(paint,o)
+		if not ok then Log.Record("Theme",err) end
+	end
+	-- Preserve the original target through hover and selection tweens.
 	motion.SetPalette(function(o,goals)
-		if not palettes[current] or not cache[o] then return goals end
-		local result
+		local props=cache[o]
+		if not props then return goals end
+		local result,changed
 		for k,base in goals do
-			if typeof(base)=="Color3" and cache[o][k] then
+			local item=props[k]
+			if item and typeof(base)=="Color3" then
 				result=result or table.clone(goals)
-				result[k]=tone(base,k=="TextColor3" or o:IsA("UIStroke"))
-				cache[o][k]={base=base,last=result[k]}
+				changed=changed or {}
+				item.base=base
+				result[k]=resolve(base,item.kind)
+				changed[k]=item
 			end
 		end
-		return result or goals
+		if not changed then return goals end
+		return result,function(tween)
+			for _,item in changed do item.tween=tween end
+			tween.Completed:Once(function()
+				for k,item in changed do
+					if item.tween==tween then
+						item.tween=nil
+						if not disposed and o.Parent then write(o,k,item) end
+					end
+				end
+			end)
+		end
 	end)
-	screen.Destroying:Once(function() motion.SetPalette(nil) end)
 	local function refresh()
-		for _,node in screen:GetDescendants() do paint(node) end
+		local name=policy.Theme(Config.State,State.FarmingFieldName,Field) or "Standard"
+		if disposed or current==name then return end
+		current=name
+		for _,o in screen:GetDescendants() do safePaint(o) end
 	end
+	screen.Destroying:Once(function() disposed=true motion.SetPalette(nil) end)
+	screen.Destroying:Once(Config.Subscribe("theme",refresh))
+	screen.Destroying:Once(Config.Subscribe("theme_field",refresh))
+	screen.DescendantAdded:Connect(function(o) task.defer(safePaint,o) end)
 	refresh()
-	screen.DescendantAdded:Connect(function(node) task.defer(paint,node) end)
-	return function()
-		local nextName=selected()
-		if current~=nextName then current=nextName refresh() end
-	end
+	return refresh
 end

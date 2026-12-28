@@ -119,6 +119,7 @@ return function(map, publish)
 		for _, marker in active do marker.live = false end
 		if cfg.smart_icons then
 			Plot.Tokens(Items, field, center, size, now, function(token, duplicate)
+				if cfg.map_priority_only and not cfg.priority_tokens[token.PriorityName or Catalog.Identify(token.Icon)] then return end
 				local marker = active[token]
 				if not marker then
 					marker = table.remove(free) or create()

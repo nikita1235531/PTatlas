@@ -2120,6 +2120,10 @@ const c= {
 Tactics="Тактика",
 	["Orbit radius"] = "Радиус обхода",
 	["Waiting for Baby Love"] = "Ожидание Baby Love",
+	["Priority tokens only"] = "Только приоритетные токены",
+	["Boss radar"] = "Радар боссов",
+	["Planter markers"] = "Значки горшков",
+	["Movement trail"] = "След движения",
 Diagnostics="Диагностика",
 Runtime="Состояние",
 	["Error log"] = "Журнал ошибок",
@@ -6150,8 +6154,11 @@ end
 
 local j
 const function k(m, n, o)
-if j then o=j(m,o) end
-	return d.TweenService:Create(m, if i() then n else f, o)
+local p
+	if j then o,p=j(m,o) end
+	local q=d.TweenService:Create(m, if i() then n else f, o)
+	if p then p(q) end
+	return q
 end
 
 const function m(n, o, p)
@@ -11622,10 +11629,15 @@ ab.Switch("Auto AI Mode", "smart_hive", false),
 			ab.Switch("Correct missed pickups", "ai_correct", true),
 		}, { Enabled_D = true }),
 		ab.Folder("Live route", {
+			ab.Switch("Show route map", "perf_preview", true),
 			ab.Label("Waiting for target", "ai_target"),
 			ab.Label("", "ai_map"),
 			ab.Label("", "map_info"),
 			ab.Switch("Token icons on map", "smart_icons", true),
+			ab.Switch("Priority tokens only", "map_priority_only", false),
+			ab.Switch("Boss radar", "map_bosses", true),
+			ab.Switch("Planter markers", "map_pots", true),
+			ab.Switch("Movement trail", "map_trail", false),
 			ab.Label("Pickups —", "ai_success"),
 			ab.Label("Honey per minute —", "ai_hpm"),
 			ab.Label("Detours —", "ai_detours"),
@@ -11730,7 +11742,6 @@ ab.Switch("Auto AI Mode", "smart_hive", false),
 			ab.Slider("Zone refresh (ms)", "perf_zones", 100, 1000, 250),
 			ab.Slider("Map refresh (ms)", "perf_map", 100, 1500, 200),
 			ab.Slider("Fire grid step", "perf_grid", 3, 9, 3),
-			ab.Switch("Show route map", "perf_preview", true),
 		}, { Enabled = true }),
 		ab.Folder("Graphics", {
 			ab.Switch("Disable shadows", "perf_shadows", false),
@@ -16997,6 +17008,7 @@ i.AnchorPoint = Vector2.new(0.5,0.5)
 		for g, h in al do h.live = false end
 		if aD.smart_icons then
 			ab.Tokens(ac, az, aA, aB, aC, function(g, h)
+				if aD.map_priority_only and not aD.priority_tokens[g.PriorityName or ad.Identify(g.Icon)] then return end
 				local i = al[g]
 				if not i then
 					i = table.remove(am) or aw()
@@ -17111,70 +17123,98 @@ av.BackgroundColor3=Color3.fromRGB(75,247,201)
 	ag.Main:GetPropertyChangedSignal"Visible":Connect(function() if aj and not ag.Main.Visible then ax() end end)
 	ar.Activated:Connect(function() aw(not ak) end)
 	as.Activated:Connect(function() aw(false) ab.FarmArea=nil av.Visible=false end)
-	local function ay() return ae:GetMouseLocation()-ah.AbsolutePosition end
-	ah.InputBegan:Connect(function(az)
-		if ak and am and az.UserInputType==Enum.UserInputType.MouseButton1 and ay().Y>32 then al=ay() end
+	local ay
+	local function az()
+		if ay then return Vector2.new(ay.Position.X,ay.Position.Y)-ah.AbsolutePosition end
+		return ae:GetMouseLocation()-ah.AbsolutePosition
+	end
+	ah.InputBegan:Connect(function(aA)
+		if not ak or not am or al then return end
+		if aA.UserInputType==Enum.UserInputType.Touch then ay=aA
+		elseif aA.UserInputType==Enum.UserInputType.MouseButton1 then ay=nil else return end
+		if az().Y>32 then al=az() end
 	end)
-	local function az(aA,aB)
-		av.Position=UDim2.fromOffset(math.min(aA.X,aB.X),math.min(aA.Y,aB.Y))
-		av.Size=UDim2.fromOffset(math.abs(aA.X-aB.X),math.abs(aA.Y-aB.Y))
+	local function aA(aB,aC)
+		av.Position=UDim2.fromOffset(math.min(aB.X,aC.X),math.min(aB.Y,aC.Y))
+		av.Size=UDim2.fromOffset(math.abs(aB.X-aC.X),math.abs(aB.Y-aC.Y))
 		av.Visible=true
 	end
-	local aA=ae.InputChanged:Connect(function() if al then az(al,ay()) end end)
-	local aB=ae.InputEnded:Connect(function(aB)
-		if not al or aB.UserInputType~=Enum.UserInputType.MouseButton1 then return end
-		local aC,aD=am(al),am(ay())
-		local aE=aD-aC
-		if math.min(math.abs(aE.X),math.abs(aE.Z))>=8 then
-			ab.FarmArea={field=an,center=(aC+aD)/2,size=Vector3.new(math.abs(aE.X),1,math.abs(aE.Z))}
+	local aB=ae.InputChanged:Connect(function() if al then aA(al,az()) end end)
+	local aC=ae.InputEnded:Connect(function(aC)
+		if not al or (ay and aC~=ay) or (not ay and aC.UserInputType~=Enum.UserInputType.MouseButton1) then return end
+		local aD,aE=am(al),am(az())
+		ay=nil
+		local aF=aE-aD
+		if math.min(math.abs(aF.X),math.abs(aF.Z))>=8 then
+			ab.FarmArea={field=an,center=(aD+aE)/2,size=Vector3.new(math.abs(aF.X),1,math.abs(aF.Z))}
 		end
 		aw(false)
 	end)
-	ah.Destroying:Once(function() aA:Disconnect() aB:Disconnect() end)
-	local aC={}
-	return function(aD,aE,aF,aG,aH,b)
-		if an~=aD then aw(false) an=aD au.Visible=false end
-		local c,d=aG(aE)
-		am=function(e)
-			return aE+Vector3.new(math.clamp((e.X-c)/aH,-aF.X/2,aF.X/2),0,math.clamp((e.Y-d)/aH,-aF.Z/2,aF.Z/2))
+	ah.Destroying:Once(function() aB:Disconnect() aC:Disconnect() end)
+	local aD,aE={},{}
+	return function(aF,aG,aH,b,c,d)
+		if an~=aF then table.clear(aE) aw(false) an=aF au.Visible=false end
+		local e,f=b(aG)
+		am=function(g)
+			return aG+Vector3.new(math.clamp((g.X-e)/c,-aH.X/2,aH.X/2),0,math.clamp((g.Y-f)/c,-aH.Z/2,aH.Z/2))
 		end
 		if not al then
-			local e=ab.FarmArea
-			av.Visible=e~=nil and e.field==an
-			if av.Visible then az(Vector2.new(aG(e.center-e.size/2)),Vector2.new(aG(e.center+e.size/2))) end
+			local g=ab.FarmArea
+			av.Visible=g~=nil and g.field==an
+			if av.Visible then aA(Vector2.new(b(g.center-g.size/2)),Vector2.new(b(g.center+g.size/2))) end
 		end
-		local e=0
-		local function f(g,h,i,j)
-			if typeof(g)~="Vector3" or e>=140 then return end
-			local k=g-aE
-			if math.abs(k.X)>aF.X/2 or math.abs(k.Z)>aF.Z/2 or math.abs(k.Y)>30 then return end
-			e+=1
-			local m=aC[e]
-			if not m then
-				m=ap(0,16,"")
-				m.AnchorPoint=Vector2.new(0.5,0.5)
-				m.ZIndex=4
-				m.Activated:Connect(function() au.Text=m.Name au.Visible=true end)
-				aC[e]=m
+		local g=0
+		local function h(i,j,k,m)
+			if typeof(i)~="Vector3" or g>=140 then return end
+			local n=i-aG
+			if math.abs(n.X)>aH.X/2 or math.abs(n.Z)>aH.Z/2 or math.abs(n.Y)>30 then return end
+			g+=1
+			local o=aD[g]
+			if not o then
+				o=ap(0,16,"")
+				o.AnchorPoint=Vector2.new(0.5,0.5)
+				o.ZIndex=4
+				o.Activated:Connect(function() au.Text=o.Name au.Visible=true end)
+				aD[g]=o
 			end
-			m.Name=i
-			m.Size=UDim2.fromOffset(if h=="·" then 9 else 16,if h=="·" then 9 else 16)
-			m.Text=h
-			m.TextColor3=Color3.fromHex(j)
-			m.Position=UDim2.fromOffset(aG(g))
-			m.Visible=true
+			o.Name=k
+			o.Size=UDim2.fromOffset(if j=="·" then 9 else 16,if j=="·" then 9 else 16)
+			o.Text=j
+			o.TextColor3=Color3.fromHex(m)
+			o.Position=UDim2.fromOffset(b(i))
+			o.Visible=true
 		end
-		if b.map_entities or ab.PotView then
-			for g,h in ab.VisiblePots or ab.MapPots or {} do f(h.pos,"P",tostring(h.name).." "..math.floor(h.percent).."%","90FF99") end
-			for g in ac.Mob do if g.Parent then f(g:GetPivot().Position,"!",g.Name,"FF6262") end end
-			for g,h in {{"Bubble","○","74CFFF"},{"Flame","▲","FF903A"},{"Mark","+","ECD4FF"},{"Coconut","●","CFAB83"}} do
-				for i,j in ac[h[1] ] or {} do
-					f(if typeof(i)=="Vector3" then i else j.Pos or j.Position,h[2],af.Text(h[1]),h[3])
+		if d.map_bosses then
+			local function i(j)
+				if not j or not j.Parent then return end
+				local k=j:FindFirstChildOfClass"Humanoid"
+h(j:GetPivot().Position,"!",j.Name..(if k then " · "..math.ceil(k.Health).." HP" else ""),"FF718A")
+			end
+			for j,k in {"Mondo","CocoCrab","KingBeetle","TunnelBear","StumpSnail"} do i(ac[k]) end
+			if ac.Vicious then i(ac.Vicious.Instance) end
+			for j,k in {"WindyMob","Snowbear","StickBug","Commando"} do for m in ac[k] or {} do i(m) end end
+		end
+		if d.map_trail then
+			local i=ab.Root.Position
+			if #aE==0 or (i-aE[#aE]).Magnitude>3 then
+				table.insert(aE,i)
+				if #aE>40 then table.remove(aE,1) end
+			end
+			for j,k in aE do h(k,"·",af.Text"Movement trail","BCADFF") end
+		else table.clear(aE) end
+		if d.map_pots or ab.PotView then
+			for i,j in ab.VisiblePots or ab.MapPots or {} do h(j.pos,"P",tostring(j.name).." "..math.floor(j.percent).."%","90FF99") end
+			end
+		if d.map_entities then
+			for i in ac.Mob do if i.Parent then h(i:GetPivot().Position,"!",i.Name,"FF6262") end end
+			for i,j in {{"Bubble","○","74CFFF"},{"Flame","▲","FF903A"},{"Mark","+","ECD4FF"},{"Coconut","●","CFAB83"}} do
+				for k,m in ac[j[1] ] or {} do
+					h(if typeof(k)=="Vector3" then k else m.Pos or m.Position,j[2],af.Text(j[1]),j[3])
 				end
 			end
-			for g,h in ad.Bees or {} do f(h,"·",af.Text"Bee","FFF357") end
+			for i,j in ad.Bees or {} do h(j,"·",af.Text"Bee","FFF357") end
 		end
-		for g=e+1,#aC do aC[g].Visible=false end
+		for i=g+1,#aD do aD[i].Visible=false end
 	end
 end
 end a.bZ=function()local ab=a.cache.bZ if not ab then ab={c=aa()}a.cache.bZ=ab end return ab.c end end do local function aa()
@@ -18037,94 +18077,142 @@ local function ac(ad,ae,af)
 end
 return {Boost=ab,Theme=ac}
 end a.b4=function()local ab=a.cache.b4 if not ab then ab={c=aa()}a.cache.b4=ab end return ab.c end end do local function aa()
-local ab=a.k()
-local ac=a.g()
-local ad=a.j().State
-local ae={
-	Dark={"0C0508","301019","591521","D3233A","FF8590","FFF4F4"},
+local ab = a.k()
+local ac = a.g()
+local ad = a.j()
+local ae = a.b4()
+local af = a.ao()
+local ag = a.f()
+local ah = {
+	Dark={"0C0508","301019","591521","B11D35","FF8590","FFF4F4"},
 	Gummy={"FFF9FE","F4EAF5","E2D9EF","EFA9DB","007368","281B38"},
-	["Ultra Black"]={"000000","080808","202020","464646","DDDDDD","FFFFFF"},
+	["Ultra Black"]={"000000","0E0E0E","252525","505050","DDDDDD","FFFFFF"},
 }
-local af=a.b4()
-local function ag()
-	return af.Theme(ad,ac.FarmingFieldName,ab)
+for ai,aj in ah do
+	for ak,al in aj do aj[ak]=Color3.fromHex(al) end
 end
-for ah,ai in ae do for aj,ak in ai do ai[aj]=Color3.fromHex(ak) end end
-return function(ah)
-	local ai=setmetatable({},{__mode="k"})
-	local aj=ag()
-	local function ak(al,am)
-		local an=ae[aj]
-		if not an then return al end
-local ao, ap, aq=al:ToHSV()
-		if am then
-			if aq<0.35 then return if aj=="Gummy" then an[6] else an[1] end
-			return if aq>0.92 and ap<0.2 then an[6] elseif ap>0.3 then an[5] else an[6]:Lerp(an[3],0.23)
+
+return function(ai)
+	local aj = setmetatable({}, {__mode="k"})
+	local ak, al
+	local function am(an,ao)
+		local ap=ah[ak]
+		if not ap then return an end
+local aq, ar, as=an:ToHSV()
+		if ao=="image" and ar<0.03 and as>0.98 then return an end
+		if ao=="text" or ao=="image" then
+			if as<0.35 then return if ak=="Gummy" then ap[6] else ap[1] end
+			if ar>0.3 then return ap[5] end
+			return if as>0.92 then ap[6] else ap[6]:Lerp(ap[3],0.23)
 		end
-		if aq>0.92 and ap<0.12 then return al end
-		if aq<0.14 then return an[1] elseif aq<0.26 then return an[2] elseif aq<0.47 then return an[3] end
-		if aq<0.93 then return an[4] end
-		return an[5]
+		if ao=="border" then return ap[3]:Lerp(ap[5],0.24) end
+		if as>0.92 and ar<0.12 then return an end
+		if as<0.14 then return ap[1] elseif as<0.26 then return ap[2] elseif as<0.47 then return ap[3] end
+		if as<0.93 or ak=="Gummy" then return ap[4] end
+		return ap[5]
 	end
-	local function al(am)
-		if am.Name=="DigitalBee" then am:SetAttribute("BeeTheme",aj) return end
-		if am.Name=="Universe" or am:FindFirstAncestor"Universe"or am:FindFirstAncestor"DigitalBee"then return end
-		if not am.Parent or am:FindFirstAncestor"RouteMap"or am.Name=="RouteMap" then return end
-		local an=am:IsA"TextLabel"or am:IsA"TextButton"or am:IsA"TextBox"
-local ao=am:IsA"UIGradient"
-local ap=am:IsA"UIStroke"
-if not (am:IsA"GuiObject"or ao or ap) then return end
-		local aq=ai[am] or {}
-		ai[am]=aq
-		local function ar(as,at)
-			local au=am[as]
-			local av=aq[as]
-			if not av or av.last~=au then av={base=au} aq[as]=av end
-			local aw=av.base
-			if ao then
-				if ae[aj] then
-					local ax={}
-					for ay,az in aw.Keypoints do table.insert(ax,ColorSequenceKeypoint.new(az.Time,ak(az.Value,false))) end
-					am[as]=ColorSequence.new(ax)
-				else am[as]=aw end
-			else am[as]=ak(aw,at) end
-			av.last=am[as]
+	local function an(ao,ap)
+		if ap~="gradient" or not ah[ak] then return am(ao,ap) end
+		local aq={}
+		for ar,as in ao.Keypoints do
+			table.insert(aq,ColorSequenceKeypoint.new(as.Time,am(as.Value,"surface")))
 		end
-		if ao or ap then ar("Color",ap) return end
-		if (am:IsA"ImageLabel"or am:IsA"ImageButton") and am.ImageColor3~=Color3.new(1,1,1) then ar("ImageColor3",true) end
-		ar("BackgroundColor3",false)
-		if an then
-			ar("TextColor3",true)
-			if am.Font~=Enum.Font.Code or am.Text:find"[\208\209]"then
-				local as=am.FontFace.Weight.Value>=600
-				am.Font=if as then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
-				am.TextSize=math.max(11,math.round(am.TextSize))
+		return ColorSequence.new(aq)
+	end
+	local function ao(ap,aq,ar)
+		local as=an(ar.base,ar.kind)
+		ar.last=as
+		if ap[aq]~=as then ap[aq]=as end
+		ar.last=ap[aq]
+	end
+	local function ap(aq)
+		if al or not aq.Parent then return end
+		if aq.Name=="DigitalBee" then aq:SetAttribute("BeeTheme",ak) return end
+		if aq.Name=="Universe" or aq:FindFirstAncestor"Universe"or aq:FindFirstAncestor"DigitalBee"then return end
+		if aq:FindFirstAncestor"RouteMap"and not (aq:IsA"TextButton"and aq.ZIndex>=22) then return end
+		local ar,as=aq:IsA"UIGradient",aq:IsA"UIStroke"
+if not (aq:IsA"GuiObject"or ar or as) then return end
+		local at=aj[aq]
+		if at then
+			for au,av in at do
+				if av.theme~=ak then
+					av.theme=ak
+					if av.tween then av.tween:Cancel() av.tween=nil end
+					ao(aq,au,av)
+				end
+			end
+			return
+		end
+		at={}
+		aj[aq]=at
+		local function au(av,aw)
+			local ax={base=aq[av],kind=aw,theme=ak}
+			at[av]=ax
+			ao(aq,av,ax)
+			aq:GetPropertyChangedSignal(av):Connect(function()
+				if al or ax.tween or aq[av]==ax.last then return end
+				ax.base=aq[av]
+				ao(aq,av,ax)
+			end)
+		end
+		if ar or as then au("Color",if ar then "gradient" else "border") return end
+		au("BackgroundColor3","surface")
+		if aq:IsA"ScrollingFrame"then au("ScrollBarImageColor3","text") end
+		if aq:IsA"ImageLabel"or aq:IsA"ImageButton"then au("ImageColor3","image") end
+		if aq:IsA"TextLabel"or aq:IsA"TextButton"or aq:IsA"TextBox"then
+			au("TextColor3","text")
+			if aq:IsA"TextBox"then au("PlaceholderColor3","text") end
+			if aq.Font~=Enum.Font.Code or aq.Text:find"[\208\209]"then
+				local av=aq.FontFace.Weight.Value>=600
+				aq.Font=if av then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
+				aq.TextSize=math.max(11,math.round(aq.TextSize))
 			end
 		end
 	end
-	local am=a.ao()
-	am.SetPalette(function(an,ao)
-		if not ae[aj] or not ai[an] then return ao end
-		local ap
-		for aq,ar in ao do
-			if typeof(ar)=="Color3" and ai[an][aq] then
-				ap=ap or table.clone(ao)
-				ap[aq]=ak(ar,aq=="TextColor3" or an:IsA"UIStroke")
-				ai[an][aq]={base=ar,last=ap[aq]}
+	local function aq(ar)
+		local as,at=pcall(ap,ar)
+		if not as then ag.Record("Theme",at) end
+	end
+
+af.SetPalette(function(ar,as)
+		local at=aj[ar]
+		if not at then return as end
+		local au,av
+		for aw,ax in as do
+			local ay=at[aw]
+			if ay and typeof(ax)=="Color3" then
+				au=au or table.clone(as)
+				av=av or {}
+				ay.base=ax
+				au[aw]=an(ax,ay.kind)
+				av[aw]=ay
 			end
 		end
-		return ap or ao
+		if not av then return as end
+		return au,function(aw)
+			for ax,ay in av do ay.tween=aw end
+			aw.Completed:Once(function()
+				for ax,ay in av do
+					if ay.tween==aw then
+						ay.tween=nil
+						if not al and ar.Parent then ao(ar,ax,ay) end
+					end
+				end
+			end)
+		end
 	end)
-	ah.Destroying:Once(function() am.SetPalette(nil) end)
-	local function an()
-		for ao,ap in ah:GetDescendants() do al(ap) end
+	local function ar()
+		local as=ae.Theme(ad.State,ac.FarmingFieldName,ab) or "Standard"
+		if al or ak==as then return end
+		ak=as
+		for at,au in ai:GetDescendants() do aq(au) end
 	end
-	an()
-	ah.DescendantAdded:Connect(function(ao) task.defer(al,ao) end)
-	return function()
-		local ao=ag()
-		if aj~=ao then aj=ao an() end
-	end
+	ai.Destroying:Once(function() al=true af.SetPalette(nil) end)
+	ai.Destroying:Once(ad.Subscribe("theme",ar))
+	ai.Destroying:Once(ad.Subscribe("theme_field",ar))
+	ai.DescendantAdded:Connect(function(as) task.defer(aq,as) end)
+	ar()
+	return ar
 end
 end a.b5=function()local ab=a.cache.b5 if not ab then ab={c=aa()}a.cache.b5=ab end return ab.c end end do local function aa()
 local ab=a.j()

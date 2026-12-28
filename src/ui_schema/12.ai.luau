@@ -50,10 +50,15 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 			UI.Switch("Correct missed pickups", "ai_correct", true),
 		}, { Enabled_D = true }),
 		UI.Folder("Live route", {
+			UI.Switch("Show route map", "perf_preview", true),
 			UI.Label("Waiting for target", "ai_target"),
 			UI.Label("", "ai_map"),
 			UI.Label("", "map_info"),
 			UI.Switch("Token icons on map", "smart_icons", true),
+			UI.Switch("Priority tokens only", "map_priority_only", false),
+			UI.Switch("Boss radar", "map_bosses", true),
+			UI.Switch("Planter markers", "map_pots", true),
+			UI.Switch("Movement trail", "map_trail", false),
 			UI.Label("Pickups —", "ai_success"),
 			UI.Label("Honey per minute —", "ai_hpm"),
 			UI.Label("Detours —", "ai_detours"),
@@ -157,7 +162,6 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 			UI.Slider("Zone refresh (ms)", "perf_zones", 100, 1000, 250),
 			UI.Slider("Map refresh (ms)", "perf_map", 100, 1500, 200),
 			UI.Slider("Fire grid step", "perf_grid", 3, 9, 3),
-			UI.Switch("Show route map", "perf_preview", true),
 		}, { Enabled = true }),
 		UI.Folder("Graphics", {
 			UI.Switch("Disable shadows", "perf_shadows", false),

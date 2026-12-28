@@ -14,8 +14,11 @@ end
 -- changes use this path so an earlier animation cannot overwrite a new value.
 local transform
 const function create(target: Instance, info: TweenInfo, goals: { [string]: any }): Tween
-	if transform then goals=transform(target,goals) end
-	return Services.TweenService:Create(target, if enabled() then info else INSTANT, goals)
+	local track
+	if transform then goals,track=transform(target,goals) end
+	local tween=Services.TweenService:Create(target, if enabled() then info else INSTANT, goals)
+	if track then track(tween) end
+	return tween
 end
 
 const function play(target: Instance, info: TweenInfo, goals: { [string]: any })
