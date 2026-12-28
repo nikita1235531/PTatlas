@@ -25,9 +25,13 @@ local function spawn(id,age)
 	local pos=V.new(-30,0,0)
 	items.TokensIdMap[id]={Position=pos,Field=field,Born=now-age,End=now+20,Bucket1={[id]=pos}}
 end
-local onWait
+local onWait,heartbeat,rush
+state.Context={}
 local mods={
-	["@s/core/manager"]={Add=function(_,fn) run=fn end,EnabledTasks={}},
+	["@s/core/listeners"]={Add=function() end},
+	["@s/core/manager"]={Add=function(name,fn,_,_,priority)
+		if name=="boss_spawn" then assert(priority==5) rush=fn else run=fn end
+	end,EnabledTasks={},Priorities={challenges=4}},
 	["@s/core/config"]={State=cfg,GetUpdateEvent=function() end},["@s/state"]=state,
 	["@s/library/preferences"]={Text=function(v) return v end},
 	["@s/features/battle"]=battle,["@s/listeners/state"]={Items=items},
@@ -43,6 +47,7 @@ local mods={
 		return true
 	end},
 }
+mods["@s/services"].RunService={Heartbeat={Connect=function(_,fn) heartbeat=fn end}}
 local function load(path)
 	local fn=assert(loadstring(fs.readFile("src/"..path..".luau")))
 	setfenv(fn,setmetatable({Vector3=V,Enum=r.Enum,TweenInfo={new=function() end},
@@ -178,3 +183,73 @@ for key,profile in battle.Orbits do
 	assert(step.X>pos.X,key)
 end
 print("Early retreat from closing bosses passed")
+
+-- A spawn interrupts an in-progress job even between periodic scans.
+cfg.boss_rush,cfg.route_tween,cfg.baby_love=true,false,true
+field="Mountain Top Field"
+state.Task1={Name="sprouts"}
+local hp={Health=100}
+local mondo=table.clone(model)
+mondo.FindFirstChildOfClass=function() return hp end
+items.Mondo=mondo
+items.BossRevision=1
+heartbeat()
+assert(not state.Context.Cancelled) -- disabled target
+cfg.mondo=true
+items.BossRevision+=1
+mods["@s/remotes"].InRoboRound=function() return true end
+heartbeat()
+assert(not state.Context.Cancelled)
+mods["@s/remotes"].InRoboRound=function() return false end
+items.BossRevision+=1
+heartbeat()
+assert(state.Context.Cancelled and state.Context.Cancelled2)
+table.clear(state.Context)
+state.Task1={Name="boss_spawn"}
+local flights=0
+root.Position=V.new(100,0,0)
+mods["@s/movement/pathfinding/route_tween"]={ToBoss=function(point,valid)
+	assert(valid() and point.X>=battle.Orbits.mondo.min)
+	flights+=1
+	root.Position=point
+	root.CFrame=r.CFrame.new(point)
+	heartbeat()
+	assert(valid())
+	return true
+end}
+onWait=function() hp.Health=0 end
+assert(rush(state.Context)==false and flights==1 and not cfg.route_tween)
+assert(rush(state.Context)==true and flights==1)
+items.Mondo=table.clone(mondo)
+hp.Health=100
+items.BossRevision+=1
+heartbeat()
+items.Mondo=nil
+assert(rush(state.Context)==true and flights==1)
+print("Urgent live boss dispatch, toggles, cancellation, safe arrival and despawn passed")
+-- An active crab fight must release movement to a new Mondo without bouncing back.
+now+=10
+field="Coconut Field"
+cfg.crab=true
+local crab=table.clone(model)
+mondo=table.clone(mondo)
+items.CocoCrab,items.NewBoss=crab,crab
+items.BossRevision+=1
+root.Position=start
+root.CFrame=r.CFrame.new(start)
+onWait=function()
+	items.Mondo,items.NewBoss=mondo,mondo
+	items.BossRevision+=1
+	heartbeat()
+end
+assert(rush(state.Context)==false and state.Context.Cancelled)
+table.clear(state.Context)
+field="Mountain Top Field"
+root.Position=V.new(100,0,0)
+onWait=function()
+	heartbeat()
+	assert(not state.Context.Cancelled)
+	hp.Health=0
+end
+assert(rush(state.Context)==false and flights==2)
+print("A fresh boss can interrupt combat without switching back during approach")

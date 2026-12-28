@@ -183,6 +183,7 @@ export type StateConfig = {
 	convert_cool_breeze: boolean,
 	convert_snowflake: boolean,
 	convert_snowflake_at: number,
+	boss_rush: boolean,
 	boss_tween: boolean,
 	boss_speed: number,
 	boss_loot_time: number,

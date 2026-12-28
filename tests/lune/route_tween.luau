@@ -95,9 +95,15 @@ local function scenario(mode)
 	}, {__index = getfenv()}))
 	route = chunk()
 	local path = {{Position = Vector3.new(4, 0, 50)}, {Position = Vector3.new(8, 0, 0)}}
-	local impact = fast or mode == "pass" or mode == "r6"
+	local impact = fast or mode == "pass" or mode == "r6" or mode=="boss"
 	local success = impact or mode == "outside" or mode == "glider" or mode == "quiet" or mode == "reduced"
-	assert(route.Run(character, humanoid, root, path, 1, 2) == success, mode)
+	if mode=="boss" or mode=="lost" then
+		config.route_tween,config.boss_rush=false,true
+		assert(route.ToBoss(path[2].Position,function() return mode=="boss" or tick<3 end)==success)
+		assert(not config.route_tween)
+	else
+		assert(route.Run(character, humanoid, root, path, 1, 2) == success, mode)
+	end
 	assert(closed == 1, mode)
 	assert(impacts == (if impact then 1 else 0), mode)
 	assert(root.CanCollide and not accessory.CanCollide and hat.CanCollide and not added, mode)
@@ -107,4 +113,6 @@ local function scenario(mode)
 	assert(position.Y == 3 and position.X == (if success then 8 elseif mode == "blocked" or mode == "wallstop" then 0 else 2), mode)
 end
 for _, mode in {"outside","glider","quiet","reduced","pass", "max", "cap", "off", "stop", "death", "respawn", "error", "blocked", "unload", "r6", "wallstop"} do scenario(mode) end
-print("Route Tween passed 16 simulations")
+scenario("boss")
+scenario("lost")
+print("Route Tween passed 18 simulations")

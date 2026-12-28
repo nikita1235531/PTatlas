@@ -47,6 +47,11 @@ const function set_boss(key: BossKey, model: Model?)
 	end
 end
 
+const function spawned(model: Model)
+	Items.NewBoss = model
+	Items.BossRevision += 1
+end
+
 const function added(instance: Instance)
 	if not instance:IsA("Model") then
 		return
@@ -55,11 +60,10 @@ const function added(instance: Instance)
 	const name = instance.Name
 	if name == "Mondo Chick (Lvl 8)" then
 		Items.Mondo = instance
+		spawned(instance)
 		EnabledTasks.avoidmondo = true
 
-		if State.Task1 and EnabledTasks.mondo then
-			Context.Cancelled = true
-		elseif State.Task2 then
+		if State.Task2 and not StateConfig.boss_rush then
 			Context.Cancelled2 = true
 		end
 
@@ -73,9 +77,10 @@ const function added(instance: Instance)
 			return
 		end
 
-		if target.Value == Player then
+		if target.Value and (target.Value == Player or target.Value == State.Character) then
 			tracked_bosses[instance] = key
 			set_boss(key, instance)
+			spawned(instance)
 		end
 
 		return
@@ -84,6 +89,7 @@ const function added(instance: Instance)
 	const bucket = find_bucket(name)
 	if bucket then
 		bucket[instance] = true
+		spawned(instance)
 		return
 	end
 
@@ -115,6 +121,7 @@ const function added(instance: Instance)
 			}
 
 			EnabledTasks.vicious = StateConfig.vicious
+			spawned(instance)
 			EnabledTasks.avoidvicious = true
 		else
 			Items.Aphid[instance] = { Field = field, Root = root }
@@ -152,12 +159,13 @@ const function added(instance: Instance)
 end
 
 const function removed(instance: Instance)
+	if Items.NewBoss == instance then Items.NewBoss = nil end
 	const key = tracked_bosses[instance]
 	const vicious = Items.Vicious
 
 	if key then
 		tracked_bosses[instance] = nil
-		set_boss(key, nil)
+		if Items[key] == instance then set_boss(key, nil) end
 	elseif Items.Mondo == instance then
 		Items.Mondo = nil
 		EnabledTasks.avoidmondo = nil

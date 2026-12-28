@@ -26,6 +26,8 @@ export type AphidData = {
 }
 
 export type MonstersState = {
+	BossRevision: number,
+	NewBoss: Model?,
 	Mondo: Model?,
 	Vicious: ViciousData?,
 
@@ -46,6 +48,7 @@ export type MonstersState = {
 }
 
 return function(items: Types.ItemsState)
+	items.BossRevision = 0
 	items.LastKill = {}
 	items.KillTime = {}
 	items.Mob = {}

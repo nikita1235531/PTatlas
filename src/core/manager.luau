@@ -44,7 +44,8 @@ const function Add(
 	const next_prio = priority or (last_priority + 2)
 
 	Priorities[name] = next_prio
-	last_priority = next_prio
+	-- Inserting an urgent task must not renumber later tasks.
+	last_priority = math.max(last_priority, next_prio)
 
 	const entry = {
 		Name = name,

@@ -1,5 +1,6 @@
 local Asset = require("@s/movement/storm_mesh")
-local RunService = require("@s/services").RunService
+local Services = require("@s/services")
+local RunService = Services.RunService
 local scale = Asset.Scale
 local renderName = "UniverseStormShadowVisibility"
 -- Cosmetic model, local to this client. Its parts never participate in physics.
@@ -77,15 +78,31 @@ return function(character, origin, delta, options)
 	local up = if math.abs(delta.Unit.Y)>0.99 then Vector3.zAxis else Vector3.yAxis
 	local rotation = CFrame.lookAt(Vector3.zero,delta.Unit,up)
 	local hidden = {}
+	local panels = {}
+	local guiAdded,guiRemoved
 	local elapsed, closed = 0,false
 	local bound, removing = false, nil
 	local function hide(part)
-		if not closed and (part:IsA("BasePart") or part:IsA("Decal")) then
+		if closed then return end
+		if part:IsA("SurfaceGui") or part:IsA("BillboardGui") then
+			if panels[part] == nil then panels[part] = part.Enabled end
+			part.Enabled = false
+		elseif part:IsA("BasePart") or part:IsA("Decal") then
 			if hidden[part] == nil then hidden[part] = part.LocalTransparencyModifier end
 			part.LocalTransparencyModifier = 1
 		end
 	end
+	local function attached(gui)
+		if closed or not (gui:IsA("SurfaceGui") or gui:IsA("BillboardGui")) then return end
+		if gui.Adornee and gui.Adornee:IsDescendantOf(character) then hide(gui) end
+	end
 	local function restore(part)
+		if panels[part] ~= nil then
+			local enabled = panels[part]
+			panels[part] = nil
+			pcall(function() part.Enabled = enabled end)
+			return
+		end
 		local old = hidden[part]
 		if old == nil then return end
 		hidden[part] = nil
@@ -97,6 +114,9 @@ return function(character, origin, delta, options)
 		for part in hidden do
 			if part.LocalTransparencyModifier ~= 1 then part.LocalTransparencyModifier = 1 end
 		end
+		for gui in panels do
+			if gui.Enabled then gui.Enabled = false end
+		end
 	end
 	local function close()
 		if closed then return end
@@ -105,8 +125,11 @@ return function(character, origin, delta, options)
 		if camera and camera.Parent then camera.CameraType=oldType camera.CFrame=oldFrame end
 		if bound then RunService:UnbindFromRenderStep(renderName) end
 		if removing then removing:Disconnect() end
+		if guiAdded then guiAdded:Disconnect() end
+		if guiRemoved then guiRemoved:Disconnect() end
 		visual.Parent = nil
 		for part in hidden do restore(part) end
+		for gui in panels do restore(gui) end
 	end
 	local function update(pos,dt)
 		elapsed+=dt
@@ -158,6 +181,12 @@ return function(character, origin, delta, options)
 		update(origin,0)
 		for _,part in character:GetDescendants() do hide(part) end
 		removing = character.DescendantRemoving:Connect(restore)
+		local gui=Services.LocalPlayer and Services.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if gui then
+			for _,child in gui:GetDescendants() do attached(child) end
+			guiAdded=gui.DescendantAdded:Connect(attached)
+			guiRemoved=gui.DescendantRemoving:Connect(restore)
+		end
 		RunService:BindToRenderStep(renderName, Enum.RenderPriority.Last.Value, keepHidden)
 		bound = true
 		visual.Parent = workspace

@@ -7,14 +7,15 @@ const Stopped = require("@s/movement/walk").Stopped
 
 local restore: ((boolean) -> ())?
 
-const function run(character: Model, humanoid: Humanoid, root: BasePart, path: Types.Path, _first: number, last: number): boolean
+const function run(character: Model, humanoid: Humanoid, root: BasePart, path: Types.Path, _first: number, last: number, bossValid: (() -> boolean)?): boolean
 	local finished = false
 	local visual = nil
 	local landing: Vector3?
 	const function valid()
 		return not finished and State.Active and State.Character == character and State.Root == root and State.Humanoid == humanoid
 			and character.Parent ~= nil and root.Parent == character and humanoid.Parent == character
-			and not root.Anchored and not Stopped(humanoid) and Config.route_tween
+			and not root.Anchored and not Stopped(humanoid)
+			and (if bossValid then Config.boss_rush and bossValid() else Config.route_tween)
 	end
 	if restore or not valid() then return false end
 
@@ -155,6 +156,9 @@ end
 
 return {
 	Run = run,
+	ToBoss = function(point: Vector3, valid: () -> boolean)
+		return run(State.Character, State.Humanoid, State.Root, {{Position=point, Label=""}}, 1, 1, valid)
+	end,
 	Cancel = function()
 		if restore then restore(false) end
 	end,

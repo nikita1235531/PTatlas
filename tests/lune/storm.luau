@@ -68,11 +68,32 @@ local function part(kind,value)
 	return {LocalTransparencyModifier=value,IsA=function(_,name) return name==kind end}
 end
 local body,face,hat=part("BasePart",0.25),part("Decal",0),part("BasePart",0.1)
-local character={GetDescendants=function() return {body, face} end, DescendantRemoving={
+local meter,off=part("SurfaceGui"),part("BillboardGui")
+meter.Enabled,off.Enabled=true,false
+local character={GetDescendants=function() return {body, face, meter, off} end, DescendantRemoving={
 	Connect=function(_,fn) removed=fn return {Disconnect=function() removed=nil end} end,
 }}
+local function signal()
+	return {Connect=function(self,callback)
+		self.fire=callback
+		return {Disconnect=function() self.fire=nil end}
+	end}
+end
+local floating,other=part("BillboardGui"),part("SurfaceGui")
+floating.Enabled,other.Enabled=true,true
+floating.Adornee={IsDescendantOf=function(_,model) return model==character end}
+other.Adornee={IsDescendantOf=function() return false end}
+local gui={DescendantAdded=signal(),DescendantRemoving=signal(),GetDescendants=function() return {floating,other} end}
+modules["@s/services"].LocalPlayer={FindFirstChildOfClass=function() return gui end}
 for _,delta in {r.Vector3.new(10,6,-3),r.Vector3.yAxis} do
 	local flight=begin(character,r.Vector3.zero,delta)
+	assert(not floating.Enabled and other.Enabled)
+	gui.DescendantRemoving.fire(floating)
+	assert(floating.Enabled)
+	gui.DescendantAdded.fire(floating)
+	assert(not floating.Enabled)
+	assert(not meter.Enabled and not off.Enabled)
+	meter.Enabled=true
 	assert(body.LocalTransparencyModifier==1 and face.LocalTransparencyModifier==1)
 	if not loaded then
 		assert(fallback.Parent and fallback.scale==3)
@@ -81,6 +102,7 @@ for _,delta in {r.Vector3.new(10,6,-3),r.Vector3.yAxis} do
 	flight.Hide(hat)
 	body.LocalTransparencyModifier,face.LocalTransparencyModifier,hat.LocalTransparencyModifier=0,0,0
 	render()
+	assert(not meter.Enabled)
 	assert(body.LocalTransparencyModifier==1 and face.LocalTransparencyModifier==1 and hat.LocalTransparencyModifier==1)
 	removed(hat)
 	render()
@@ -92,6 +114,8 @@ for _,delta in {r.Vector3.new(10,6,-3),r.Vector3.yAxis} do
 	flight.Close()
 	stale()
 	assert(not render and not removed and not model.Parent)
+	assert(meter.Enabled and not off.Enabled)
+	assert(floating.Enabled and other.Enabled and not gui.DescendantAdded.fire and not gui.DescendantRemoving.fire)
 	assert(body.LocalTransparencyModifier==0.25 and face.LocalTransparencyModifier==0)
 end
 print("Storm Shadow geometry, triple scale, camera overrides, accessories and avatar restoration passed")

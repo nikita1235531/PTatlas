@@ -31,9 +31,10 @@ local function report(key,count)
 	table.sort(lines)
 	update(table.concat(lines,"\n"))
 end
-local function active(key)
+local function active(key,only)
 	if singles[key] then return items[singles[key]] end
 	for model in items[groups[key]] or {} do
+		if only and model~=only then continue end
 		local target=model:FindFirstChild("Target")
 		if model.Parent and (not target or not target.Value or target.Value==Services.LocalPlayer or target.Value==State.Character) then return model end
 	end
@@ -73,42 +74,49 @@ local function zoneFor(model)
 	if field and Field.FieldNames[field] then return field end
 end
 
-local function choose(now)
+local function choose(now,liveOnly,only)
+	local function available(model)
+		return (not only or model==only) and body(model) and now>=(cooldown[model] or 0)
+	end
 	if cfg.vicious and cfg.gifted_first and items.Vicious and items.Vicious.Gifted then
 		local v=items.Vicious
-		if body(v.Instance) and now>=(cooldown[v.Instance] or 0) and v.Lvl>=cfg.vicious_min and v.Lvl<=cfg.vicious_max
+		if available(v.Instance) and v.Lvl>=cfg.vicious_min and v.Lvl<=cfg.vicious_max
 			and (not cfg.vicious_daily or cfg.vicious_ignore or not items.LastKill["Vicious Bee"]) then
 			return "vicious",v.Instance,v.Field
 		end
 	end
-	for _,key in {"snowbear","stick_bug","commando","king_beetle","tunnel_bear","snail"} do
+	for _,key in {"snowbear","stick_bug","commando","king_beetle","tunnel_bear"} do
 		if not cfg[key] then continue end
-		local model=active(key)
-		if body(model) and now>=(cooldown[model] or 0) then
+		local model=active(key,only)
+		if available(model) then
 			return key,model,if arenas[key] and key~="snail" then nil else zoneFor(model)
 		end
 	end
-	if cfg.crab and body(items.CocoCrab) and now>=(cooldown[items.CocoCrab] or 0) then
+	if cfg.crab and available(items.CocoCrab) then
 		return "crab",items.CocoCrab,"Coconut Field"
 	end
 	if cfg.windy and (not cfg.windy_degrade or wins<cfg.windy_max_kills) then
 		for model in items.WindyMob do
 			local level=tonumber(model.Name:match("%d+"))
 			local field=zoneFor(model)
-			if field and now>=(cooldown[model] or 0) and (not level or level>=cfg.windy_min and level<=cfg.windy_max) then
+			if field and available(model) and (not level or level>=cfg.windy_min and level<=cfg.windy_max) then
 				return "windy",model,field
 			end
 		end
 	end
 	local v=items.Vicious
-	if cfg.vicious and v and body(v.Instance) and now>=(cooldown[v.Instance] or 0)
+	if cfg.vicious and v and available(v.Instance)
 		and (not cfg.vicious_gifted or v.Gifted) and v.Lvl>=cfg.vicious_min and v.Lvl<=cfg.vicious_max
 		and (not cfg.vicious_daily or cfg.vicious_ignore and v.Gifted or not items.LastKill["Vicious Bee"]) then
 		return "vicious",v.Instance,v.Field
 	end
-	if cfg.mondo and body(items.Mondo) and os.time()%3600<(cfg.mondo_time or 15)*60 and now>=(cooldown[items.Mondo] or 0) then
+	if cfg.mondo and available(items.Mondo) and os.time()%3600<(cfg.mondo_time or 15)*60 then
 		return "mondo",items.Mondo,"Mountain Top Field"
 	end
+	if cfg.snail and available(items.StumpSnail) then
+		return "snail",items.StumpSnail,zoneFor(items.StumpSnail)
+	end
+	if liveOnly then return end
 	for key,spawn in arenas do
 		if not cfg[key] or now<(visits[key] or 0) or active(key) then continue end
 		visits[key]=now+35
@@ -148,7 +156,7 @@ local function step(root,hum,goal,tween)
 	tween:Cancel()
 end
 
-local function hunt(ctx,key,model,field,anchor)
+local function hunt(ctx,key,model,field,anchor,rush)
 	local root,hum=State.Root,State.Humanoid
 	local function running()
 		return State.Active and cfg.autofarm and cfg[key] and not ctx.Cancelled and not ctx.Cancelled2
@@ -170,20 +178,29 @@ local function hunt(ctx,key,model,field,anchor)
 			if tween then cfg.boss_speed else hum.WalkSpeed,side,cfg["radius_"..key],entering)
 	end
 	local function arrive()
+		local part=body(model)
 		if field then
 			Field.Set(field)
-			if Field.Find(root.Position)==field then return true end
+			if Field.Find(root.Position)==field and (not rush or not part or
+				Battle.Distance(root.Position,part.Position)<=(cfg["radius_"..key] or Battle.Orbits[key].default)+5) then return true end
 		elseif (root.Position-anchor).Magnitude<28 then
 			return true
 		end
 		local target=zone.Position
-		local part=body(model)
 		if part then
 			local entry=approach(part,true)
 			if not entry then return false end
 			target=Vector3.new(entry.X,target.Y,entry.Z)
 		elseif key=="crab" then
 			target+=Vector3.new(0,0,-10)
+		end
+		if rush then
+			status(key,"Flying to boss")
+			local hp=model:FindFirstChildOfClass("Humanoid")
+			local arrived=require("@s/movement/pathfinding/route_tween").ToBoss(target,function()
+				return running() and body(model)~=nil and (not hp or hp.Health>0)
+			end)
+			return arrived and (not field or Field.Find(root.Position)==field)
 		end
 		return Movement.Move(target,field or names[key]) and (not field or Field.Find(root.Position)==field)
 	end
@@ -270,6 +287,67 @@ local function hunt(ctx,key,model,field,anchor)
 	status(key,"Rewards collected",count)
 end
 
+local fighting,startedRevision
+local function engage(ctx,key,model,field,anchor,rush)
+	fighting,startedRevision=key,items.BossRevision
+	local ok,reason=pcall(hunt,ctx,key,model,field,anchor,rush)
+	fighting=nil
+	if State.Humanoid then State.Humanoid:Move(Vector3.zero,false) end
+	if not ok then
+		nextScan=os.clock()+5
+		if model then cooldown[model]=nextScan end
+		error(reason)
+	end
+	return false
+end
+
+-- A spawn wakes the scheduler. Only the farm thread is allowed to move the avatar.
+local revision,nextCheck,pending=nil,0,false
+local function ready(now,only)
+	if not cfg.boss_rush or not cfg.autofarm or not State.Active or not State.Root
+		or not State.Root.Parent or State.Humanoid.Health<=0 then return end
+	local today=math.floor(os.time()/86400)
+	if today~=day then day,wins=today,0 end
+	local key,model,field=choose(now,true,only)
+	if not key or (field and not Field.FieldNames[field]) or Remotes.InRoboRound() then return end
+	local hp=model:FindFirstChildOfClass("Humanoid")
+	if hp and hp.Health<=0 then cooldown[model]=now+5 return end
+	return key,model,field
+end
+local function checkSpawn()
+	if not cfg.boss_rush or not cfg.autofarm then pending=false return end
+	local now=os.clock()
+	-- Retry partially replicated models and newly enabled targets without busy polling.
+	if revision==items.BossRevision and now<nextCheck then return end
+	revision,nextCheck=items.BossRevision,now+0.15
+	local task1=State.Task1
+	if task1 and (task1.Name=="menus" or task1.Name=="challenges") then return end
+	-- A fresh spawn can interrupt a long fight. Older models cannot steal it back.
+	local only
+	if fighting and not State.Context.Loot then
+		if startedRevision==revision or not items.NewBoss then return end
+		only=items.NewBoss
+	end
+	local key,model=ready(now,only)
+	if not key or key==fighting then return end
+	pending=model
+	if task1 and (task1.Name~="boss_spawn" or fighting) then
+		State.Context.Cancelled=true
+		State.Context.Cancelled2=true
+	end
+end
+require("@s/core/listeners").Add("bossSpawn",Services.RunService.Heartbeat:Connect(checkSpawn))
+Manager.Add("boss_spawn",function(ctx)
+	checkSpawn()
+	if not pending then return true end
+	local target=pending
+	pending=false
+	local key,model,field=ready(os.clock(),target)
+	if not key then return true end
+	return engage(ctx,key,model,field,nil,true)
+end,false,nil,Manager.Priorities.challenges+1)
+Manager.EnabledTasks.boss_spawn=true
+
 Manager.Add("bosses",function(ctx)
 	local now=os.clock()
 	if now<nextScan or not (cfg.windy or cfg.crab or cfg.mondo or cfg.mondo_loot or cfg.vicious or cfg.snail or cfg.king_beetle or cfg.tunnel_bear or cfg.commando or cfg.snowbear or cfg.stick_bug) then return true end
@@ -312,11 +390,9 @@ Manager.Add("bosses",function(ctx)
 		end
 		return true
 	end
+	if model and cfg.boss_rush then return true end
 	if cfg.baby_love and not Remotes.GetBuffInfo("Baby Love") then status(key,"Waiting for Baby Love") return true end
-	local ok,reason=pcall(hunt,ctx,key,model,field,anchor)
-	if State.Humanoid then State.Humanoid:Move(Vector3.zero,false) end
-	if not ok then nextScan=os.clock()+5 error(reason) end
-	return false
+	return engage(ctx,key,model,field,anchor,false)
 end)
 Manager.EnabledTasks.bosses=true
 return nil
