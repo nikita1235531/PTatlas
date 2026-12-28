@@ -80,6 +80,7 @@ return function()
 
 		if
 			not StateConfig.marks
+			and not (StateConfig.ai_enabled and StateConfig.ai_mark > 0)
 			and not StateConfig.hide_marks
 			and not StateConfig.smiley_marks
 			and not StateConfig.scorching

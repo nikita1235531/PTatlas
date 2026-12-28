@@ -29,6 +29,7 @@ const function reveal(stage: Frame, horizontal: boolean?)
 
 	stage.Position = if horizontal then UDim2.fromOffset(10, 0) else UDim2.fromOffset(0, 9)
 	play(stage, ENTER, { Position = UDim2.new() })
+	if Config.Values.perf_light then return end
 
 	local veil = stage:FindFirstChild("Transition")
 	if not veil then
@@ -75,7 +76,7 @@ const function button(target: GuiButton)
 	end)
 
 	target.Activated:Connect(function(input: InputObject?)
-		if not enabled() then
+		if not enabled() or Config.Values.perf_light then
 			return
 		end
 

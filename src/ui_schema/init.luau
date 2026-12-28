@@ -1,6 +1,7 @@
 return {
 	require("@s/ui_schema/1.home"),
 	require("@s/ui_schema/2.farming"),
+	require("@s/ui_schema/12.ai"),
 	require("@s/ui_schema/3.combat"),
 	require("@s/ui_schema/4.quests"),
 	require("@s/ui_schema/5.planters"),

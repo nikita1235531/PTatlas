@@ -8,7 +8,13 @@ const Walk = require("@s/movement/token_walk")
 const Hit = require("@s/utils/hit")
 const Items = require("@s/listeners/state").Items
 
+const Route = require("@s/features/ai/route")
+const Session = require("@s/features/ai/session")
+const ZoneBonus = require("@s/features/ai/zones")
+const GetBuffTile = require("@s/remotes").GetBuffTile
+
 type Candidate = {
+	Bonus: number,
 	Id: number,
 	Source: Types.TokenBucket,
 	Pos: Vector3,
@@ -17,9 +23,7 @@ type Candidate = {
 	Expires: number,
 }
 
--- Bound the two-pickup lookahead even during large loot drops.
-const LIMIT = 8
-const function choose(context: Types.Context): Candidate?
+const function choose(context: Types.Context): { Candidate }
 	const root = State.Root
 	const start = root.Position
 	const velocity = root.AssemblyLinearVelocity
@@ -28,8 +32,13 @@ const function choose(context: Types.Context): Candidate?
 	const now = os.clock()
 	const restrict = not context.Loot and not context.Avoid and (Config.balloons or Config.marks)
 	const options: { Candidate } = {}
+	const ai = Config.ai_enabled
+	const limit = if Session.Limited(Config) then 7 elseif ai then Config.perf_candidates else 8
+	const fieldName = if not context.IgnoreField then State.FieldName else nil
+	const buffs = {}
+	local serverTime: number? = nil
 
-	const function consider(source: Types.TokenBucket, id: number, pos: Vector3, priority: boolean?)
+	const function consider(source: Types.TokenBucket, id: number, pos: Vector3, priority: boolean?, buff: string?)
 		if not context.IgnoreHeight and math.abs(pos.Y - start.Y) > 6 then
 			return
 		end
@@ -52,7 +61,19 @@ const function choose(context: Types.Context): Candidate?
 		const turn = if pace > 2 and distance > 1
 			then 1 - (velocity.X * dx + velocity.Z * dz) / (pace * distance)
 			else 0
-		const cost = distance + turn * 0.9 - 3 * math.clamp(1 - slack / 1.5, 0, 1)
+		local bonus = (if ai then Config.ai_urgency else 3) * math.clamp(1 - slack / 1.5, 0, 1)
+		if ai and fieldName then
+			bonus += ZoneBonus(fieldName, pos, now) + Session.Score(fieldName, pos, now, Config)
+		end
+		if ai and Config.ai_buffs and buff then
+			if buffs[buff] == nil then
+				const tile = GetBuffTile(buff)
+				serverTime = serverTime or workspace:GetServerTimeNow()
+				buffs[buff] = if tile then tile.TimerDur - (serverTime - tile.TimerStart) else 0
+			end
+			bonus += Config.ai_buff_weight * math.clamp(1 - (buffs[buff] - distance / speed) / Config.ai_refresh, 0, 1)
+		end
+		const cost = distance + turn * (if ai then Config.ai_turn else 0.9) - bonus
 		local index = #options + 1
 		for i, other in options do
 			if other.Id == id then
@@ -63,10 +84,10 @@ const function choose(context: Types.Context): Candidate?
 				break
 			end
 		end
-		if index > LIMIT then
+		if index > limit then
 			return
 		end
-		if #options == LIMIT then
+		if #options == limit then
 			table.remove(options)
 		end
 		table.insert(options, index, {
@@ -74,6 +95,7 @@ const function choose(context: Types.Context): Candidate?
 			Source = source,
 			Pos = pos,
 			Cost = cost,
+			Bonus = bonus,
 			Distance = distance,
 			Expires = record.End,
 		})
@@ -86,7 +108,7 @@ const function choose(context: Types.Context): Candidate?
 			end
 		end
 		for i, buff in field.BuffToken do
-			consider(field.BuffToken, i, buff.Pos)
+			consider(field.BuffToken, i, buff.Pos, false, buff.Name)
 		end
 		for i, pos in field.Token do
 			consider(field.Token, i, pos)
@@ -111,40 +133,29 @@ const function choose(context: Types.Context): Candidate?
 		end
 	end
 
-	local best, score = nil, math.huge
-	for _, first in options do
-		if first.Cost > score then
-			break
+	const avoid = context.Avoid
+	const blocked = if avoid
+		then function(a, b)
+			return Hit(avoid, a, b)
 		end
-		local leg = 9
-		for _, second in options do
-			if first == second then
-				continue
-			end
-			const dx, dz = second.Pos.X - first.Pos.X, second.Pos.Z - first.Pos.Z
-			const gap = math.sqrt(dx * dx + dz * dz)
-			if
-				gap < leg
-				and now + (first.Distance + gap) / speed + 0.25 < second.Expires
-				and not (context.Avoid and Hit(context.Avoid, first.Pos, second.Pos))
-			then
-				leg = gap
-			end
-		end
-		const total = first.Cost + 0.32 * leg
-		if total < score then
-			best, score = first, total
-		end
-	end
-	return best
+		else nil
+	return Route(
+		options,
+		if ai then Config.ai_depth else 2,
+		speed,
+		now,
+		if ai then Config.ai_wait / 1000 else 0.25,
+		blocked
+	)
 end
 
 Manager.Add("token", function(context)
-	const target = choose(context)
+	const path = choose(context)
+	const target = path[1]
 	if not target then
 		return true
 	end
-	return Walk.Collect(context, target.Pos, target.Source, target.Id)
+	return Walk.Collect(context, target.Pos, target.Source, target.Id, path)
 end, true)
 
 Manager.EnabledTasks.token = true

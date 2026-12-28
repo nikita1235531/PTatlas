@@ -109,7 +109,7 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 			const time_left_p = if tile then (time_left / tile.TimerDur) else 0
 
 			if
-				time_left > 4
+				time_left > (if StateConfig.ai_enabled and StateConfig.ai_buffs then StateConfig.ai_refresh else 4)
 				or nearest_time and time_left_p > nearest_time
 				or nearest_time and time_left_p == nearest_time and buff_dist and distance >= buff_dist
 				or not CheckRange(pos, context.Origin, context.Range)

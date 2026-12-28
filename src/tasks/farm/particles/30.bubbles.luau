@@ -12,6 +12,8 @@ const CheckRange = require("@s/tasks/farm/check_range")
 const Hit = require("@s/utils/hit")
 
 const RANGE = 8.5
+const Route = require("@s/features/ai/route")
+const Session = require("@s/features/ai/session")
 
 Manager.Add("bubbles", function(context)
 	if not next(Bucket) then
@@ -26,6 +28,7 @@ Manager.Add("bubbles", function(context)
 
 	if
 		not StateConfig.bubbles
+		and not (StateConfig.ai_enabled and StateConfig.ai_bubble > 0)
 		and not (StateConfig.pop_star and (GetBuffInfo("Pop Star Aura") or GetBuffInfo("Tidal Surge")))
 	then
 		return true
@@ -37,6 +40,11 @@ Manager.Add("bubbles", function(context)
 	const speed = State.Humanoid.WalkSpeed
 	const now = os.clock()
 
+	if speed <= 0 then
+		return true
+	end
+	const smart = StateConfig.ai_enabled and StateConfig.ai_bubble > 0
+	const options = {}
 	local id
 	local nearest, nearestd
 
@@ -52,7 +60,8 @@ Manager.Add("bubbles", function(context)
 		const distance = dx * dx + dz * dz
 
 		if
-			nearestd and distance >= nearestd
+			not smart and nearestd and distance >= nearestd
+			or data.End <= now
 			or data.End - now < (math.sqrt(distance) - RANGE) / speed
 			or not CheckRange(pos, context.Origin, context.Range)
 			or context.Avoid and Hit(context.Avoid, start_pos, pos)
@@ -60,11 +69,53 @@ Manager.Add("bubbles", function(context)
 			continue
 		end
 
-		id = i
-		nearest = pos
-		nearestd = distance
+		if smart then
+			const gap = math.max(0, math.sqrt(distance) - RANGE)
+			const bonus = if data.Gold then StateConfig.ai_gold else 0
+			const cost = gap - bonus - StateConfig.ai_bubble * math.clamp(1 - (data.End - now) / 4, 0, 1)
+			const limit = if Session.Limited(StateConfig) then 7 else StateConfig.perf_candidates
+			if #options < limit or cost < options[limit].Cost then
+				local n = #options + 1
+				while n > 1 and cost < options[n - 1].Cost do
+					n -= 1
+				end
+				table.insert(
+					options,
+					n,
+					{ Id = i, Pos = pos, Cost = cost, Distance = gap, Bonus = bonus, Expires = data.End }
+				)
+				if #options > limit then
+					table.remove(options)
+				end
+			end
+		else
+			id, nearest, nearestd = i, pos, distance
+		end
 	end
 
+	if smart then
+		const avoid = context.Avoid
+		const path = Route(
+			options,
+			StateConfig.ai_depth,
+			speed,
+			now,
+			0.05,
+			if avoid
+				then function(a, b)
+					return Hit(avoid, a, b)
+				end
+				else nil
+		)
+		if path[1] then
+			local points = {}
+			for _, entry in path do
+				table.insert(points, entry.Pos)
+			end
+			Session.Route("Bubble", points)
+			id, nearest = path[1].Id, path[1].Pos
+		end
+	end
 	return if nearest and id then FarmParticle(nearest, RANGE, Bucket, id, true) else true
 end, true, { "Loot" })
 return nil

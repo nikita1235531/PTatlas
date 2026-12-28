@@ -9,6 +9,7 @@ const GetMesh = require("@s/movement/pathfinding/mesh_cache")
 const GetPath = require("@s/movement/pathfinding").GetPath
 const FarmParticle = require("@s/movement").FarmParticle
 
+const Session = require("@s/features/ai/session")
 const StateConfig = require("@s/core/config").State
 const ATTEMPTS = 100
 
@@ -19,8 +20,9 @@ local cursor, direction = 0, 1
 local blocked = false
 const function sweep(field: string, center: Vector3, size: Vector3, start: Vector3, context: Types.Context): Vector3?
 	const width, depth = math.max(0, size.X - 4), math.max(0, size.Z - 4)
-	const columns = math.max(1, math.ceil(width / 11))
-	const rows = math.max(1, math.ceil(depth / 11))
+	const spacing = if StateConfig.ai_enabled then StateConfig.ai_spacing else 11
+	const columns = math.max(1, math.ceil(width / spacing))
+	const rows = math.max(1, math.ceil(depth / spacing))
 	const last = (columns + 1) * (rows + 1) - 1
 	const check_overlap = not context.Loot and (StateConfig.balloons or StateConfig.marks)
 	if field ~= current_field or cursor > last then
@@ -114,8 +116,29 @@ Manager.Add("flower", function(context)
 			end
 		end
 	else
-		const waypoint = sweep(field, field_pos, field_size, start_pos, context)
+		local waypoint
+		if
+			StateConfig.ai_enabled
+			and not context.Loot
+			and not blocked
+			and (StateConfig.ai_honey or StateConfig.ai_adapt)
+		then
+			waypoint = Session.Preferred(field, start_pos, os.clock(), StateConfig)
+			if
+				waypoint
+				and (
+					math.abs(waypoint.X - field_pos.X) > field_size.X / 2
+					or math.abs(waypoint.Z - field_pos.Z) > field_size.Z / 2
+					or not CheckRange(waypoint, context.Origin, context.Range)
+					or (StateConfig.balloons or StateConfig.marks) and not CheckOverlap(waypoint)
+				)
+			then
+				waypoint = nil
+			end
+		end
+		waypoint = waypoint or sweep(field, field_pos, field_size, start_pos, context)
 		if waypoint then
+			Session.Route("Field", { waypoint })
 			const reached = FarmParticle(waypoint, 2)
 			blocked = not reached and not context.Cancelled and not context.Cancelled2
 			return reached

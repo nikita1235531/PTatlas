@@ -216,7 +216,11 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 				local kind: Types.SearchKind
 
 				if item.Kind == "label" then
-					CreateLabel(folder.Box, item.Text, item.ID, item.Options)
+					if item.ID == "ai_map" then
+						require("@s/library/features/ai_map")(ui, folder)
+					else
+						CreateLabel(folder.Box, item.Text, item.ID, item.Options)
+					end
 					continue
 				elseif item.Kind == "space" then
 					CreateSpace(folder.Box, item.Height)

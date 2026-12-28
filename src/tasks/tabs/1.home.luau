@@ -5,6 +5,9 @@ const Config = require("@s/core/config")
 const GetUpdateEvent = Config.GetUpdateEvent
 const OnChange = Config.OnChange
 
+const State = require("@s/state")
+const Session = require("@s/features/ai/session")
+const FindField = require("@s/movement/field").Find
 const Metrics = require("@s/library/features/metrics")
 const Overview = require("@s/library/features/overview")
 const format = require("@s/utils/format")
@@ -36,6 +39,8 @@ local last_honey = honey.Value
 
 local honey_start = last_honey
 local start = os.clock()
+local previous = start
+local previousField: string? = nil
 
 Tasks.Add("home", function()
 	while true do
@@ -47,6 +52,18 @@ Tasks.Add("home", function()
 
 		const delta = current_honey - last_honey
 		last_honey = current_honey
+
+		const cfg = Config.State
+		const field = if cfg.autofarm and cfg.ai_enabled and State.Humanoid.Health > 0 then State.FieldName else nil
+		if field and FindField(State.Root.Position) == field then
+			if previousField == field and now - previous <= 3 then
+				Session.Sample(field, State.Root.Position, math.max(0, delta), now-previous, now, cfg.ai_window)
+			end
+			previousField = field
+		else
+			previousField = nil
+		end
+		previous = now
 
 		if delta > 0 then
 			tail += 1
@@ -79,13 +96,15 @@ Tasks.Add("home", function()
 		Metrics.Update(elapsed, delta, rate, FormatNum(gained), bag)
 		honey_last_hour(FormatNum(math.max(0, last_hour_honey)))
 		Overview.Refresh()
-		task.wait(1)
+		task.wait(if cfg.perf_slow and (not State.SelectedTab or State.SelectedTab.Name ~= "Home") then 2 else 1)
 	end
 end)
 
 OnChange("reset_stats", function()
 	start = os.clock()
 	Metrics.Reset()
+	Session.Reset()
+	previousField = nil
 	const current_honey = honey.Value
 	honey_start = current_honey
 	last_honey = current_honey

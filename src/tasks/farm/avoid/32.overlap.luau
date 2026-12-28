@@ -23,7 +23,7 @@ type ZoneData = {
 }
 
 const BALLOON_RADIUS = 10
-const CHECK_INTERVAL = 0.25
+local lastField: string? = nil
 
 local active_zones: { Zone }?
 local next_check = 0
@@ -217,12 +217,9 @@ end
 
 Manager.Add("overlap", function(): boolean
 	const now = os.clock()
-	if now < next_check then
-		return true
-	end
-
-	next_check = now + CHECK_INTERVAL
 	const field = State.FieldName
+	if field == lastField and now < next_check then return true end
+	lastField, next_check = field, now + StateConfig.perf_zones / 1000
 
 	if not field then
 		return false

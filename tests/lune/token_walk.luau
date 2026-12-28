@@ -15,7 +15,30 @@ local state =
 	{ Root = root, Humanoid = humanoid, FieldName = "Test", FieldPosition = V.zero, FieldSize = V.new(48, 0, 48) }
 local now, dt = 0, 1 / 60
 local step = {}
+local cfg = {
+	ai_enabled = true,
+	ai_radius = 1.1,
+	ai_brake = 70,
+	ai_wait = 180,
+	ai_retry = 650,
+	ai_stuck = 550,
+	ai_window = 120,
+	ai_urgency = 3,
+	ai_turn = 1,
+	ai_depth = 5,
+	ai_spacing = 11,
+	perf_candidates = 14,
+	ai_correct = true,
+	ai_detour = true,
+	ai_side = 5,
+}
 local modules = {
+	["@s/features/ai/route"] = require("../../src/features/ai/route"),
+	["@s/features/ai/session"] = require("../../src/features/ai/session"),
+	["@s/features/ai/zones"] = function()
+		return 0
+	end,
+	["@s/remotes"] = {},
 	["@s/types"] = {},
 	["@s/state"] = state,
 	["@s/services"] = { RunService = { PreRender = step } },
@@ -26,7 +49,7 @@ local modules = {
 			tasks[name] = fn
 		end,
 	},
-	["@s/core/config"] = { State = {} },
+	["@s/core/config"] = { State = cfg },
 	["@s/tasks/farm/check_range"] = require("../../src/tasks/farm/check_range"),
 	["@s/tasks/farm/avoid/32.overlap"] = function()
 		return true
@@ -95,6 +118,7 @@ for _, fps in { 10, 15, 30, 60, 120 } do
 	end
 end
 trial("stuck", 30, 24, 8)
+assert(modules["@s/features/ai/session"].Stats.Detours == 2)
 trial("unconfirmed", 30, 24, 3)
 trial("cancel", 30, 24, 8)
 local chosen

@@ -438,7 +438,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	const function enter()
 		if not page.Visible then return end
 		layout()
-		if not Motion.Enabled() then return end
+		if not Motion.Enabled() or Config.State.perf_light then return end
 
 		shine.Offset = Vector2.new(-1, 0)
 		Motion.Play(shine, SHINE, { Offset = Vector2.new(1, 0) })

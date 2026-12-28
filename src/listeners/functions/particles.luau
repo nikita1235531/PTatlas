@@ -166,7 +166,7 @@ const function on_event(name: string, t: unknown): ...unknown
 			end
 		elseif
 			action == "Spawn"
-			and (StateConfig.bubbles or StateConfig.pop_star or StateConfig.face_bubbles or StateConfig.face_gbubbles)
+			and (StateConfig.bubbles or StateConfig.ai_enabled and StateConfig.ai_bubble > 0 or StateConfig.pop_star or StateConfig.face_bubbles or StateConfig.face_gbubbles)
 		then
 			Bubbles[data.ID] = {
 				Position = data.Pos,
@@ -298,7 +298,7 @@ const function on_event(name: string, t: unknown): ...unknown
 	elseif name == "LocalFlames" then
 		const data = t :: Types.FlameEventData
 
-		if data.PID == Player.UserId and (StateConfig.flames or StateConfig.scorching or StateConfig.face_fires) then
+		if data.PID == Player.UserId and (StateConfig.flames or StateConfig.ai_enabled and StateConfig.ai_flame > 0 or StateConfig.scorching or StateConfig.face_fires) then
 			const id = data.P
 			const flame = Flames[id]
 			const end_time = clock() + math.min(data.T, 12)

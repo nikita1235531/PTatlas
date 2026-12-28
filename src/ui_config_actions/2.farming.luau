@@ -21,6 +21,13 @@ const BloomsToggle = require("@s/listeners/functions/blooms")
 const DupedToggle = require("@s/listeners/functions/duped")
 const MarksToggle = require("@s/listeners/functions/marks")
 
+OnChange("ai_balloon", BalloonsToggle)
+OnChange("ai_mark", MarksToggle)
+OnChange("ai_enabled", function()
+	BalloonsToggle()
+	MarksToggle()
+end)
+
 do -- Features
 	OnChange("field", function(value: Types.ConfigValue?)
 		const t1 = State.Task1
@@ -72,7 +79,7 @@ do -- Tokens
 	end
 
 	const function bubbles()
-		if not StateConfig.bubbles and not StateConfig.pop_star then
+		if not StateConfig.bubbles and not StateConfig.pop_star and not (StateConfig.ai_enabled and StateConfig.ai_bubble > 0) then
 			EnabledTasks.bubbles = nil
 		end
 	end

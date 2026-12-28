@@ -1,3 +1,6 @@
+const RegisterPresets = require("@s/features/ai/presets")
+const Config = require("@s/core/config")
+RegisterPresets(Config)
 require("@s/ui_config_actions/1.home")
 require("@s/ui_config_actions/2.farming")
 require("@s/ui_config_actions/3.combat")

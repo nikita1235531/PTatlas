@@ -108,6 +108,10 @@ end
 const function Start()
 	Tasks.Add("farm", function()
 		while RunService.Heartbeat:Wait() do
+			if StateConfig.perf_slow and not StateConfig.autofarm then
+				task.wait(0.2)
+				continue
+			end
 			if State.Humanoid.Health == 0 then
 				Player.CharacterAdded:Wait()
 				task.wait(1)

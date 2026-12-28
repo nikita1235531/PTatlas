@@ -27,6 +27,7 @@ end
 
 return function()
 	const enabled = StateConfig.balloons
+		or (StateConfig.ai_enabled and StateConfig.ai_balloon > 0)
 		or StateConfig.face_balloons
 		or StateConfig.face_gballoons
 		or StateConfig.hide_balloons
