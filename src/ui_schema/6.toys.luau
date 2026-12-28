@@ -102,7 +102,9 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			),
 			UI.TextBox("Item Name", "windshrine_item", "Gumdrops", { Width = 200 }),
 			UI.TextBox("Amount", "windshrine_amount", 1, { Width = 200, Number = true }),
-			UI.Button("Check Favour", "windshrine_check_favour"),
+			UI.Slider("Donation units per session","shrine_cap",0,500,0),
+			UI.Slider("Donation reserve","shrine_reserve",0,500,20),
+			UI.Label("","shrine_status"),
 		}, { Right = true, Enabled_D = true }),
 	}),
 	UI.NavBar("Items", {
@@ -152,6 +154,9 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 
 		UI.Folder("Nectar Condenser", {
 			UI.Switch("Auto Nectar Condenser", "condenser", false),
+			UI.Slider("Minimum hours before condensing","condense_hours",12,24,20),
+			UI.Slider("Condensations per session","condense_cap",0,10,0),
+			UI.Label("","condense_status"),
 			UI.Dropdown("Nectars", "condenser_nectars", {
 				"Comforting",
 				"Motivating",
