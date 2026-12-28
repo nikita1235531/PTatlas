@@ -53,4 +53,49 @@ local function tokens(items, field, center, size, now, visit)
 		end
 	end
 end
-return { Capture = capture, Flowers = flowers, Layout = layout, Tokens = tokens }
+-- Match samples and map tiles by the flower's actual center, independent of zoom.
+local plots={}
+local function key(pos)
+	return math.round(pos.X*100).."/"..math.round(pos.Z*100)
+end
+local function lookup(field,pos)
+	local plot=plots[field]
+	if not plot then return end
+	local nearest,best=nil,math.huge
+	for _,entry in plot.grid[math.floor(pos.X/4)*65536+math.floor(pos.Z/4)] or {} do
+		local cell=entry.cell
+		local x,z=pos.X-cell.pos.X,pos.Z-cell.pos.Z
+		if math.abs(x)<=cell.width/2 and math.abs(z)<=cell.depth/2 and x*x+z*z<best then
+			best,nearest=x*x+z*z,entry.row
+		end
+	end
+	return nearest
+end
+local function sample(field,root,center,size,pos,dt,gain,now)
+	local plot=plots[field]
+	if not plot or not next(plot.grid) and now>=plot.retry then
+		plot={grid={},rows={},retry=now+10,version=0}
+		plots[field]=plot
+		for _,cell in flowers(root,center,size) do
+			local id=key(cell.pos)
+			local row={pos=cell.pos,time=0,honey=0,rate=0}
+			plot.rows[id]=row
+			for x=math.floor((cell.pos.X-cell.width/2)/4),math.floor((cell.pos.X+cell.width/2)/4) do
+				for z=math.floor((cell.pos.Z-cell.depth/2)/4),math.floor((cell.pos.Z+cell.depth/2)/4) do
+					local k=x*65536+z
+					plot.grid[k]=plot.grid[k] or {}
+					table.insert(plot.grid[k],{cell=cell,row=row})
+				end
+			end
+		end
+	end
+	local nearest=lookup(field,pos)
+	if not nearest then return end
+	nearest.time+=dt
+	nearest.honey+=gain
+	nearest.rate=60*nearest.honey/nearest.time
+	plot.version+=1
+	return nearest
+end
+return { Capture = capture, Flowers = flowers, Layout = layout, Tokens = tokens,
+	Sample=sample,Lookup=lookup,Plots=plots,Key=key,Reset=function() table.clear(plots) end }

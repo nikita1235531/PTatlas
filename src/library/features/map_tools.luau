@@ -3,6 +3,9 @@ local Items=require("@s/listeners/state").Items
 local stats=require("@s/features/ai/session").Stats
 local input=require("@s/services").UserInputService
 local Prefs=require("@s/library/preferences")
+local Study=require("@s/features/ai/study")
+local Plot=require("@s/features/ai/field_plot")
+local format=require("@s/utils/format").FormatNum
 return function(ui,map,panel)
 	local full,selecting,start=false,false,nil
 	local world,field
@@ -26,6 +29,12 @@ return function(ui,map,panel)
 	local clear=button(124,29,"×")
 	Prefs.Watch(pick,function() pick.Text=if Prefs.English() then "Area" else "Участок" end)
 	local pots=button(157,50,"P ›")
+	local back,pause,skip,live=button(44,40,"−30"),button(88,40,"Ⅱ"),button(132,40,"+30"),button(176,40,"×")
+	for _,b in {back,pause,skip,live} do b.Visible=false end
+	back.Activated:Connect(function() Study.Seek(-30) end)
+	skip.Activated:Connect(function() Study.Seek(30) end)
+	pause.Activated:Connect(Study.Pause)
+	live.Activated:Connect(function() require("@s/core/config").RunAction("replay_stop") end)
 	pots.Activated:Connect(function()
 		local fields={}
 		for _,p in State.VisiblePots or State.MapPots or {} do
@@ -64,16 +73,32 @@ return function(ui,map,panel)
 	ui.Main:GetPropertyChangedSignal("Visible"):Connect(function() if full and not ui.Main.Visible then toggle() end end)
 	pick.Activated:Connect(function() mode(not selecting) end)
 	clear.Activated:Connect(function() mode(false) State.FarmArea=nil rect.Visible=false end)
-	local finger
+	local finger,tap,inspect
 	local function mouse()
 		if finger then return Vector2.new(finger.Position.X,finger.Position.Y)-map.AbsolutePosition end
 		return input:GetMouseLocation()-map.AbsolutePosition
 	end
 	map.InputBegan:Connect(function(i)
+		if inspect and not selecting and (i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1) then
+			tap=Vector2.new(i.Position.X,i.Position.Y)-map.AbsolutePosition
+		end
 		if not selecting or not world or start then return end
 		if i.UserInputType==Enum.UserInputType.Touch then finger=i
 		elseif i.UserInputType==Enum.UserInputType.MouseButton1 then finger=nil else return end
 		if mouse().Y>32 then start=mouse() end
+	end)
+	map.InputEnded:Connect(function(i)
+		if not tap or not inspect or not world or selecting then return end
+		if i.UserInputType~=Enum.UserInputType.Touch and i.UserInputType~=Enum.UserInputType.MouseButton1 then return end
+		local p=Vector2.new(i.Position.X,i.Position.Y)-map.AbsolutePosition
+		local origin=tap
+		tap=nil
+		if p.Y<=32 or (p-origin).Magnitude>5 then return end
+		local row=Plot.Lookup(field,world(p))
+		if row then
+			info.Text=if row.time>0 then format(row.rate).." "..Prefs.Text("honey/min").." · "..(math.round(row.time*10)/10).."s" else "—"
+			info.Visible=true
+		end
 	end)
 	local function draw(a,b)
 		rect.Position=UDim2.fromOffset(math.min(a.X,b.X),math.min(a.Y,b.Y))
@@ -93,7 +118,18 @@ return function(ui,map,panel)
 	end)
 	map.Destroying:Once(function() drag:Disconnect() stop:Disconnect() end)
 	local pool,trail={},{}
-	return function(name,center,extent,coords,scale,cfg)
+	return function(name,center,extent,coords,scale,cfg,replay,playing)
+		inspect=not replay and cfg.smart_heat and cfg.flower_heat
+		back.Visible,pause.Visible,skip.Visible,live.Visible=replay~=nil,replay~=nil,replay~=nil,replay~=nil
+		pause.Text=if playing then "Ⅱ" else "▶"
+		pick.Visible,clear.Visible,pots.Visible=not replay,not replay,not replay
+		if replay then
+			if selecting then mode(false) end
+			rect.Visible,info.Visible=false,false
+			for _,obj in pool do obj.Visible=false end
+			table.clear(trail)
+			return
+		end
 		if field~=name then table.clear(trail) mode(false) field=name info.Visible=false end
 		local x,y=coords(center)
 		world=function(p)

@@ -1,5 +1,6 @@
 const Config = require("@s/core/config")
 const Session = require("@s/features/ai/session")
+const Study = require("@s/features/ai/study")
 const State = require("@s/state")
 const Prefs = require("@s/library/preferences")
 const Utils = require("@s/library/utils")
@@ -59,6 +60,7 @@ return function(ui, folder)
 	end
 	map.Destroying:Once(Config.Subscribe("perf_preview", preview))
 	preview()
+	local elapsed=0
 	const connection = Services.RunService.PreRender:Connect(function(dt)
 		const cfg = Config.State
 		if Session.Frame(dt, cfg) and ui.Main.Visible and State.SelectedTab and State.SelectedTab.Name == "AI" then
@@ -81,6 +83,9 @@ return function(ui, folder)
 		const now = os.clock()
 		if not panel.Visible or not ui.Main.Visible or not folder.Box.Visible or not folder.Instance.Visible
 			or not State.SelectedTab or State.SelectedTab.Name ~= "AI" or not ui.Screen.Enabled then zoom(nil) end
+		if panel.Visible and ui.Main.Visible and folder.Box.Visible and folder.Instance.Visible and State.SelectedTab and State.SelectedTab.Name=="AI" then
+			elapsed+=dt
+		end
 		if now < nextUpdate then
 			return
 		end
@@ -95,14 +100,20 @@ return function(ui, folder)
 			return
 		end
 		const stats = Session.Stats
-		const field = State.PotView or (if cfg.autofarm and State.FieldName then State.FieldName else cfg.field)
+		local frame,trail,offset,total,playing=Study.Replay(elapsed)
+		elapsed=0
+		const outside=frame and not frame.field
+		const field = if frame then frame.field or "Outside field" else State.PotView or (if cfg.autofarm and State.FieldName then State.FieldName else cfg.field)
 		const zone = field and workspace.FlowerZones:FindFirstChild(field)
-		const points = stats.Route
-		const live = field==State.FieldName and Config.State.autofarm and now - stats.Updated < 2.5 and points[1] ~= nil
+		const points = trail or stats.Route
+		const live = frame~=nil or field==State.FieldName and Config.State.autofarm and now - stats.Updated < 2.5 and points[1] ~= nil
+		if frame then
+			publish("replay_info",(if playing then "▶ " else "Ⅱ ")..offset.." / "..total.."s · "..Prefs.Text(frame.field or "Outside field"))
+		end
 		const pct = if stats.Attempts == 0 then "—" else `{math.round(100 * stats.Pickups / stats.Attempts)}%`
 		publish(
 			"ai_target",
-			if live
+			if frame then Prefs.Text("AI Replay") elseif live
 				then `{Prefs.Text(stats.Kind)}  ·  {math.round((points[1] - State.Root.Position).Magnitude)}  ·  {#points} {Prefs.Text(
 					"points"
 				)}`
@@ -111,21 +122,22 @@ return function(ui, folder)
 		publish("ai_success", `{Prefs.Text("Pickups")}   {stats.Pickups}/{stats.Attempts}   {pct}`)
 		publish("ai_hpm", `{Prefs.Text("Honey per minute")}   {Format(stats.Rate)}`)
 		publish("ai_detours", `{Prefs.Text("Detours")}   {stats.Detours}`)
-		if not panel.Visible or not zone or not zone:IsA("BasePart") or map.AbsoluteSize.X < 25 then
+		if not panel.Visible or (not outside and (not zone or not zone:IsA("BasePart"))) or map.AbsoluteSize.X < 25 then
 			return
 		end
-		const center, size = zone.Position, zone.Size
-		const coords, scale = fieldView(field, center, size, now, cfg, zoom(field))
-		tools(field,center,size,coords,scale,cfg)
+		const center = if outside then Study.Center else zone.Position
+		const size = if outside then Study.Size+Vector3.new(20,0,20) else zone.Size
+		const coords, scale = fieldView(field, center, size, now, cfg, zoom(field),frame~=nil)
+		tools(field,center,size,coords,scale,cfg,frame,playing)
 		const function project(pos)
 			return Vector2.new(coords(pos))
 		end
-		const pos = State.Root.Position
+		const pos = if frame then frame.pos else State.Root.Position
 		player.Visible = math.abs(pos.X-center.X) <= size.X/2 + 5 and math.abs(pos.Z-center.Z) <= size.Z/2 + 5
 		local last = project(pos)
 		player.Position = UDim2.fromOffset(last.X, last.Y)
 		for _, tile in heat do tile.Visible = false end
-		if cfg.smart_heat then
+		if cfg.smart_heat and not cfg.flower_heat and not frame then
 			const cells, peak = Session.Heat(field, now, cfg)
 			for i = 1, math.min(#cells, 80) do
 				const cell = cells[i]

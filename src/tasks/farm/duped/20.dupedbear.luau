@@ -44,7 +44,10 @@ Manager.Add("dupedbear", function(context)
 	local nearest, nearestd
 
 	for i, data in Bucket do
-		if data.End - os.clock() > 6 and GetBuffInfo(icon_to_morph[data.Icon]) then
+		if StateConfig.ai_enabled and StateConfig.smart_bear and not context.Loot and not QuestTasks.DupedTokens then
+			local eta=(data.Position-start_pos).Magnitude/math.max(1,State.Humanoid.WalkSpeed)
+			if not require("@s/features/ai/timing").BearDue(workspace:GetServerTimeNow()+eta,StateConfig.bear_lead) then continue end
+		elseif data.End - os.clock() > 6 and GetBuffInfo(icon_to_morph[data.Icon]) then
 			continue
 		end
 

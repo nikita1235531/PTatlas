@@ -1,4 +1,6 @@
 const Order = require("@s/features/order")
+const Study = require("@s/features/ai/study")
+const Stats = require("@s/features/ai/session").Stats
 local appliedOrder: string?
 local chooseFarm
 const Types = require("@s/types")
@@ -52,11 +54,17 @@ const function run_task(data: Types.Task, fallback: boolean): (boolean | string)
 		State.Task2 = nil
 	end
 
-	const callback = if fallback and chooseFarm then chooseFarm(data.Name, StateConfig.ai_enabled, data.FN) else data.FN
+	local universe = StateConfig.ai_enabled
+	if fallback and universe and StateConfig.compare_farms and State.FieldName and State.Task1 and State.Task1.Name=="setfield" then
+		universe=Study.UseAI(State.FieldName,Stats.Boost==State.FieldName)
+	end
+	const callback = if fallback and chooseFarm then chooseFarm(data.Name, universe, data.FN) else data.FN
+	Study.Active = if fallback then universe else nil
 	const ok, result = xpcall(callback, function(message)
 		return debug.traceback(tostring(message), 2)
 	end, Context)
 	State.Status = nil
+	Study.Active = nil
 
 	if fallback then
 		State.Task2 = nil

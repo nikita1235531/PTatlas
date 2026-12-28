@@ -27,7 +27,6 @@ return function(library: Types.UI)
 		end
 		require("@s/movement/pathfinding/route_tween").Cancel()
 	end))
-	OnChange("ai_clear", require("@s/features/ai/session").Reset)
 
 	const function update_title(value: Config.ConfigValue?)
 		library.SetTitle(if type(value) == "string" then value else nil)

@@ -17,23 +17,6 @@ Manager.Add("tokenlink", function(context)
 	const bucket = if field then field.TokenLink else nil
 
 	if not bucket or not next(bucket) then return true end
-	if Config.smart_link and Config.ai_enabled then
-		local count = 0
-		local now = os.clock()
-		for id, token in TokensIdMap do
-			if token.Field == field_name and not bucket[id] and token.End > now then
-				count += 1
-				if count >= Config.link_min then break end
-			end
-		end
-		if count < Config.link_min then
-			local urgent = false
-			for id in bucket do
-				if TokensIdMap[id] and TokensIdMap[id].End-now < 2 then urgent=true break end
-			end
-			if not urgent then return true end
-		end
-	end
 
 	const root = State.Root
 	const start_pos = root.Position
@@ -68,6 +51,9 @@ Manager.Add("tokenlink", function(context)
 		if not Walk.Reachable(token, math.sqrt(distance), speed, now) then
 			continue
 		end
+		if Config.smart_link and Config.ai_enabled and not context.Loot and
+			not require("@s/features/ai/timing").LinkDue(TokensIdMap,bucket,field_name,
+				now+math.sqrt(distance)/math.max(speed,1),token.End,Config.link_min,Config.priority_tokens) then continue end
 
 		id = i
 		nearest = pos

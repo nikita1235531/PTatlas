@@ -7,20 +7,25 @@ local Items=require("@s/listeners/state").Items
 local Remotes=require("@s/remotes")
 local Policy=require("@s/features/opportunities")
 local nextScan,choice,source=0,nil,nil
+local selectedPuff,capped=false,false
+local function full()
+	local buff=Remotes.GetBuffTile("Puffshroom Blessing")
+	return buff~=nil and (tonumber(buff.Combo) or 0)>=100
+end
 local function position(obj)
 	if obj:IsA("BasePart") or obj:IsA("Model") then return obj:GetPivot().Position end
 	if obj:IsA("Attachment") then return obj.WorldPosition end
 end
 local function scan()
 	local best=-1
-	choice,source=nil,nil
+	choice,source,selectedPuff=nil,nil,false
 	local objectives={}
-	if cfg.quest_enabled and cfg.quest_puffs then
+	if not capped and cfg.quest_enabled and cfg.quest_puffs then
 		local q=require("@s/features/quests")
 		q.Refresh()
 		objectives=q.State.Puffshrooms
 	end
-	if cfg.puffs_enabled or #objectives>0 then
+	if not capped and (cfg.puffs_enabled or #objectives>0) then
 		local happenings=workspace:FindFirstChild("Happenings")
 		local folder=(happenings and happenings:FindFirstChild("Puffshrooms")) or workspace:FindFirstChild("Puffshrooms")
 		for _,obj in if folder then folder:GetChildren() else {} do
@@ -39,14 +44,10 @@ local function scan()
 				for _,goal in objectives do if not goal.Field or goal.Field==field then match=true break end end
 				if match then score+=20000 elseif not cfg.puffs_enabled then score=nil end
 			end
-			if score and cfg.puffs_maintain then
-				local blessing=Remotes.GetBuffTile("Puffshroom Blessing")
-				if not blessing or (blessing.Combo or 0)<100 then
-					if State.FieldName==field then score+=500 end
-				end
-			end
+			if score and cfg.puffs_maintain and State.FieldName==field then score+=500 end
 			if score and score>best then best,choice,source=score,field,obj end
 		end
+		selectedPuff=choice~=nil
 	end
 	if not choice and (cfg.gummy_beacon or cfg.winds_farm) then
 		local now=workspace:GetServerTimeNow()
@@ -72,9 +73,18 @@ local function scan()
 		end
 	end
 end
+-- Stop even if a walk or flight to a mushroom is still in progress.
+require("@s/core/listeners").Add("puffCap",require("@s/services").RunService.Heartbeat:Connect(function()
+	if selectedPuff and State.Task1 and State.Task1.Name=="guiding" and full() then
+		choice,source,selectedPuff,nextScan=nil,nil,false,0
+		State.Context.Cancelled,State.Context.Cancelled2=true,true
+	end
+end))
 Manager.Add("guiding",function()
 	if not (cfg.guiding or cfg.puffs_enabled or cfg.quest_enabled and cfg.quest_puffs or cfg.winds_farm or cfg.gummy_beacon) or Remotes.InRoboRound() then return true end
 	local now=os.clock()
+	local limit=full()
+	if limit~=capped then capped,nextScan=limit,0 end
 	if now>=nextScan or source and not source.Parent then
 		nextScan=now+(if cfg.perf_slow then 2 else 0.75)
 		scan()
@@ -86,4 +96,5 @@ end)
 Manager.EnabledTasks.guiding=true
 Config.Subscribe("guiding",function() Manager.EnabledTasks.guiding=true nextScan=0 end)
 Config.Subscribe("puffs_enabled",function() Manager.EnabledTasks.guiding=true nextScan=0 end)
+Config.Subscribe("quest_puffs",function() nextScan=0 end)
 return true

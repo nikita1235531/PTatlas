@@ -79,7 +79,7 @@ local function sample(now, field, honey, seconds, cfg, boosted)
 	local row = bucket(now, field)
 	row.honey += honey
 	row.seconds += seconds
-	if not cfg.ai_enabled then return end
+	if not cfg.ai_enabled or cfg.compare_farms then return end
 	local group = field .. (if boosted then ":boost" else ":base")
 	local list = trials[group] or {}
 	trials[group] = list

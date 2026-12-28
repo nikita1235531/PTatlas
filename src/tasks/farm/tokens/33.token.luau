@@ -50,9 +50,14 @@ const function choose(context: Types.Context): { Candidate }
 		const dx, dz = pos.X - start.X, pos.Z - start.Z
 		const distance = math.sqrt(dx * dx + dz * dz)
 		const record = Items.TokensIdMap[id]
-		if ai and Config.smart_bear and record and record.PriorityName=="Bear Morph" then
-			local tile=GetBuffTile("Bear Morph")
-			if tile and tile.TimerStart+tile.TimerDur-workspace:GetServerTimeNow()>Config.ai_refresh+distance/math.max(speed,1) then return end
+		if ai and not context.Loot and record then
+			if Config.smart_bear and record.PriorityName=="Bear Morph" and
+				not require("@s/features/ai/timing").BearDue(workspace:GetServerTimeNow()+distance/math.max(speed,1),Config.bear_lead) then return end
+			if Config.smart_link and record.PriorityName=="Token Link" then
+				local bucket=Items.Field[record.Field]
+				if bucket and not require("@s/features/ai/timing").LinkDue(Items.TokensIdMap,bucket.TokenLink,record.Field,
+					now+distance/math.max(speed,1),record.End,Config.link_min,Config.priority_tokens) then return end
+			end
 		end
 		if not record or not Walk.Reachable(record, distance, speed, now) then
 			return

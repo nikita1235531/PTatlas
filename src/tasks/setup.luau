@@ -6,6 +6,7 @@ require("@s/tasks/tabs/2.farming")
 require("@s/tasks/tabs/9.settings")
 require("@s/tasks/tabs/10.config")
 require("@s/tasks/tabs/14.economy")
+require("@s/tasks/tabs/15.study")
 
 -- main
 require("@s/tasks/main/2.menus")

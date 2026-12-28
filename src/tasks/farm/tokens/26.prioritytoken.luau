@@ -54,8 +54,7 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 		if not loot and StateConfig.ai_enabled and StateConfig.smart_link and source == bucket.TokenLink then return end
 		local rank = if name and StateConfig.priority_tokens[name] then ranks[name] or 10000 else math.huge
 		if not loot and StateConfig.smart_bear and name == "Bear Morph" then
-			local tile = GetBuffTile("Bear Morph")
-			if tile and tile.TimerStart + tile.TimerDur - server_time > StateConfig.ai_refresh + math.sqrt(distance)/math.max(speed,1) then return end
+			if not require("@s/features/ai/timing").BearDue(server_time+math.sqrt(distance)/math.max(speed,1),StateConfig.bear_lead) then return end
 			rank = -100
 		end
 		if dynamic and source == bucket.BuffToken and speed > 0 then

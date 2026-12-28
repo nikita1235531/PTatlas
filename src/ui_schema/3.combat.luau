@@ -76,6 +76,8 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 
 		UI.Folder("Windy Bee", {
 			UI.Switch("Auto Kill Windy Bee", "windy", false),
+			UI.Switch("Predict next field", "windy_prediction", true),
+			UI.Label("", "windy_forecast"),
 			UI.Slider("Min Level", "windy_min", 1, 25, 1),
 			UI.Slider("Max Level", "windy_max", 1, 25, 25),
 			UI.Switch("Stop Farming Degraded Loot", "windy_degrade", false),

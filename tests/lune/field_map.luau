@@ -75,6 +75,12 @@ assert(focus.Name=="Panda Bear Morph" and focus.stroke.Thickness==2 and focus.Im
 cfg.priority_tokens["Bear Morph"] = nil
 draw("A",center,size,9,cfg)
 assert(focus.stroke.Thickness==1)
+cfg.smart_heat,cfg.flower_heat,cfg.ai_samples=true,true,2
+plot.Sample("A",nil,center,size,V.new(2,0,2),2,100,10)
+draw("A",center,size,10,cfg)
+assert(instances[2].BackgroundTransparency==0.08 and instances[3].BackgroundTransparency==0.42)
+draw("A",center,size,11,cfg,nil,true)
+assert(not focus.Visible and instances[2].BackgroundTransparency==0.42)
 draw("B",V.new(400,0,500),size,1001,cfg)
 for _, obj in instances do if obj.kind~="Frame" then assert(not obj.Visible) end end
 print("625 flowers, hidden geometry, live icons, priority rings, crowded taps and field switches passed")

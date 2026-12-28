@@ -69,7 +69,8 @@ return function(map, publish)
 		active[token] = nil
 		table.insert(free, marker)
 	end
-	local function update(field, center, size, now, cfg, view)
+	local painted,nextPaint,version,threshold,paintedCount=nil,0,0,0,0
+	local function update(field, center, size, now, cfg, view, replay)
 		local dimensions = map.AbsoluteSize
 		local base, scale = Plot.Layout(center, size, dimensions.X, dimensions.Y)
 		local zoom = if view then view.zoom else 1
@@ -83,9 +84,10 @@ return function(map, publish)
 		end
 		local root = workspace:FindFirstChild("Flowers")
 		if cached ~= field or source ~= root or bounds ~= dimensions or now >= refresh then
+			painted=nil
 			local rescan = cached ~= field or source ~= root or now >= refresh
 			if rescan then
-				cells = Plot.Flowers(root, center, size)
+				cells = if field=="Outside field" then {} else Plot.Flowers(root, center, size)
 				refresh = if #cells == 0 then now + 3 elseif root then now + 30 else math.huge
 			end
 			if cached ~= field or source ~= root or bounds ~= dimensions then
@@ -116,8 +118,25 @@ return function(map, publish)
 			tile.Visible = true
 			rendered = i
 		end
+		local plot=if not replay and cfg.smart_heat and cfg.flower_heat then Plot.Plots[field] else nil
+		if plot~=painted or (plot and now>=nextPaint and (version~=plot.version or threshold~=cfg.ai_samples or paintedCount~=rendered)) then
+			painted,nextPaint=plot,now+1
+			version,threshold,paintedCount=if plot then plot.version else 0,cfg.ai_samples,rendered
+			local peak=1
+			if plot then
+				for _,row in plot.rows do if row.time>=cfg.ai_samples then peak=math.max(peak,row.rate) end end
+			end
+			for i=1,rendered do
+				local cell,tile=cells[i],tiles[i]
+				local row=plot and plot.rows[Plot.Key(cell.pos)]
+				local measured=row and row.time>=cfg.ai_samples
+				tile.BackgroundColor3=if measured then Color3.fromRGB(57,98,197):Lerp(Color3.fromRGB(255,158,54),row.rate/peak) else cell.color
+				tile.BackgroundTransparency=if measured then 0.08 else 0.42
+				tile.ImageTransparency=if measured then 0.76 else 0.24
+			end
+		end
 		for _, marker in active do marker.live = false end
-		if cfg.smart_icons then
+		if cfg.smart_icons and not replay then
 			Plot.Tokens(Items, field, center, size, now, function(token, duplicate)
 				if cfg.map_priority_only and not cfg.priority_tokens[token.PriorityName or Catalog.Identify(token.Icon)] then return end
 				local marker = active[token]
