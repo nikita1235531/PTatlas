@@ -97,6 +97,7 @@ local function potKey(name)
 	return (tostring(name):lower():gsub("[^a-z]",""):gsub("planter$",""))
 end
 local function forecast(list,now)
+	if cfg.planters_rewards_enabled then waxTimers() end
 	local rows={}
 	for id,p in list do
 		local s=samples[id]
@@ -110,6 +111,19 @@ local function forecast(list,now)
 	local fn=Config.GetUpdateEvent("pot_eta")
 	if fn then fn(table.concat(rows,"\n")) end
 end
+local function ledger()
+	local pref=require("@s/library/preferences")
+	local id="wax_"..Services.LocalPlayer.UserId
+	pref.Extra[id]=pref.Extra[id] or {}
+	return pref.Extra[id]
+end
+local function waxTimers()
+	local update=Config.GetUpdateEvent("wax_timers")
+	if not update then return end
+	local book=ledger()
+	local function days(id) return math.ceil(math.max(0,(book[id] or 0)-os.time())/86400) end
+	update("Caustic · "..days("caustic").."d    Swirled · "..days("swirled").."d")
+end
 local function plant(context,list,now)
 	if now<nextPlant or not Remotes.Cache then return false end
 	nextPlant=now+5
@@ -119,6 +133,10 @@ local function plant(context,list,now)
 	end
 	local choose=require("@s/features/planting")
 	local function pick(records)
+		if cfg.planters_rewards_enabled then
+			local name,field=require("@s/features/wax").Choose(cfg,ledger(),records,Remotes.Cache().Eggs or {},Field.FieldNames,os.time())
+			if name then return name,field end
+		end
 		return choose(cfg,records,Remotes.Cache().Eggs or {},Field.FieldNames,remaining,cursor,os.clock())
 	end
 	local name,field,key,index=pick(list)
@@ -166,13 +184,18 @@ Manager.Add("planters", function(context)
 	end
 	State.MapPots=list
 	forecast(list,now)
+	if cfg.planters_rewards_enabled then waxTimers() end
 	if Remotes.InRoboRound and Remotes.InRoboRound() then
 		status("Harvest blocked during Robo Bear",5)
 		return true
 	end
 	local pot
 	for id, candidate in list do
-		if now >= (retry[id] or 0) and Ready(cfg,candidate) and (not pot or candidate.percent > pot.percent) then
+		local ready=Ready(cfg,candidate)
+		if cfg.planters_rewards_enabled and candidate.field and require("@s/features/wax").Matches(cfg,candidate.name,candidate.field) then
+			ready=candidate.percent>=100 and not candidate.smoking
+		end
+		if now >= (retry[id] or 0) and ready and (not pot or candidate.percent > pot.percent) then
 			pot = candidate
 		end
 	end
@@ -205,12 +228,20 @@ Manager.Add("planters", function(context)
 		status("Waiting at planter")
 		task.wait(0.55)
 	end
+	local before=if cfg.planters_rewards_enabled then table.clone(Remotes.Cache().Eggs or {}) else nil
 	local function complete()
 		status("Planter harvested",4)
 		cursor.harvested[pot.field]=os.clock()
 		if cfg.pot_repeat and cfg.planters_method=="Manual" then cursor.replant[potKey(pot.name)]=pot.field end
 		retry[id], seen[id], samples[id] = nil, nil, nil
 		loot(context,pot)
+		if before and cfg.planters_rewards_enabled then
+			local drops=require("@s/features/wax").Record(cfg,ledger(),pot.name,pot.field,before,Remotes.Cache().Eggs or {},os.time())
+			require("@s/library/preferences").Save()
+			waxTimers()
+			local update=Config.GetUpdateEvent("wax_drop")
+			if update and drops~="" then update(drops.." · "..pot.field) end
+		end
 		-- Re-evaluate the next pot or replant before allowing setfield to run.
 		nextCheck, nextPlant = 0, 0
 		return false
