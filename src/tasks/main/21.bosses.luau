@@ -10,7 +10,8 @@ local items=require("@s/listeners/state").Items
 local Battle=require("@s/features/battle")
 local rewards=require("@s/features/rewards")
 local text=require("@s/library/preferences").Text
-local nextScan,nextCrab=0,0
+local readTimer=require("@s/features/boss_timer")
+local nextScan=0
 local cooldown=setmetatable({},{__mode="k"})
 local names={windy="Windy Bee",crab="Coconut Crab",mondo="Mondo Chick",vicious="Vicious Bee"}
 local arenas = {king_beetle="King Beetle Cave",tunnel_bear="TunnelBear",commando="Commando Chick",snail="StumpSnail"}
@@ -74,6 +75,37 @@ local function zoneFor(model)
 	if field and Field.FieldNames[field] then return field end
 end
 
+local function timedBoss(now,only)
+	local folder=workspace:FindFirstChild("MonsterSpawners")
+	for _,key in {"crab","tunnel_bear","commando","king_beetle","snail"} do
+		if (only and key~=only) or not cfg[key] or now<(visits[key] or 0) then continue end
+		local existing=if key=="crab" then items.CocoCrab else active(key)
+		if existing and existing.Parent then continue end
+		local field=if key=="crab" then "Coconut Field" elseif key=="snail" then "Stump Field" else nil
+		if field and not Field.FieldNames[field] then continue end
+		local spawn=arenas[key] or "CoconutCrab"
+		local node=folder and folder:FindFirstChild(spawn)
+		if not node and not field then continue end
+		local ready=readTimer(node)
+		if ready==nil then
+			local ok,value=pcall(Remotes.IsMobReady,spawn)
+			ready=ok and value
+		end
+		if not ready then continue end
+		local ref=node and node:FindFirstChild("Territory")
+		local area=ref and ref:IsA("ObjectValue") and ref.Value or node
+		local anchor
+		if area and (area:IsA("Model") or area:IsA("BasePart")) then
+			anchor=area:GetPivot().Position
+		elseif area and area:IsA("Folder") then
+			local part=area:FindFirstChildWhichIsA("BasePart",true)
+			anchor=part and part.Position
+		end
+		if field and anchor and Field.Find(anchor)~=field then anchor=nil end
+		if anchor or field then return key,nil,field,anchor end
+	end
+end
+
 local function choose(now,liveOnly,only)
 	local function available(model)
 		return (not only or model==only) and body(model) and now>=(cooldown[model] or 0)
@@ -116,24 +148,7 @@ local function choose(now,liveOnly,only)
 	if cfg.snail and available(items.StumpSnail) then
 		return "snail",items.StumpSnail,zoneFor(items.StumpSnail)
 	end
-	if liveOnly then return end
-	for key,spawn in arenas do
-		if not cfg[key] or now<(visits[key] or 0) or active(key) then continue end
-		visits[key]=now+35
-		local folder=workspace:FindFirstChild("MonsterSpawners")
-		local node=folder and folder:FindFirstChild(spawn)
-		if node and Remotes.IsMobReady(spawn) then
-			local ref=node:FindFirstChild("Territory")
-			local area=ref and ref:IsA("ObjectValue") and ref.Value or node
-			if area:IsA("Model") or area:IsA("BasePart") then
-				return key,nil,if key=="snail" then "Stump Field" else nil,area:GetPivot().Position
-			end
-		end
-	end
-	if cfg.crab and not items.CocoCrab and now>=nextCrab and Field.FieldNames["Coconut Field"] then
-		nextCrab=now+15
-		if Remotes.IsMobReady("CoconutCrab") then return "crab",nil,"Coconut Field" end
-	end
+	if not liveOnly then return timedBoss(now) end
 end
 
 -- Keep each movement short so new hazard events can change the next step.
@@ -184,12 +199,12 @@ local function collectAndReturn(ctx,key,origin,field,since)
 end
 
 -- Keep correcting gravity even when the crab is stationary. No persistent constraints.
-local function hoverStep(root,hum,goal,running)
-	local dt=Services.RunService.PreSimulation:Wait()
+local function hoverStep(root,hum,goal,running,climbSpeed,frameTime)
+	local dt=frameTime or Services.RunService.PreSimulation:Wait()
 	if not running() or root.Anchored then return end
 	hum:Move(Vector3.zero,false)
 	local delta=goal-root.Position
-	local travel=cfg.boss_speed*math.min(dt,0.1)
+	local travel=math.max(cfg.boss_speed,climbSpeed or 0)*math.min(dt,0.1)
 	root.AssemblyLinearVelocity=Vector3.zero
 	root.AssemblyAngularVelocity=Vector3.zero
 	root.CFrame=root.CFrame+(if delta.Magnitude>travel then delta.Unit*travel else delta)
@@ -229,28 +244,28 @@ local function hunt(ctx,key,model,field,anchor,rush)
 		local part=body(model)
 		if field then
 			Field.Set(field)
-			if not (hover and not part) and Field.Find(root.Position)==field and (not rush or not part or
+			if not ((rush or hover) and not part) and Field.Find(root.Position)==field and (not rush or not part or
 				Battle.Distance(root.Position,part.Position)<=(cfg["radius_"..key] or Battle.Orbits[key].default)+5) then return true end
-		elseif (root.Position-anchor).Magnitude<28 then
+		elseif (root.Position-anchor).Magnitude<(if rush and not part then 3 else 28) then
 			return true
 		end
-		local target=zone.Position
+		local target=anchor or zone.Position
 		if part then
 			local entry=approach(part,true)
 			if not entry then return false end
 			target=Vector3.new(entry.X,target.Y,entry.Z)
 		elseif key=="crab" then
-			target+=Vector3.new(0,0,-10)
+			if not anchor then target+=Vector3.new(0,0,-10) end
 			if hover then
 				target+=Vector3.new(0,8,0)
-				return require("@s/movement/pathfinding/route_tween").ToField(target,running)
+				if not rush then return require("@s/movement/pathfinding/route_tween").ToField(target,running) end
 			end
 		end
 		if rush then
 			status(key,"Flying to boss")
-			local hp=model:FindFirstChildOfClass("Humanoid")
+			local hp=model and model:FindFirstChildOfClass("Humanoid")
 			local arrived=require("@s/movement/pathfinding/route_tween").ToBoss(target,function()
-				return running() and body(model)~=nil and (not hp or hp.Health>0)
+				return running() and (not model or body(model)~=nil) and (not hp or hp.Health>0)
 			end)
 			return arrived and (not field or Field.Find(root.Position)==field)
 		end
@@ -268,24 +283,29 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			local remaining=deadline-os.clock()
 			if hover and remaining>2 then
 				local height=if remaining>4 then 8 else 5
-				hoverStep(root,hum,zone.Position+Vector3.new(0,height,-10),running)
+				local entry=anchor or zone.Position+Vector3.new(0,0,-10)
+				hoverStep(root,hum,entry+Vector3.new(0,height,0),running)
 			else
 				-- Let gravity finish the approach if this server requires ground contact.
 				task.wait(0.15)
 			end
 		until not running() or os.clock()>=deadline
-		if key=="crab" then nextCrab=os.clock()+30 end
+		if not body(model) then visits[key]=os.clock()+15 end
 	end
 	if not model or not running() then return end
 	local enemy=body(model)
 	local origin=if enemy then enemy.Position else root.Position
 	local lastMove,previous=os.clock(),root.Position
 	local clearance,nextBounds=0,0
+	local lastY,lastFrame,peak,holdUntil=origin.Y,os.clock(),-math.huge,0
 	local health=hum.Health
 	local missing,won=nil,false
 	local bossHum=model:FindFirstChildOfClass("Humanoid")
 	status(key,if hover then "Hovering above crab" else "Dodging attacks")
 	while running() and os.clock()-started<(if key=="crab" or key=="snail" then 7200 else 300) do
+		-- Read the latest replicated crab position after the frame boundary.
+		local dt=if hover then Services.RunService.PreSimulation:Wait() else nil
+		if not running() then break end
 		local now=os.clock()
 		local kill=killTime(key)
 		if kill>started or bossHum and bossHum.Health<=0 then won=true break end
@@ -318,7 +338,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			if not zone or not arrive() then break end
 			continue
 		end
-		local above
+		local above,climbSpeed
 		if hover then
 			if now>=nextBounds then
 				nextBounds=now+0.5
@@ -326,7 +346,21 @@ local function hunt(ctx,key,model,field,anchor,rush)
 				if ok then clearance=height end
 			end
 			local height=math.clamp(math.max(cfg.crab_height or 22,clearance),20,40)
-			above=origin+Vector3.new(0,height,0)
+			-- Some clients replicate the jump position before the root velocity.
+			local rise=math.clamp(math.max(enemy.AssemblyLinearVelocity.Y,
+				(origin.Y-lastY)/math.max(now-lastFrame,1/120)),0,180)
+			lastY,lastFrame=origin.Y,now
+			local y=origin.Y+height
+			if rise>4 then
+				peak=math.max(if now<holdUntil then peak else y,y+math.clamp(rise*0.18,6,16))
+				holdUntil=now+0.45
+			end
+			if now<holdUntil then
+				peak=math.max(peak,y)
+				y=peak
+				climbSpeed=rise+90
+			end
+			above=Vector3.new(origin.X,y,origin.Z)
 		end
 		local moved=if hover then (root.Position-previous).Magnitude else Battle.Distance(root.Position,previous)
 		if moved>1 or (above and (above-root.Position).Magnitude<3) then
@@ -345,7 +379,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 		if above then
 			-- Gain clearance before closing the horizontal gap.
 			local lift=above.Y-root.Position.Y
-			hoverStep(root,hum,if lift>2 then root.Position+Vector3.new(0,lift,0) else above,running)
+			hoverStep(root,hum,if lift>2 then root.Position+Vector3.new(0,lift,0) else above,running,if lift>2 then climbSpeed else nil,dt)
 		else
 			step(root,hum,approach(enemy,false) or root.Position,tween)
 		end
@@ -356,7 +390,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	if not won then status(key,"Boss lost") return end
 	handled[key]=os.clock()+2
 	if key=="windy" then wins+=1 end
-	if key=="crab" then nextCrab=os.clock()+60 end
+	visits[key]=os.clock()+60
 	-- Releasing the hover lets the player drop while the first rewards appear.
 	return collectAndReturn(ctx,key,origin,field,os.clock())
 end
@@ -364,6 +398,7 @@ end
 local fighting,startedRevision
 local function engage(ctx,key,model,field,anchor,rush)
 	fighting,startedRevision=key,items.BossRevision
+	if not model then visits[key]=os.clock()+15 end
 	local ok,reason=pcall(hunt,ctx,key,model,field,anchor,rush)
 	fighting=nil
 	if State.Humanoid then State.Humanoid:Move(Vector3.zero,false) end
@@ -382,7 +417,13 @@ local function ready(now,only)
 		or not State.Root.Parent or State.Humanoid.Health<=0 then return end
 	local today=math.floor(os.time()/86400)
 	if today~=day then day,wins=today,0 end
-	local key,model,field=choose(now,true,only)
+	local timerKey=if type(only)=="string" then only else nil
+	local key,model,field=choose(now,true,if timerKey then nil else only)
+	if not key and not fighting and (not only or timerKey) then
+		local id,_,zone,point=timedBoss(now,timerKey)
+		if id and not Remotes.InRoboRound() then return id,nil,zone,point end
+		return
+	end
 	if not key or (field and not Field.FieldNames[field]) or Remotes.InRoboRound() then return end
 	local hp=model:FindFirstChildOfClass("Humanoid")
 	if hp and hp.Health<=0 then cooldown[model]=now+5 return end
@@ -404,8 +445,8 @@ local function checkSpawn()
 	end
 	local key,model=ready(now,only)
 	if not key or key==fighting then return end
-	pending=model
-	if task1 and (task1.Name~="boss_spawn" or fighting) then
+	pending=model or key
+	if task1 and (task1.Name~="boss_spawn" or fighting or State.Task2) then
 		State.Context.Cancelled=true
 		State.Context.Cancelled2=true
 	end
@@ -416,9 +457,9 @@ Manager.Add("boss_spawn",function(ctx)
 	if not pending then return true end
 	local target=pending
 	pending=false
-	local key,model,field=ready(os.clock(),target)
+	local key,model,field,anchor=ready(os.clock(),target)
 	if not key then return true end
-	return engage(ctx,key,model,field,nil,true)
+	return engage(ctx,key,model,field,anchor,true)
 end,false,nil,Manager.Priorities.challenges+1)
 Manager.EnabledTasks.boss_spawn=true
 
@@ -441,7 +482,11 @@ Manager.Add("bosses",function(ctx)
 			return collectAndReturn(ctx,key,origin,field,at)
 		end
 	end
-	local key,model,field,anchor=choose(now)
+	if cfg.boss_rush then
+		local id,model,zone,point=ready(now)
+		if id then return engage(ctx,id,model,zone,point,true) end
+	end
+	local key,model,field,anchor=choose(now,cfg.boss_rush)
 	if not key then
 		local left=3600-os.time()%3600
 		if cfg.mondo and not body(items.Mondo) and cfg.mondo_prep and left<=cfg.mondo_prep_time and Field.FieldNames["Mountain Top Field"] then

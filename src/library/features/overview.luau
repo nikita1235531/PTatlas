@@ -14,17 +14,12 @@ const BOSSES = {
 	{ "Stump Snail", "StumpSnail" },
 }
 
+const readTimer = require("@s/features/boss_timer")
 const function timer(spawners: Instance?, name: string): string
-	const spawn = spawners and spawners:FindFirstChild(name)
-	const gui = spawn and spawn:FindFirstChild("TimerGui", true)
-	const label = gui and gui:FindFirstChild("TimerLabel")
-	if not label or not label:IsA("TextLabel") then
-		return "—"
-	end
-	if not label.Visible then
-		return Prefs.Text("Ready")
-	end
-	return label.Text:match("^.-:%s*(.+)$") or "—"
+	const ready, value = readTimer(spawners and spawners:FindFirstChild(name))
+	if ready == nil then return "—" end
+	if ready then return Prefs.Text("Ready") end
+	return value:match("^.-:%s*(.+)$") or "—"
 end
 
 const function publish(id: string, value: string | number)

@@ -11,7 +11,7 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 	UI.NavBar("Bosses", {
 		UI.Folder("Bosses", {
 			UI.Switch("Fly to bosses on spawn", "boss_rush", true, {
-				Tooltip = "Interrupt farming for enabled live bosses, even with Route Tween off. Skips waiting for Baby Love.",
+				Tooltip = "Fly directly to enabled bosses on spawn or Ready, even with Route Tween off. Skips waiting for Baby Love.",
 			}),
 			UI.Switch("Boss dodge Tween", "boss_tween", true),
 			UI.Slider("Dodge speed", "boss_speed", 15, 75, 42),

@@ -7,6 +7,7 @@ local config = {
 	GetUpdateEvent = function(id) return updates[id] end,
 }
 local modules = {
+	["@s/features/boss_timer"]=require("../../src/features/boss_timer"),
 	["@s/types"]={},
 	["@s/library/icons"] = {Planters=icons}, ["@s/core/config"]=config, ["@s/library/utils"]={},
 	["@s/library/preferences"]={Text=function(v) return v end, Watch=function(_,fn) fn() end},

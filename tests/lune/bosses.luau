@@ -27,7 +27,10 @@ local function spawn(id,age)
 end
 local onWait,heartbeat,rush
 state.Context={}
+local spawners={}
+local folder={FindFirstChild=function(_,name) return spawners[name] end}
 local mods={
+	["@s/features/boss_timer"]=require("../../src/features/boss_timer"),
 	["@s/core/listeners"]={Add=function() end},
 	["@s/core/manager"]={Add=function(name,fn,_,_,priority)
 		if name=="boss_spawn" then assert(priority==5) rush=fn else run=fn end
@@ -57,7 +60,7 @@ end},Heartbeat={Connect=function(_,fn) heartbeat=fn end}}
 local function load(path)
 	local fn=assert(loadstring(fs.readFile("src/"..path..".luau")))
 	setfenv(fn,setmetatable({Vector3=V,Enum=r.Enum,TweenInfo={new=function() end},
-		workspace={FlowerZones={FindFirstChild=function() return zone end}},
+		workspace={FindFirstChild=function() return folder end,FlowerZones={FindFirstChild=function() return zone end}},
 		require=function(key) return assert(mods[key],key) end,os={clock=function() return now end,time=os.time},
 		task={wait=function(dt) now+=dt assert(now<300) onWait() end}},{__index=getfenv()}))
 	return fn()
@@ -270,6 +273,7 @@ cfg.field="Rose Field"
 items.CocoCrab=nil
 mods["@s/remotes"].IsMobReady=function(name) return name=="CoconutCrab" end
 local arrival,held,returned,defeated=nil,nil,false,false
+local jumped,stayed=false,false
 local route=mods["@s/movement/pathfinding/route_tween"]
 route.ToField=function(point,valid)
 	assert(valid())
@@ -302,7 +306,20 @@ onWait=function()
 		held=now
 		cfg.crab_height=14 -- profile from before the clearance fix
 		body.Position=V.new(10,1,0)
+	elseif held and now-held>1 and now-held<1.25 then
+		body.Position+=V.new(0,4,0)
+		body.AssemblyLinearVelocity=V.new(0,80,0)
+		if body.Position.Y>=13 then
+			assert(root.Position.Y-body.Position.Y>26)
+			jumped=true
+		end
+	elseif held and now-held>=1.25 and now-held<1.6 then
+		body.Position=V.new(10,1,0)
+		body.AssemblyLinearVelocity=V.zero
+		assert(root.Position.Y>40)
+		stayed=true
 	elseif held and now-held>6 and not defeated then
+		assert(jumped and stayed)
 		assert(root.Position==V.new(10,27,0))
 		defeated=true
 		items.LastKill.CoconutCrab=now
@@ -321,3 +338,45 @@ local ctx={}
 onWait=function() ctx.Cancelled=true end
 assert(run(ctx)==false)
 print("Airborne spawn, moving crab, stationary hold, field return and cancellation passed")
+
+-- The UI countdown, not only an already replicated monster, can interrupt field travel.
+cfg.boss_rush,cfg.baby_love,cfg.mondo_loot=true,true,false
+cfg.field=nil
+local label={Visible=true,Text="Timer: 00:01",IsA=function(_,kind) return kind=="TextLabel" end}
+local gui={FindFirstChild=function() return label end}
+local point=V.new(12,0,9)
+local node={FindFirstChild=function(_,name) if name=="TimerGui" then return gui end end,
+	IsA=function(_,kind) return kind=="BasePart" end,GetPivot=function() return r.CFrame.new(point) end}
+mods["@s/remotes"].IsMobReady=function() return false end
+items.CocoCrab=nil
+items.TunnelBear,items.KingBeetle,items.Commando,items.StumpSnail=nil,nil,{},nil
+local trips=0
+for _,pair in {{"tunnel_bear","TunnelBear"},{"king_beetle","King Beetle Cave"},{"commando","Commando Chick"},
+	{"snail","StumpSnail","Stump Field"},{"crab","CoconutCrab","Coconut Field"}} do
+	now+=65
+	field=pair[3] or "Rose Field"
+	fields.FieldNames[field]=true
+	cfg[pair[1]]=true
+	spawners[pair[2]]=node
+	state.Task1={Name="setfield"}
+	table.clear(state.Context)
+	label.Visible=true
+	heartbeat()
+	assert(not state.Context.Cancelled)
+	now+=0.2
+	label.Visible=false
+	heartbeat()
+	assert(state.Context.Cancelled and state.Context.Cancelled2,pair[1])
+	table.clear(state.Context)
+	state.Task1={Name="boss_spawn"}
+	route.ToBoss=function(target,valid)
+		assert(valid() and target==(if pair[1]=="crab" then point+V.new(0,8,0) else point))
+		trips+=1
+		state.Context.Cancelled=true
+		return false
+	end
+	assert(rush(state.Context)==false)
+	cfg[pair[1]]=false
+end
+assert(trips==5)
+print("Ready timers interrupt field travel before all five models spawn")
