@@ -45,6 +45,9 @@ function motion.Create(o, info, goals)
 	if goals.ImageTransparency ~= nil then
 		function t:Play()
 			apply(o, info, goals)
+			if self.Completed.fire then
+				self.Completed.fire()
+			end
 		end
 		function t:Cancel()
 			self.cancel = true
@@ -118,7 +121,8 @@ assert(turn.Parent == art and turn.bound and turn.ImageTransparency == 1)
 assert(art.bound and art.Rotation == 0 and #queue == 0)
 for name, v in
 	{
-		Standard = { 352, 182, 144, 3, 4, 3, 534 },
+		Standard = { 0, 0, 220, -3, 4, 3, 220, 352 },
+		Blue = { 352, 182, 144, 3, 4, 3, 534 },
 		Gummy = { 352, 32, 112, 0, 5, 4, 390 },
 		Dark = { 528, 30, 116, -4, 4, 5, 385 },
 		["Ultra Black"] = { 528, 186, 144, -12, 4, 3, 534 },
@@ -127,8 +131,8 @@ do
 	root.value = name
 	local before = #nodes
 	root.theme.fire()
-	assert(art.ImageRectOffset == r.Vector2.new(v[1], v[2]) and art.ImageRectSize == r.Vector2.new(176, v[3]))
-	assert(art.Rotation == 0 and v[7] + v[3] <= atlas.SheetHeight and v[1] + 176 <= atlas.SheetWidth)
+	assert(art.ImageRectOffset == r.Vector2.new(v[1], v[2]) and art.ImageRectSize == r.Vector2.new(v[8] or 176, v[3]))
+	assert(art.Rotation == 0 and v[7] + v[3] <= atlas.SheetHeight and v[1] + (v[8] or 176) <= atlas.SheetWidth)
 	local idle = art.ImageRectOffset
 	root.MouseEnter.fire()
 	assert(turn.ImageRectOffset == r.Vector2.new(v[1], v[7]) and art.Rotation == v[4])
@@ -142,6 +146,9 @@ do
 	local count = 0
 	for i = before + 1, #nodes do
 		assert(nodes[i].Name ~= "Scanline")
+		if nodes[i].Name == "PreviousBee" then
+			assert(not nodes[i].Parent)
+		end
 		if nodes[i].Name == "BeeAccent" then
 			count += 1
 			assert(not nodes[i].Parent)
@@ -151,6 +158,7 @@ do
 	root.MouseEnter.fire()
 	assert(art.Rotation == v[4])
 end
+root.value = "Blue"
 root.theme.fire()
 assert(drain() == 0 and turn.ImageTransparency == 1)
 cfg.perf_light = true
@@ -173,4 +181,4 @@ assert(intro.ImageRectOffset.Y == 220)
 for i = #nodes - 2, #nodes do
 	assert(nodes[i].Name == "Scanline" and not nodes[i].Parent)
 end
-print("Four unique bee animations, cancellation, touch, reduced motion and Digital intro passed")
+print("Five unique bee animations, cancellation, touch, reduced motion and Digital intro passed")

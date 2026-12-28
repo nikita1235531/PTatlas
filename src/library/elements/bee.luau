@@ -8,11 +8,12 @@ local animate = require("@s/library/elements/bee_motion")
 local tiles = {
 	Gummy = { 352, 32, 390, 112 },
 	Dark = { 528, 30, 385, 116 },
-	Standard = { 352, 182, 534, 144 },
+	Standard = { 0, 0, atlas.Height, atlas.Height, atlas.Width },
+	Blue = { 352, 182, 534, 144 },
 	["Ultra Black"] = { 528, 186, 534, 144 },
 }
 
--- Only the intro uses Digital Bee's second pose and split scanlines.
+-- The intro also draws split scanlines over Digital Bee.
 local function intro(bee, art)
 	if not motion.Enabled() or cfg.perf_light then
 		return
@@ -79,22 +80,71 @@ return function(parent: GuiObject, size: number, isIntro: boolean?)
 		turn.Parent = art
 	end
 	local play, reset = animate(bee, art, turn)
-	local name, base
+	local name, base, incoming
+	local function stopFade()
+		if incoming then
+			incoming:Cancel()
+			incoming = nil
+		end
+	end
 	local function replay()
+		stopFade()
 		play(name, base, cfg.perf_light)
 	end
 	local function refresh()
-		name = bee:GetAttribute("BeeTheme") or cfg.theme or "Standard"
+		local nextName = bee:GetAttribute("BeeTheme") or cfg.theme or "Standard"
+		stopFade()
+		local previous
+		if name and name ~= nextName and motion.Enabled() then
+			local visible = if turn and turn.ImageTransparency < art.ImageTransparency then turn else art
+			local layer = Instance.new("ImageLabel")
+			layer.Name = "PreviousBee"
+			layer.BackgroundTransparency = 1
+			layer.AnchorPoint = art.AnchorPoint
+			layer.Position = art.Position
+			layer.Size = art.Size
+			layer.Rotation = art.Rotation
+			layer.ImageRectSize = visible.ImageRectSize
+			layer.ImageRectOffset = visible.ImageRectOffset
+			layer.ImageTransparency = visible.ImageTransparency
+			if bind(layer) then
+				layer.Parent = bee
+				previous = layer
+			else
+				layer:Destroy()
+			end
+		end
+		name = nextName
 		local tile = tiles[name] or tiles.Standard
 		art.ImageRectOffset = Vector2.new(tile[1], tile[2])
-		art.ImageRectSize = Vector2.new(176, tile[4])
+		local width = tile[5] or 176
+		art.ImageRectSize = Vector2.new(width, tile[4])
 		if turn then
 			turn.ImageRectOffset = Vector2.new(tile[1], tile[3])
 			turn.ImageRectSize = art.ImageRectSize
 		end
-		local height = math.min(0.91, 1.39 * tile[4] / 176)
-		base = UDim2.fromScale(height * 176 / (1.5 * tile[4]), height)
+		local height = math.min(0.91, 1.39 * tile[4] / width)
+		base = UDim2.fromScale(height * width / (1.5 * tile[4]), height)
 		play(nil, base, false)
+		if previous then
+			local duration = if cfg.perf_light then 0.18 else 0.32
+			local outgoing = motion.Create(
+				previous,
+				TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.In),
+				{ ImageTransparency = 1 }
+			)
+			outgoing.Completed:Once(function()
+				previous:Destroy()
+			end)
+			art.ImageTransparency = 1
+			incoming = motion.Create(
+				art,
+				TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+				{ ImageTransparency = 0 }
+			)
+			outgoing:Play()
+			incoming:Play()
+		end
 	end
 	bee:GetAttributeChangedSignal("BeeTheme"):Connect(refresh)
 	bee.MouseEnter:Connect(replay)

@@ -4,11 +4,17 @@ local C=r.Color3
 local current={theme="Standard"}
 local events={}
 local palette
+local tick
+local function connect(_,f)
+	tick=f
+	return {Disconnect=function() tick=nil end}
+end
 local mods={
+	["@s/services"]={RunService={RenderStepped={Connect=connect}}},
 	["@s/movement/field"]={},["@s/state"]={},
 	["@s/core/config"]={State=current,Subscribe=function(k,f) events[k]=f return function() end end},
 	["@s/features/field_policy"]=require("../../src/features/field_policy"),
-	["@s/library/motion"]={SetPalette=function(f) palette=f end},
+	["@s/library/motion"]={Enabled=function() return not current.reduce_motion end,SetPalette=function(f) palette=f end},
 	["@s/core/diagnostics"]={Record=function(_,err) error(err) end},
 }
 local function signal()
@@ -37,10 +43,11 @@ local fn=assert(loadstring(fs.readFile("src/library/features/theme.luau")))
 setfenv(fn,setmetatable({require=function(k) return assert(mods[k]) end,
 	Color3=C,Enum=r.Enum,task={defer=function(f,v) f(v) end}}, {__index=getfenv()}))
 fn()(screen)
-local function selectTheme(v)
+local function selectTheme(v,partial)
 	current.theme=v
 	events.theme()
 	assert(bee.BeeTheme==v)
+	if tick and not partial then tick(1) end
 end
 selectTheme("Ultra Black")
 assert(pin.BackgroundColor3==C.fromHex("252525"))
@@ -56,8 +63,19 @@ track(tween)
 pin.TextColor3=C.fromHex("AAAAAA")
 selectTheme("Dark")
 assert(pin.TextColor3==C.fromHex("FF8590"))
-selectTheme("Gummy")
+selectTheme("Blue",true)
+tick(0.16)
+local mid=pin.TextColor3
+assert(mid~=C.fromHex("FF8590") and mid~=C.fromHex("6BE3FF"))
+selectTheme("Gummy",true)
+assert(pin.TextColor3==mid)
+tick(1)
+assert(not tick)
 assert(pin.TextColor3==C.fromHex("007368"))
-selectTheme("Standard")
+selectTheme("Blue")
+assert(pin.TextColor3==C.fromHex("6BE3FF"))
+current.reduce_motion=true
+selectTheme("Standard",true)
+assert(not tick)
 assert(pin.BackgroundColor3==C.fromHex("283E6C") and pin.TextColor3==C.fromHex("99E8FF"))
 print("Theme switching, direct recolor, late buttons, interrupted tweens, bee and blue restore passed")

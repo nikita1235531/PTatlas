@@ -10,6 +10,7 @@ local restore: ((boolean) -> ())?
 const function run(character: Model, humanoid: Humanoid, root: BasePart, path: Types.Path, _first: number, last: number): boolean
 	local finished = false
 	local visual = nil
+	local landing: Vector3?
 	const function valid()
 		return not finished and State.Active and State.Character == character and State.Root == root and State.Humanoid == humanoid
 			and character.Parent ~= nil and root.Parent == character and humanoid.Parent == character
@@ -77,6 +78,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 			const distance = delta.Magnitude
 			const horizontal = delta * Vector3.new(1, 0, 1)
 			local facing = if horizontal.Magnitude > 0.001 then horizontal.Unit else forward
+			const storm = Config.flight_model == "Storm Shadow"
 			if Config.tween_storm then
 				const ok, model = pcall(require("@s/movement/storm_shadow"), character, position, delta, Config)
 				if ok then visual = model else warn("Storm Shadow", model) end
@@ -107,6 +109,13 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 			if not clear() then
 				return false
 			end
+			if visual and storm and Config.flight_model == "Storm Shadow" and Config.flight_fx
+				and not Config.reduce_motion and distance >= 4 then
+				const ground = hit or workspace:Raycast(target, -Vector3.yAxis * (height + 3), floor)
+				if ground and ground.Normal.Y > 0.6 and math.abs(target.Y - ground.Position.Y - height) <= 3 then
+					landing = ground.Position
+				end
+			end
 		end
 		return true
 	end
@@ -131,6 +140,15 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 	restore = finish
 	const ok, reached = pcall(travel)
 	finish(ok and reached == true)
+	if ok and reached and landing then
+		const point = landing
+		const shown, err = pcall(function()
+			if require("@s/movement/field").Find(point + Vector3.yAxis) then
+				require("@s/movement/landing_fx")(point, Config.perf_light)
+			end
+		end)
+		if not shown then warn("Landing effect", err) end
+	end
 	if not ok then warn("Route Tween", reached) end
 	return ok and reached == true
 end

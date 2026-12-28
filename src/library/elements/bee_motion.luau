@@ -2,7 +2,13 @@ local Motion = require("@s/library/motion")
 -- Duration, horizontal and vertical displacement, tilt, width and height factors.
 -- Displacements are relative to the hit area, including in compact layouts.
 local poses = {
-	Standard = { -- Buoyant: dip, lift, drift.
+	Standard = { -- Digital: signal pulse and recovery.
+		{ 0.13, -0.02, 0, -3, 0.97, 0.96 },
+		{ 0.12, 0.025, -0.02, 2, 1, 0.94 },
+		{ 0.16, -0.01, 0, -1, 0.98, 1 },
+		{ 0.26, 0, 0, 0, 1, 1 },
+	},
+	Blue = { -- Buoyant: dip, lift, drift.
 		{ 0.14, 0, 0.045, 3, 0.99, 0.94 },
 		{ 0.36, 0.018, -0.07, -6, 0.94, 0.92 },
 		{ 0.29, -0.018, -0.038, 3, 0.97, 0.97 },
@@ -84,6 +90,21 @@ return function(bee, art, turn)
 	end
 	local function effects(name, index)
 		if name == "Standard" and index == 2 then
+			for i, y in { 0.35, 0.51, 0.67 } do
+				local side = if i == 2 then -1 else 1
+				accent(
+					0.5 + 0.16 * side,
+					y,
+					0.32,
+					0.025,
+					0,
+					if i == 2 then "FF82E8" else "70FFFF",
+					side * 0.16,
+					0,
+					0.17
+				)
+			end
+		elseif name == "Blue" and index == 2 then
 			for i, x in { 0.13, 0.82, 0.91 } do
 				local d = 0.022 + i * 0.009
 				accent(x, 0.77 - i * 0.06, d, d * 1.5, 0, "B9EFFF", 0.02, -0.34 - i * 0.036, 0.48 + i * 0.08)

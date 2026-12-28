@@ -36,6 +36,10 @@ local function scenario(mode)
 	end
 	local state = {Active = true, Character = character, Root = root, Humanoid = humanoid}
 	local config = {tween_storm = true, route_tween = true, route_tween_speed = 10}
+	config.flight_model = if mode == "glider" then "Glider" else "Storm Shadow"
+	config.flight_fx = mode ~= "quiet"
+	config.reduce_motion = mode == "reduced"
+	local impacts = 0
 	local fast = mode == "max" or mode == "cap"
 	if fast then config.route_tween_speed = if mode == "max" then 100 else 150 end
 	local tick = 0
@@ -62,6 +66,11 @@ local function scenario(mode)
 	end
 	local closed = 0
 	local mocks = {
+		["@s/movement/field"] = {Find=function() return if mode == "outside" then nil else "Bamboo" end},
+		["@s/movement/landing_fx"] = function(point)
+			assert(closed == 1 and root.CanCollide and point == Vector3.zero)
+			impacts += 1
+		end,
 		["@s/movement/storm_shadow"] = function(_,origin,delta)
 			assert(origin == root.Position and delta.X == 8)
 			return { Move=function(pos) assert(pos.Z==0) end, Hide=function() end, Close=function() closed+=1 end }
@@ -86,14 +95,16 @@ local function scenario(mode)
 	}, {__index = getfenv()}))
 	route = chunk()
 	local path = {{Position = Vector3.new(4, 0, 50)}, {Position = Vector3.new(8, 0, 0)}}
-	local success = fast or mode == "pass" or mode == "r6"
+	local impact = fast or mode == "pass" or mode == "r6"
+	local success = impact or mode == "outside" or mode == "glider" or mode == "quiet" or mode == "reduced"
 	assert(route.Run(character, humanoid, root, path, 1, 2) == success, mode)
 	assert(closed == 1, mode)
+	assert(impacts == (if impact then 1 else 0), mode)
 	assert(root.CanCollide and not accessory.CanCollide and hat.CanCollide and not added, mode)
 	assert(humanoid.AutoRotate == (mode ~= "off") and warnings == (if mode == "error" then 1 else 0))
 	if fast then assert(tick == 8, mode) end
 	local position = root.CFrame.Position
 	assert(position.Y == 3 and position.X == (if success then 8 elseif mode == "blocked" or mode == "wallstop" then 0 else 2), mode)
 end
-for _, mode in {"pass", "max", "cap", "off", "stop", "death", "respawn", "error", "blocked", "unload", "r6", "wallstop"} do scenario(mode) end
-print("Route Tween passed 12 simulations")
+for _, mode in {"outside","glider","quiet","reduced","pass", "max", "cap", "off", "stop", "death", "respawn", "error", "blocked", "unload", "r6", "wallstop"} do scenario(mode) end
+print("Route Tween passed 16 simulations")

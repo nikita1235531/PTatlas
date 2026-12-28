@@ -8,7 +8,7 @@ local groups={
 local cfg={theme="Ultra Black",theme_field=true,field="Bamboo",autofarm=true}
 assert(policy.Theme(cfg,"Rose",groups)=="Dark")
 assert(policy.Theme(cfg,"Spider",groups)=="Gummy")
-assert(policy.Theme(cfg,nil,groups)=="Standard")
+assert(policy.Theme(cfg,nil,groups)=="Blue")
 assert(policy.Theme(cfg,"Mixed",groups)=="Ultra Black")
 cfg.theme_field=false
 assert(policy.Theme(cfg,"Rose",groups)=="Ultra Black")

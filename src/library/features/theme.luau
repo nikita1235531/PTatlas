@@ -4,7 +4,9 @@ local Config = require("@s/core/config")
 local policy = require("@s/features/field_policy")
 local motion = require("@s/library/motion")
 local Log = require("@s/core/diagnostics")
+local frame = require("@s/services").RunService.RenderStepped
 local palettes = {
+	Blue={"031125","082449","123E72","125BB9","6BE3FF","EFFAFF"},
 	Dark={"0C0508","301019","591521","B11D35","FF8590","FFF4F4"},
 	Gummy={"FFF9FE","F4EAF5","E2D9EF","EFA9DB","007368","281B38"},
 	["Ultra Black"]={"000000","0E0E0E","252525","505050","DDDDDD","FFFFFF"},
@@ -16,6 +18,20 @@ end
 return function(screen)
 	local cache = setmetatable({}, {__mode="k"})
 	local current, disposed
+	local pending, connection, collecting
+	local function stop()
+		if connection then connection:Disconnect() connection=nil end
+		pending=nil
+	end
+	local function blend(a,b,t,kind)
+		if t>=1 then return b end
+		if kind~="gradient" then return a:Lerp(b,t) end
+		local points,goal={},b.Keypoints
+		for i,pt in a.Keypoints do
+			points[i]=ColorSequenceKeypoint.new(pt.Time,pt.Value:Lerp(goal[i].Value,t))
+		end
+		return ColorSequence.new(points)
+	end
 	local function tone(color,kind)
 		local p=palettes[current]
 		if not p then return color end
@@ -46,6 +62,31 @@ return function(screen)
 		if o[k]~=value then o[k]=value end
 		item.last=o[k]
 	end
+	-- One clock for all visible controls, including ColorSequence gradients.
+	local function transition(o,k,item)
+		item.theme=current
+		if item.tween then
+			local old=item.tween
+			item.tween=nil
+			old:Cancel()
+		end
+		local goal=resolve(item.base,item.kind)
+		local from=o[k]
+		item.last=from
+		if from==goal then return end
+		local parent=o
+		while collecting and parent and parent~=screen do
+			if parent:IsA("GuiObject") and parent.Visible==false then break end
+			parent=parent.Parent
+		end
+		if not collecting or parent~=screen then
+			item.last=goal
+			o[k]=goal
+			item.last=o[k]
+			return
+		end
+		pending[item]={o,k,from,goal}
+	end
 	local function paint(o)
 		if disposed or not o.Parent then return end
 		if o.Name=="DigitalBee" then o:SetAttribute("BeeTheme",current) return end
@@ -57,9 +98,7 @@ return function(screen)
 		if props then
 			for k,item in props do
 				if item.theme~=current then
-					item.theme=current
-					if item.tween then item.tween:Cancel() item.tween=nil end
-					write(o,k,item)
+					transition(o,k,item)
 				end
 			end
 			return
@@ -72,6 +111,7 @@ return function(screen)
 			write(o,k,item)
 			o:GetPropertyChangedSignal(k):Connect(function()
 				if disposed or item.tween or o[k]==item.last then return end
+				if pending then pending[item]=nil end
 				item.base=o[k]
 				write(o,k,item)
 			end)
@@ -104,6 +144,7 @@ return function(screen)
 			if item and typeof(base)=="Color3" then
 				result=result or table.clone(goals)
 				changed=changed or {}
+				if pending then pending[item]=nil end
 				item.base=base
 				result[k]=resolve(base,item.kind)
 				changed[k]=item
@@ -125,10 +166,30 @@ return function(screen)
 	local function refresh()
 		local name=policy.Theme(Config.State,State.FarmingFieldName,Field) or "Standard"
 		if disposed or current==name then return end
+		stop()
+		collecting=current~=nil and motion.Enabled()
+		pending={}
 		current=name
 		for _,o in screen:GetDescendants() do safePaint(o) end
+		collecting=false
+		if not next(pending) then stop() return end
+		local elapsed=0
+		local duration=if Config.State.perf_light then 0.18 else 0.32
+		connection=frame:Connect(function(dt)
+			elapsed+=dt
+			local t=if motion.Enabled() then math.min(1,elapsed/duration) else 1
+			local alpha=t*t*(3-2*t)
+			for item,entry in pending do
+				local o,k=entry[1],entry[2]
+				if not o.Parent or item.tween then pending[item]=nil continue end
+				item.last=blend(entry[3],entry[4],alpha,item.kind)
+				o[k]=item.last
+				item.last=o[k]
+			end
+			if t>=1 or not next(pending) then stop() end
+		end)
 	end
-	screen.Destroying:Once(function() disposed=true motion.SetPalette(nil) end)
+	screen.Destroying:Once(function() disposed=true stop() motion.SetPalette(nil) end)
 	screen.Destroying:Once(Config.Subscribe("theme",refresh))
 	screen.Destroying:Once(Config.Subscribe("theme_field",refresh))
 	screen.DescendantAdded:Connect(function(o) task.defer(safePaint,o) end)

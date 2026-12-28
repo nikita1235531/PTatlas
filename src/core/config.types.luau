@@ -591,7 +591,7 @@ export type StateConfig = {
 	anonymous: boolean,
 	auto_rejoin: boolean,
 	enable_websocket: boolean,
-	theme: "Standard" | "Dark" | "Gummy" | "Ultra Black",
+	theme: "Standard" | "Blue" | "Dark" | "Gummy" | "Ultra Black",
 	theme_field: boolean,
 	farm_hud: boolean,
 	hud_scale: number,

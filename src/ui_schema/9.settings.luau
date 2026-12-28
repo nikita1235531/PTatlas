@@ -5,7 +5,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 	UI.Folder("Movement", {
 		UI.Dropdown("Flight model", "flight_model", {"Storm Shadow", "Glider", "Delta"}, "Storm Shadow"),
 		UI.Slider("Model scale", "flight_scale", 1, 10, 3),
-		UI.Switch("Exhaust and smoke", "flight_fx", true),
+		UI.Switch("Exhaust and landing effects", "flight_fx", true),
 		UI.Switch("Flight camera", "flight_cam", false),
 
 		UI.Switch("Route Tween", "route_tween", false, {
@@ -31,7 +31,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 	}, { Enabled_D = true }),
 
 	UI.Folder("User Interface", {
-		UI.Dropdown("Theme", "theme", {"Standard", "Dark", "Gummy", "Ultra Black"}, "Standard"),
+		UI.Dropdown("Theme", "theme", {"Standard", "Blue", "Dark", "Gummy", "Ultra Black"}, "Standard"),
 		UI.Switch("Theme by field", "theme_field", false),
 		UI.Switch("Farm HUD", "farm_hud", false),
 		UI.Slider("HUD scale (%)", "hud_scale", 70, 160, 100),
