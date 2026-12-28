@@ -11,14 +11,17 @@ return function(parent: GuiObject, size: number)
 	bee.LightDirection = Vector3.new(-0.15, -0.65, -1).Unit
 
 	const camera = Instance.new("Camera")
-	camera.FieldOfView = 12
-	const center = Vector3.new(0, 0.39, 0)
-	const normal = CFrame.lookAt(center + Vector3.new(-16, 8, 24), center)
-	const front = CFrame.lookAt(center + Vector3.new(-6, 6, 30), center)
+	camera.FieldOfViewMode = Enum.FieldOfViewMode.Vertical
+	camera.FieldOfView = Model.FieldOfView
+	const center = Vector3.new(table.unpack(Model.Center))
+	const normal = CFrame.lookAt(center + Vector3.new(table.unpack(Model.Eye)), center)
+	-- Roll around the viewing axis so the distance to the wings stays constant.
+	const tilted = normal * CFrame.Angles(0, 0, -math.rad(Model.Tilt))
 	camera.CFrame = normal
 	camera.Parent = bee
 	bee.CurrentCamera = camera
-	for _, item in Model do
+	const colors = {}
+	for _, item in Model.Parts do
 		const part = Instance.new("Part")
 		part.Name = item.name
 		part.Shape = Enum.PartType[item.shape]
@@ -31,15 +34,22 @@ return function(parent: GuiObject, size: number)
 		part.Size = Vector3.new(item.w, item.h, item.d)
 		part.CFrame = CFrame.new(item.x, item.y, item.z)
 		if item.shape == "Cylinder" then part.CFrame *= CFrame.Angles(0, 0, math.pi / 2) end
+		const hover = Model.Hover[item.name]
+		if hover then
+			table.insert(colors, {part = part, idle = part.Color, active = Color3.fromHex(hover)})
+		end
 		part.Parent = bee
 	end
 
-	bee.MouseEnter:Connect(function()
-		if Motion.Enabled() then Motion.Play(camera, Motion.Enter, {CFrame = front}) end
-	end)
-	bee.MouseLeave:Connect(function()
-		Motion.Play(camera, Motion.Enter, {CFrame = normal})
-	end)
+	const function setHovered(active: boolean)
+		for _, color in colors do
+			color.part.Color = if active then color.active else color.idle
+		end
+		const pose = if active and Motion.Enabled() then tilted else normal
+		Motion.Play(camera, Motion.Enter, {CFrame = pose})
+	end
+	bee.MouseEnter:Connect(function() setHovered(true) end)
+	bee.MouseLeave:Connect(function() setHovered(false) end)
 	bee.Parent = parent
 	return bee
 end

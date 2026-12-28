@@ -12943,11 +12943,12 @@ const function ac(ad, ae, af, ag, ah,
 	})
 end
 
-ac("Chassis", "FFFCEB", 0, 0, 0.13, 3, 3, 2.45)
-ac("Back", "13101D", 0, 0, -1.32, 2.96, 2.96, 0.47)
-ac("Trim", "E929EC", 0, 0, -1.06, 3.01, 3.01, 0.12)
+ac("Chassis", "FFFCEB", 0, 0, 0.285, 3, 3, 2.14)
+ac("Collar", "A6A399", 0, 0, -0.99, 2.98, 2.98, 0.41)
+ac("Trim", "F012ED", 0, 0, -1.32, 2.92, 3.02, 0.25)
+ac("Back", "0C0816", 0, 0, -2.02, 2.96, 2.96, 1.15)
 for ad, ae in {-1, 1} do
-	ac("Wing", "86BFE6", 2.8 * ae, 0.43, -0.27, 3.12, 0.14, 1.65, nil, 0.27)
+	ac("Wing", "6E9AB8", 3.2 * ae, 0.4, -0.4, 3.4, 0.18, 2.1, nil, 0.23)
 end
 ac("Socket", "838676", 0, 1.58, 0, 0.17, 0.72, 0.72, "Cylinder")
 ac("Stem", "929788", 0, 1.84, 0, 0.47, 0.17, 0.17, "Cylinder")
@@ -12975,7 +12976,22 @@ for ae, af in ad do
 	end
 end
 
-return ab
+return {
+	Parts = ab,
+
+Center = {-0.65, 0.35, -0.2},
+	Eye = {-11, 5, 16},
+	FieldOfView = 19.5,
+	Tilt = 17,
+	Hover = {
+		Screen = "0C4F22",
+		Pixel = "C3FF6B",
+		Antenna = "89EF00",
+		Chassis = "FFF2BA",
+		Wing = "435A6B",
+		Trim = "FF16ED",
+	},
+}
 end a.br=function()local ab=a.cache.br if not ab then ab={c=aa()}a.cache.br=ab end return ab.c end end do local function aa()
 const ab = a.br()
 const ac = a.ag()
@@ -12990,35 +13006,45 @@ af.Name = "DigitalBee"
 	af.LightDirection = Vector3.new(-0.15, -0.65, -1).Unit
 
 const ag = Instance.new"Camera"
-ag.FieldOfView = 12
-	const ah = Vector3.new(0, 0.39, 0)
-	const ai = CFrame.lookAt(ah + Vector3.new(-16, 8, 24), ah)
-	const aj = CFrame.lookAt(ah + Vector3.new(-6, 6, 30), ah)
+ag.FieldOfViewMode = Enum.FieldOfViewMode.Vertical
+	ag.FieldOfView = ab.FieldOfView
+	const ah = Vector3.new(table.unpack(ab.Center))
+	const ai = CFrame.lookAt(ah + Vector3.new(table.unpack(ab.Eye)), ah)
+
+const aj = ai * CFrame.Angles(0, 0, -math.rad(ab.Tilt))
 	ag.CFrame = ai
 	ag.Parent = af
 	af.CurrentCamera = ag
-	for ak, al in ab do
-		const am = Instance.new"Part"
-am.Name = al.name
-		am.Shape = Enum.PartType[al.shape]
-		am.Anchored = true
-		am.CanCollide = false
-		am.CastShadow = false
-		am.Material = Enum.Material.SmoothPlastic
-		am.Color = Color3.fromHex(al.color)
-		am.Transparency = al.alpha
-		am.Size = Vector3.new(al.w, al.h, al.d)
-		am.CFrame = CFrame.new(al.x, al.y, al.z)
-		if al.shape == "Cylinder" then am.CFrame *= CFrame.Angles(0, 0, math.pi / 2) end
-		am.Parent = af
+	const ak = {}
+	for al, am in ab.Parts do
+		const b = Instance.new"Part"
+b.Name = am.name
+		b.Shape = Enum.PartType[am.shape]
+		b.Anchored = true
+		b.CanCollide = false
+		b.CastShadow = false
+		b.Material = Enum.Material.SmoothPlastic
+		b.Color = Color3.fromHex(am.color)
+		b.Transparency = am.alpha
+		b.Size = Vector3.new(am.w, am.h, am.d)
+		b.CFrame = CFrame.new(am.x, am.y, am.z)
+		if am.shape == "Cylinder" then b.CFrame *= CFrame.Angles(0, 0, math.pi / 2) end
+		const c = ab.Hover[am.name]
+		if c then
+			table.insert(ak, {part = b, idle = b.Color, active = Color3.fromHex(c)})
+		end
+		b.Parent = af
 	end
 
-af.MouseEnter:Connect(function()
-		if ac.Enabled() then ac.Play(ag, ac.Enter, {CFrame = aj}) end
-	end)
-	af.MouseLeave:Connect(function()
-		ac.Play(ag, ac.Enter, {CFrame = ai})
-	end)
+const function al(am)
+		for b, c in ak do
+			c.part.Color = if am then c.active else c.idle
+		end
+		const b = if am and ac.Enabled() then aj else ai
+		ac.Play(ag, ac.Enter, {CFrame = b})
+	end
+	af.MouseEnter:Connect(function() al(true) end)
+	af.MouseLeave:Connect(function() al(false) end)
 	af.Parent = ad
 	return af
 end
