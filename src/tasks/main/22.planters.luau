@@ -7,6 +7,8 @@ local Movement = require("@s/movement")
 local Walk = require("@s/movement/token_walk")
 local Records = require("@s/listeners/state").Items.TokensIdMap
 local Remotes = require("@s/remotes")
+local Services = require("@s/services")
+local pressHarvest = require("@s/features/planter_input")
 local Ready = require("@s/features/planters").Ready
 local Text = require("@s/library/preferences").Text
 local nextCheck, retry, seen = 0, {}, {}
@@ -185,9 +187,13 @@ Manager.Add("planters", function(context)
 		side = if side.Magnitude > 0.1 then side.Unit else Vector3.xAxis
 		if attempt == 2 then side = Vector3.new(-side.Z,0,side.X) end
 		local target = p.pos + side*4
-		if v.Magnitude > 7 then
+		if v.Magnitude > 7 or attempt==2 then
 			status("Approaching planter")
-			Movement.Move(target,p.field)
+			if not cfg.route_tween and v.Magnitude<=9 then
+				Movement.FarmParticle(target,1.5)
+			else
+				Movement.Move(target,p.field)
+			end
 		end
 		if cancelled() then return end
 		if State.Humanoid.Move then State.Humanoid:Move(Vector3.zero,false) end
@@ -204,6 +210,7 @@ Manager.Add("planters", function(context)
 		return false
 	end
 	local sent,missingSince=false,nil
+	local usedKey, keyUnavailable=false,false
 	local function confirmed(actors)
 		if not sent or not actors or actors[id] then missingSince=nil return false end
 		missingSince=missingSince or os.clock()
@@ -229,7 +236,20 @@ Manager.Add("planters", function(context)
 		if cancelled() then return false end
 		if current then
 			status(if attempt==1 then "Harvesting planter" else "Retrying harvest")
-			local ok=pcall(Remotes.Event.PlanterCollect,id)
+			local ok=false
+			if not usedKey then
+				local supported,pressed=pcall(pressHarvest,Services)
+				keyUnavailable=not supported
+				if supported and pressed then
+					usedKey=true
+					ok=true
+					status("Pressed E at planter")
+				end
+			end
+			if not ok then
+				status(if keyUnavailable then "Planter E unavailable" else "Requesting planter collection")
+				ok=pcall(Remotes.Event.PlanterCollect,id)
+			end
 			sent=sent or ok
 			local deadline=os.clock()+(if ok then 5 else 0.6)
 			while os.clock()<deadline do
@@ -241,7 +261,8 @@ Manager.Add("planters", function(context)
 		end
 	end
 	if not cancelled() then
-		status(if sent then "Harvest unconfirmed" else "Planter not ready nearby",10)
+		status(if usedKey then "Planter E unconfirmed" elseif keyUnavailable then "Planter input failed"
+			elseif sent then "Harvest unconfirmed" else "Planter not ready nearby",10)
 		retry[id]=os.clock()+12
 	end
 	return false

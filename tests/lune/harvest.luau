@@ -38,7 +38,10 @@ local status, run, elapsed, requests, confirm = "", nil, 0, 0, false
 local part = {Parent=true,Position=V.new(40,2,40),IsA=function(_,s) return s=="BasePart" end}
 local list = {{IsMine=true,ActorID=71,PotModel=part,GrowthPercent=1},{IsMine=false,ActorID=72,PotModel=part,GrowthPercent=1}}
 local root={Position=V.zero}
+local press=function() return false end
 local modules={
+	["@s/services"]={},
+	["@s/features/planter_input"]=function() return press() end,
 	["@s/core/manager"]={Add=function(_,fn) run=fn end,Cancel=function() end},
 	["@s/core/config"]={State=cfg,OnChange=function() end,GetUpdateEvent=function() return function(v) status=v end end},
 	["@s/state"]={Root=root,Humanoid={Health=100}},
@@ -139,3 +142,18 @@ elapsed=250
 env.task.wait=function(dt) elapsed+=dt ctx.Cancelled=true end
 assert(run(ctx)==false and elapsed<251)
 print("Replaced planter part, dropped request, delayed loot and cancellation passed")
+local keyCount,direct=0,0
+elapsed=300
+env.task.wait=function(dt) elapsed+=dt end
+modules["@s/remotes"].Event.PlanterCollect=function() direct+=1 list[1]=nil end
+press=function() keyCount+=1 list[1]=nil return true end
+assert(run({})==false and keyCount==1 and direct==0 and status=="Planter harvested")
+elapsed=350
+list[1]=mature()
+press=function() keyCount+=1 return true end
+assert(run({})==false and keyCount==2 and direct==1 and status=="Planter harvested")
+elapsed=400
+list[1]=mature()
+press=function() error("Input unavailable") end
+assert(run({})==false and direct==2 and status=="Planter harvested")
+print("Confirmed E, no double activation, unconfirmed E and missing input fallback passed")
