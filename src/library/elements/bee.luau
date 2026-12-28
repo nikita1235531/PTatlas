@@ -1,55 +1,87 @@
-const Model = require("@s/library/elements/digital_model")
-const Motion = require("@s/library/motion")
+const motion = require("@s/library/motion")
+const atlas = require("@s/library/elements/bee_atlas")
+const bind = require("@s/library/elements/bee_texture")
 
-return function(parent: GuiObject, size: number)
-	const bee = Instance.new("ViewportFrame")
+-- Horizontal bands in the sprite's own pixel coordinates: top, height, displacement.
+const bands = { {63, 8, 0.028}, {107, 13, -0.037}, {149, 6, 0.022} }
+const TURN = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+
+return function(parent: GuiObject, size: number, static: boolean?)
+	-- The hit area never turns or moves with the artwork.
+	const bee = Instance.new("Frame")
 	bee.Name = "DigitalBee"
 	bee.BackgroundTransparency = 1
 	bee.Size = UDim2.fromOffset(math.floor(size * 1.5), size)
-	bee.Ambient = Color3.fromRGB(158, 158, 166)
-	bee.LightColor = Color3.fromRGB(255, 254, 245)
-	bee.LightDirection = Vector3.new(-0.15, -0.65, -1).Unit
-
-	const camera = Instance.new("Camera")
-	camera.FieldOfViewMode = Enum.FieldOfViewMode.Vertical
-	camera.FieldOfView = Model.FieldOfView
-	const center = Vector3.new(table.unpack(Model.Center))
-	const normal = CFrame.lookAt(center + Vector3.new(table.unpack(Model.Eye)), center)
-	-- Roll around the viewing axis so the distance to the wings stays constant.
-	const tilted = normal * CFrame.Angles(0, 0, -math.rad(Model.Tilt))
-	camera.CFrame = normal
-	camera.Parent = bee
-	bee.CurrentCamera = camera
-	const colors = {}
-	for _, item in Model.Parts do
-		const part = Instance.new("Part")
-		part.Name = item.name
-		part.Shape = Enum.PartType[item.shape]
-		part.Anchored = true
-		part.CanCollide = false
-		part.CastShadow = false
-		part.Material = Enum.Material.SmoothPlastic
-		part.Color = Color3.fromHex(item.color)
-		part.Transparency = item.alpha
-		part.Size = Vector3.new(item.w, item.h, item.d)
-		part.CFrame = CFrame.new(item.x, item.y, item.z)
-		if item.shape == "Cylinder" then part.CFrame *= CFrame.Angles(0, 0, math.pi / 2) end
-		const hover = Model.Hover[item.name]
-		if hover then
-			table.insert(colors, {part = part, idle = part.Color, active = Color3.fromHex(hover)})
-		end
-		part.Parent = bee
-	end
-
-	const function setHovered(active: boolean)
-		for _, color in colors do
-			color.part.Color = if active then color.active else color.idle
-		end
-		const pose = if active and Motion.Enabled() then tilted else normal
-		Motion.Play(camera, Motion.Enter, {CFrame = pose})
-	end
-	bee.MouseEnter:Connect(function() setHovered(true) end)
-	bee.MouseLeave:Connect(function() setHovered(false) end)
+	const art = Instance.new("ImageLabel")
+	art.Name = "Sprite"
+	art.BackgroundTransparency = 1
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.5)
+	art.Size = UDim2.fromScale(0.96, 0.96 * 1.5 * atlas.Height / atlas.Width)
+	art.ImageRectSize = Vector2.new(atlas.Width, atlas.Height)
+	art.Parent = bee
 	bee.Parent = parent
-	return bee
+	if not bind(art) or static then return bee, art end
+
+	const strips: {ImageLabel} = {}
+	for i, band in bands do
+		const strip = Instance.new("ImageLabel")
+		strip.BackgroundTransparency = 1
+		strip.Name = "Scanline"
+		strip.Size = UDim2.fromScale(1, band[2] / atlas.Height)
+		strip.ImageRectSize = Vector2.new(atlas.Width, band[2])
+		strip.ImageTransparency = 0.16
+		strip.ImageColor3 = if i == 2 then Color3.fromHex("FFA2F3") else Color3.fromHex("89FFFF")
+		strip.Visible = false
+		strip.ZIndex = art.ZIndex + 1
+		bind(strip)
+		strip.Parent = art
+		strips[i] = strip
+	end
+
+	local generation = 0
+	local active = false
+	const function glitch(shift: number, row: number)
+		for i, strip in strips do
+			const band = bands[i]
+			strip.Visible = shift ~= 0
+			strip.Position = UDim2.fromScale(shift * band[3], band[1] / atlas.Height)
+			strip.ImageRectOffset = Vector2.new(0, row + band[1])
+		end
+	end
+	const function hover(value: boolean)
+		if value == active then return end
+		active = value
+		generation += 1
+		const ticket = generation
+		const animate = value and motion.Enabled()
+		motion.Play(art, TURN, {Rotation = if animate then -5 else 0})
+		if not animate then
+			glitch(0, 0)
+			art.ImageRectOffset = Vector2.new(0, if value then atlas.Height else 0)
+			return
+		end
+		glitch(1, atlas.Height)
+		task.delay(0.045, function()
+			if ticket ~= generation then return end
+			art.ImageRectOffset = Vector2.new(0, atlas.Height)
+			glitch(-0.7, 0)
+			task.delay(0.055, function()
+				if ticket == generation then glitch(0, 0) end
+			end)
+		end)
+	end
+	bee.MouseEnter:Connect(function() hover(true) end)
+	bee.MouseLeave:Connect(function() hover(false) end)
+	bee.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then hover(true) end
+	end)
+	bee.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then hover(false) end
+	end)
+	bee.AncestryChanged:Connect(function()
+		if not bee:IsDescendantOf(game) then hover(false) end
+	end)
+	bee.Destroying:Once(function() generation += 1 end)
+	return bee, art
 end

@@ -12,10 +12,10 @@ return function(main: Frame)
 	veil.Interactable = false
 	Utils.AddCorner(veil, 10)
 	veil.Parent = main
-	const bee = Bee(veil, 68)
+	const bee, sprite = Bee(veil, 68, true)
 	bee.AnchorPoint = Vector2.new(0.5, 0.5)
 	bee.Position = UDim2.new(0.5, -42, 0.5, -8)
-	bee.ImageTransparency = 0.25
+	sprite.ImageTransparency = 0.25
 	const title = Instance.new("TextLabel")
 	title.Size = UDim2.new(1,0,0,20)
 	title.Position = UDim2.new(0,0,0.5,20)
@@ -25,7 +25,8 @@ return function(main: Frame)
 	title.TextSize = 14
 	title.Text = "PTatlas    /    Digital Bee"
 	title.Parent = veil
-	Motion.Play(bee, TweenInfo.new(0.32, Enum.EasingStyle.Quart), {Position = UDim2.new(0.5,0,0.5,-22), ImageTransparency = 0})
+	Motion.Play(bee, TweenInfo.new(0.32, Enum.EasingStyle.Quart), {Position = UDim2.new(0.5,0,0.5,-22)})
+	Motion.Play(sprite, Motion.Enter, {ImageTransparency = 0})
 	task.delay(0.38, function()
 		if not veil.Parent then return end
 		const exit = Motion.Create(veil, Motion.Enter, {GroupTransparency = 1})
