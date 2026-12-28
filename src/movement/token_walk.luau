@@ -77,6 +77,7 @@ const function collect(
 	end
 	const kind = token.PriorityName or "Token"
 	Session.Stats.TargetPos,Session.Stats.TargetEnd=target,token.End
+	Session.Stats.TravelSeconds=(target-root.Position).Magnitude/math.max(humanoid.WalkSpeed,1)
 	Session.Route(kind, points)
 	const function finish(collected: boolean)
 		if not (collected and ai and Config.smooth_run and points[2] and not context.Cancelled and not context.Cancelled2) then
@@ -90,9 +91,6 @@ const function collect(
 			Config.ai_window or 120
 		)
 		if collected then
-			local loot=Session.Stats.Loot or {}
-			Session.Stats.Loot=loot
-			loot[kind]=(loot[kind] or 0)+1
 			context.IgnoreFlower = true
 		else
 			retry[token] = os.clock() + (if ai then Config.ai_retry / 1000 else 0.65)

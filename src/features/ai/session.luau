@@ -3,6 +3,7 @@
 local fields = {}
 local stats = { Attempts = 0, Pickups = 0, Detours = 0, Rate = 0, Kind = "", Route = {}, Updated = 0 }
 
+local arrivals = {}
 local nextChoice = 0
 local frames, seconds, low, recovered = 0, 0, 0, 0
 local performance = { FPS = 0, Limited = false }
@@ -37,6 +38,7 @@ end
 local function reset()
 	nextChoice = 0
 	table.clear(fields)
+	table.clear(arrivals)
 	stats.Loot={}
 	stats.Attempts, stats.Pickups, stats.Detours, stats.Rate = 0, 0, 0, 0
 	stats.Kind, stats.Route, stats.Updated = "", {}, 0
@@ -48,6 +50,39 @@ end
 
 local function key(pos)
 	return math.floor(pos.X / 16) * 65536 + math.floor(pos.Z / 16)
+end
+
+-- Learn the cadence of repeat spawns per 16-stud cell. Ignore simultaneous bursts.
+local function observe(field, pos, now)
+	local zone=arrivals[field] or {}
+	arrivals[field]=zone
+	local id=key(pos)
+	local record=zone[id]
+	if not record or now-record.at>60 then
+		zone[id]={at=now,pos=pos,samples=0}
+		return
+	end
+	local gap=now-record.at
+	if gap<1 then return end
+	local mean=record.mean or gap
+	record.deviation=(record.deviation or 0)*0.65+math.abs(mean-gap)*0.35
+	record.mean=mean*0.65+gap*0.35
+	record.samples+=1
+	record.at,record.pos=now,pos
+end
+local function predict(field,start,speed,now,horizon)
+	if not field or speed<=0 or not arrivals[field] then return end
+	local best,score=nil,math.huge
+	for _,r in arrivals[field] do
+		if r.samples<3 or r.deviation>r.mean*0.3 then continue end
+		local left=r.at+r.mean-now
+		local distance=(r.pos-start).Magnitude
+		local eta=distance/speed
+		if distance<5 or distance>35 or left<0 or left>horizon or eta>left+0.5 then continue end
+		local cost=math.abs(eta-left)+r.deviation+eta*0.2
+		if cost<score then score,best=cost,r.pos end
+	end
+	return best
 end
 
 local function touch(cell, now, window)
@@ -200,6 +235,7 @@ return {
 	Stats = stats,
 	Reset = reset,
 	Route = route,
+	Observe = observe, Predict = predict,
 	Sample = sample,
 	Result = result,
 	Score = score,

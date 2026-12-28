@@ -2,6 +2,7 @@
 -- the user's overrides and must never reapply a preset over those values.
 local farm = {
 	Balanced = {},
+	["Mixed Hive"] = {depth=6,bubble=4,mark=5,flame=4,balloon=4,buff_weight=7,turn=0.8},
 	Aggressive = {
 		depth = 7,
 		radius = 1.5,

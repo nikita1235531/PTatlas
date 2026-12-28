@@ -1,3 +1,4 @@
+const Session = require("@s/features/ai/session")
 const Analytics = require("@s/features/ai/analytics")
 const State = require("@s/state")
 const Types = require("@s/types")
@@ -77,6 +78,9 @@ const function on_event(name: string, t: unknown): ...unknown
 				end
 			end
 
+			if field and StateConfig.ai_enabled and StateConfig.forecast_spawns and field==State.FieldName then
+				Session.Observe(field,pos,clock())
+			end
 			TokensIdMap[id] = {
 				Born = clock(),
 				Field = field,
@@ -98,7 +102,11 @@ const function on_event(name: string, t: unknown): ...unknown
 		const token = TokensIdMap[id]
 
 		if token then
-			if StateConfig.autofarm and token.Field == State.FieldName then
+			local loot=Session.Stats.Loot or {}
+			Session.Stats.Loot=loot
+			local kind=token.PriorityName or "Token"
+			loot[kind]=(loot[kind] or 0)+1
+			if StateConfig.autofarm and token.Field and token.Field == State.FieldName then
 				Analytics.Token(os.time(), token.Field, true)
 			end
 			TokensIdMap[id] = nil

@@ -148,7 +148,7 @@ local function hive(bees)
 		if n > high then second, high, best = high, n, color else second = math.max(second, n) end
 	end
 	if #bees == 0 then return nil end
-	return if high >= 3 and high > second * 1.25 then best .. " Hive" else "Balanced"
+	return if high >= 3 and high > second * 1.25 then best .. " Hive" else "Mixed Hive"
 end
 
 local function restore(data, now, sliders)
@@ -168,7 +168,7 @@ local function restore(data, now, sliders)
 		tested[group] = {}
 		for i, t in list do
 			if i > 24 or not valid(t.last) or not valid(t.honey) or not valid(t.seconds) then continue end
-			if not table.find({"Balanced","Aggressive","Precision","Blue Hive","Red Hive","White Hive"}, t.mode) then continue end
+			if not table.find({"Balanced","Aggressive","Precision","Blue Hive","Red Hive","White Hive","Mixed Hive"}, t.mode) then continue end
 			local values = {}
 			for _, k in keys do
 				local slider, value = sliders[k], t.values[k]

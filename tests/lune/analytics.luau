@@ -29,7 +29,7 @@ assert(A.Summary(t).honey == 651)
 assert(A.Hive({"Blue", "Gifted Buoyant Bee", "Tadpole", "NinjaBee"}) == "Blue Hive")
 assert(A.Hive({"Spicy", "Precise", "Riley"}) == "Red Hive")
 assert(A.Hive({"Gummy", "Vector", "Fuzzy"}) == "White Hive")
-assert(A.Hive({"Spicy", "Vector", "Tadpole"}) == "Balanced" and A.Hive({}) == nil)
+assert(A.Hive({"Spicy", "Vector", "Tadpole"}) == "Mixed Hive" and A.Hive({}) == nil)
 local eta
 for i = 0, 6 do eta = A.Forecast("A", i*10, 100, 1) end
 assert(math.abs(eta-4) < 0.0001)
@@ -54,3 +54,21 @@ O.Apply(m, "")
 assert(m.Fallback[2].Name == "combo" and m.Priorities.token == 12)
 assert(table.concat(O.Tokens({priority_tokens={A=true,B=true},token_order="B|B|C"}), "|") == "B|A")
 print("Analytics, trials, hive, backpack, heatmap persistence, calibration and farm order passed")
+local pos=V.new(12,0,0)
+for i=0,3 do
+	S.Observe("Rose",pos,i*4)
+	S.Observe("Rose",pos,i*4+0.1)
+end
+assert(S.Predict("Rose",V.zero,12,15,2)==pos)
+assert(not S.Predict("Rose",V.zero,2,15,2))
+assert(not S.Predict("Rose",V.zero,12,17,2))
+assert(not S.Predict("Elsewhere",V.zero,12,15,2))
+S.Reset()
+assert(not S.Predict("Rose",V.zero,12,15,2))
+print("Spawn forecast rejects bursts, stale and unreachable predictions")
+local supplies=require("../../src/features/ai/supplies")
+for _=1,60 do
+	supplies.Add("A",1,150,function(item) return item=="Oil" end)
+	supplies.Add("A",1,100,function() return false end)
+end
+assert(supplies.Report("A"):find("+50.0%",1,true) and supplies.Report("B")=="")

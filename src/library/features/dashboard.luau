@@ -98,9 +98,10 @@ return function(ui)
 		elseif stats.Kind=="Bear Morph" then why=if ru then "обновление морфа" else "refresh morph"
 		elseif stats.Kind=="Token Link" then why=if ru then "сбор цепочкой" else "link pickups"
 		elseif stats.Kind=="Detour" then why=if ru then "обход препятствия" else "obstacle"
+		elseif stats.Kind=="Field" and pos and stats.ForecastTarget==pos then why=if ru then "прогноз появления" else "spawn forecast"
 		elseif stats.Kind=="Field" and stats.BeeTarget==pos and pos then why=if ru then "прогноз пчёл" else "bee prediction"
 		elseif stats.TargetPos==pos and pos and stats.TargetEnd then
-			why=math.max(0,math.ceil(stats.TargetEnd-stats.Updated))..(if ru then " с до исчезновения" else "s remaining")
+			why=string.format("%.1f",stats.TravelSeconds or 0)..(if ru then " с в пути · " else "s ETA · ")..math.max(0,math.ceil(stats.TargetEnd-stats.Updated))..(if ru then " с до исчезновения" else "s remaining")
 		end
 		local line=target.." · "..why
 		if last~=line then

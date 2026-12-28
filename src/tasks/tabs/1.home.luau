@@ -1,3 +1,4 @@
+const Supplies = require("@s/features/ai/supplies")
 const Director = require("@s/features/ai/director")
 const Controller = require("@s/features/ai/controller")
 const Player = require("@s/services").LocalPlayer
@@ -57,6 +58,11 @@ Tasks.Add("home", function()
 		const now = os.clock()
 		const elapsed = now - start
 
+		if State.SelectedTab and State.SelectedTab.Name=="AI" then
+			local send=GetUpdateEvent("economy_buffs")
+			local report=if Config.State.study_buffs then Supplies.Report(State.FieldName) else ""
+			if send then send(if report=="" then "—" else report) end
+		end
 		const current_honey = honey.Value
 
 		const delta = current_honey - last_honey
@@ -68,6 +74,7 @@ Tasks.Add("home", function()
 		Controller.Tick(now, field, now - previous, math.max(0, delta), previousField == field and now - previous <= 3)
 		if field then
 			if previousField == field and now - previous <= 3 then
+				if cfg.study_buffs then Supplies.Add(field,now-previous,math.max(0,delta),require("@s/remotes").GetBuffInfo) end
 				Session.Sample(field, State.Root.Position, math.max(0, delta), now-previous, now, cfg.ai_window)
 			end
 			previousField = field
@@ -117,7 +124,12 @@ OnChange("reset_stats", function()
 	Metrics.Reset()
 	Session.Reset()
 	previousField = nil
-	const current_honey = honey.Value
+	if State.SelectedTab and State.SelectedTab.Name=="AI" then
+			local send=GetUpdateEvent("economy_buffs")
+			local report=if Config.State.study_buffs then Supplies.Report(State.FieldName) else ""
+			if send then send(if report=="" then "—" else report) end
+		end
+		const current_honey = honey.Value
 	gained = 0
 	last_honey = current_honey
 	last_hour_honey = 0

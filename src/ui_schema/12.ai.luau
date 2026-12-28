@@ -6,6 +6,8 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 		UI.Switch("Smart Token Link", "smart_link", true),
 		UI.Slider("Tokens before link", "link_min", 1, 40, 8),
 		UI.Switch("Smart Bear Morph", "smart_bear", true),
+		UI.Switch("Forecast token spawns","forecast_spawns",true),
+		UI.Slider("Spawn horizon (s)","spawn_horizon",1,8,3),
 		UI.Switch("Smart Bees", "smart_bees", true),
 		UI.Switch("Human Movement", "smooth_run", true),
 		UI.Slider("Turn time (ms)", "turn_ms", 30, 250, 85),
@@ -33,7 +35,7 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 			UI.Dropdown(
 				"Farm mode",
 				"ai_mode",
-				{ "Balanced", "Aggressive", "Precision", "Blue Hive", "Red Hive", "White Hive" },
+				{ "Balanced", "Aggressive", "Precision", "Blue Hive", "Red Hive", "White Hive", "Mixed Hive" },
 				"Balanced"
 			),
 			UI.Button("Restore mode defaults", "ai_restore"),
@@ -139,6 +141,9 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 			UI.Label("", "report_day"),
 			UI.Label("", "report_week"),
 			UI.Label("", "report_misses"),
+			UI.Switch("Compare active buffs","study_buffs",true),
+			UI.Label("Same field, 60s per sample"),
+			UI.Label("", "economy_buffs"),
 			UI.Label("", "report_storage"),
 			UI.Switch("Smart Backpack", "smart_bag", true),
 			UI.Label("", "report_bag"),

@@ -123,10 +123,15 @@ Manager.Add("flower", function(context)
 			StateConfig.ai_enabled
 			and not context.Loot
 			and not blocked
-			and (StateConfig.smart_bees or StateConfig.ai_honey or StateConfig.ai_adapt)
+			and (StateConfig.forecast_spawns or StateConfig.smart_bees or StateConfig.ai_honey or StateConfig.ai_adapt)
 		then
 			local predicted=StateConfig.smart_bees and Session.Stats.Prediction
-			if predicted and (predicted-start_pos).Magnitude>5 and os.clock()>(Session.Stats.NextBee or 0) then
+			local forecast=StateConfig.forecast_spawns and Session.Predict and Session.Predict(field,start_pos,State.Humanoid.WalkSpeed,os.clock(),StateConfig.spawn_horizon)
+			if forecast and os.clock()>(Session.Stats.NextForecast or 0) then
+				waypoint=forecast
+				Session.Stats.ForecastTarget=forecast
+				Session.Stats.NextForecast=os.clock()+2
+			elseif predicted and (predicted-start_pos).Magnitude>5 and os.clock()>(Session.Stats.NextBee or 0) then
 				waypoint=predicted
 				Session.Stats.BeeTarget=predicted
 				Session.Stats.NextBee=os.clock()+2
