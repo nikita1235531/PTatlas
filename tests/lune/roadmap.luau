@@ -11,6 +11,7 @@ local function load(path)
 	modules["@s/"..path]=result
 	return result
 end
+load("features/battle")
 load("ui_schema/builder")
 local config=load("core/config")
 local schema={}

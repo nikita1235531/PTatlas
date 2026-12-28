@@ -1,6 +1,12 @@
 const UI = require("@s/ui_schema/builder")
 const IsBeesmas = require("@s/remotes").IsBeesmas
 
+const orbits = require("@s/features/battle").Orbits
+const function orbit(key: string)
+	const profile = orbits[key]
+	return UI.Slider("Orbit radius", "radius_" .. key, profile.min + 2, 55, profile.default)
+end
+
 return UI.Tab("Combat", "rbxassetid://10734975692", {
 	UI.NavBar("Bosses", {
 		UI.Folder("Bosses", {
@@ -139,43 +145,43 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 	UI.NavBar("Tactics", {
 		UI.Folder("Coconut Crab", {
 			UI.Dropdown("Movement","tactic_crab",{"Default","Walk","Tween"},"Default"),
-			UI.Slider("Orbit radius","radius_crab",6,45,32),
+			orbit("crab"),
 		}, {Right=false,Enabled=true}),
 		UI.Folder("Windy Bee", {
 			UI.Dropdown("Movement","tactic_windy",{"Default","Walk","Tween"},"Default"),
-			UI.Slider("Orbit radius","radius_windy",6,45,15),
+			orbit("windy"),
 		}, {Right=true,Enabled=true}),
 		UI.Folder("Mondo Chick", {
 			UI.Dropdown("Movement","tactic_mondo",{"Default","Walk","Tween"},"Default"),
-			UI.Slider("Orbit radius","radius_mondo",6,45,15),
+			orbit("mondo"),
 		}, {Right=false,Enabled=true}),
 		UI.Folder("Vicious Bee", {
 			UI.Dropdown("Movement","tactic_vicious",{"Default","Walk","Tween"},"Default"),
-			UI.Slider("Orbit radius","radius_vicious",6,45,15),
+			orbit("vicious"),
 		}, {Right=true,Enabled=true}),
 		UI.Folder("Stump Snail", {
 			UI.Dropdown("Movement","tactic_snail",{"Default","Walk","Tween"},"Default"),
-			UI.Slider("Orbit radius","radius_snail",6,45,15),
+			orbit("snail"),
 		}, {Right=false,Enabled=true}),
 		UI.Folder("King Beetle", {
 			UI.Dropdown("Movement","tactic_king_beetle",{"Default","Walk","Tween"},"Default"),
-			UI.Slider("Orbit radius","radius_king_beetle",6,45,15),
+			orbit("king_beetle"),
 		}, {Right=true,Enabled=true}),
 		UI.Folder("Tunnel Bear", {
 			UI.Dropdown("Movement","tactic_tunnel_bear",{"Default","Walk","Tween"},"Default"),
-			UI.Slider("Orbit radius","radius_tunnel_bear",6,45,15),
+			orbit("tunnel_bear"),
 		}, {Right=false,Enabled=true}),
 		UI.Folder("Snowbear", {
 			UI.Dropdown("Movement","tactic_snowbear",{"Default","Walk","Tween"},"Default"),
-			UI.Slider("Orbit radius","radius_snowbear",6,45,15),
+			orbit("snowbear"),
 		}, {Right=true,Enabled=true}),
 		UI.Folder("Commando Chick", {
 			UI.Dropdown("Movement","tactic_commando",{"Default","Walk","Tween"},"Default"),
-			UI.Slider("Orbit radius","radius_commando",6,45,15),
+			orbit("commando"),
 		}, {Right=false,Enabled=true}),
 		UI.Folder("Stick Bug", {
 			UI.Dropdown("Movement","tactic_stick_bug",{"Default","Walk","Tween"},"Default"),
-			UI.Slider("Orbit radius","radius_stick_bug",6,45,15),
+			orbit("stick_bug"),
 		}, {Right=true,Enabled=true}),
 	}),
 	UI.NavBar("Challenges", {

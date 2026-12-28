@@ -135,7 +135,8 @@ local function step(root,hum,goal,tween)
 	if length<0.25 then hum:Move(Vector3.zero,false) task.wait(0.08) return end
 	if not tween then
 		hum:Move(delta.Unit,false)
-		task.wait(0.1)
+		task.wait(math.min(0.09,length/math.max(1,hum.WalkSpeed)))
+		hum:Move(Vector3.zero,false)
 		return
 	end
 	hum:Move(Vector3.zero,false)
@@ -163,13 +164,28 @@ local function hunt(ctx,key,model,field,anchor)
 	local tween=mode=="Tween" or (mode~="Walk" and cfg.boss_tween)
 	local lastDisplay=0
 	local started=os.clock()
+	local side=1
+	local function approach(part,entering)
+		return Battle.Dodge(root.Position,part.Position,part.AssemblyLinearVelocity,zone,key,items,os.clock(),
+			if tween then cfg.boss_speed else hum.WalkSpeed,side,cfg["radius_"..key],entering)
+	end
 	local function arrive()
-		if not field then return (root.Position-anchor).Magnitude<28 or Movement.Move(anchor,names[key]) end
-		Field.Set(field)
-		if Field.Find(root.Position)==field then return true end
+		if field then
+			Field.Set(field)
+			if Field.Find(root.Position)==field then return true end
+		elseif (root.Position-anchor).Magnitude<28 then
+			return true
+		end
 		local target=zone.Position
-		if key=="crab" then target+=Vector3.new(0,0,-10) end
-		return Movement.Move(target,field) and Field.Find(root.Position)==field
+		local part=body(model)
+		if part then
+			local entry=approach(part,true)
+			if not entry then return false end
+			target=Vector3.new(entry.X,target.Y,entry.Z)
+		elseif key=="crab" then
+			target+=Vector3.new(0,0,-10)
+		end
+		return Movement.Move(target,field or names[key]) and (not field or Field.Find(root.Position)==field)
 	end
 	if not arrive() or not running() then
 		if model then cooldown[model]=os.clock()+6 end
@@ -187,7 +203,6 @@ local function hunt(ctx,key,model,field,anchor)
 	if not model or not running() then return end
 	local enemy=body(model)
 	local origin=if enemy then enemy.Position else root.Position
-	local side=1
 	local lastMove,previous=os.clock(),root.Position
 	local health=hum.Health
 	local missing,won=nil,false
@@ -239,8 +254,7 @@ local function hunt(ctx,key,model,field,anchor)
 			if bossHum then status(key,"HP",math.ceil(bossHum.Health)) end
 			if cfg.stingers or key=="crab" and cfg.crab_oil then supply(key,now) end
 		end
-		local goal=Battle.Dodge(root.Position,origin,enemy.AssemblyLinearVelocity,zone,key=="crab",items,now,
-			if tween then cfg.boss_speed else hum.WalkSpeed,side,cfg["radius_"..key])
+		local goal=approach(enemy,false) or root.Position
 		step(root,hum,goal,tween)
 	end
 	hum:Move(Vector3.zero,false)
@@ -282,11 +296,15 @@ Manager.Add("bosses",function(ctx)
 	local key,model,field,anchor=choose(now)
 	if not key then
 		local left=3600-os.time()%3600
-		if cfg.mondo and cfg.mondo_prep and left<=cfg.mondo_prep_time and Field.FieldNames["Mountain Top Field"] then
+		if cfg.mondo and not body(items.Mondo) and cfg.mondo_prep and left<=cfg.mondo_prep_time and Field.FieldNames["Mountain Top Field"] then
 			local zone=workspace.FlowerZones:FindFirstChild("Mountain Top Field")
 			if zone then
 				status("mondo","Preparing",left)
-				if Field.Find(State.Root.Position)~="Mountain Top Field" then Movement.Move(zone.Position,"Mountain Top Field") end
+				local start=State.Root.Position
+				local point=Battle.Dodge(start,zone.Position,Vector3.zero,zone,"mondo",items,now,24,1,cfg.radius_mondo,true)
+				if point and (Field.Find(start)~="Mountain Top Field" or Battle.Distance(start,zone.Position)<Battle.Orbits.mondo.min) then
+					Movement.Move(Vector3.new(point.X,zone.Position.Y,point.Z),"Mountain Top Field")
+				end
 				task.wait(0.25)
 				nextScan=0
 				return false

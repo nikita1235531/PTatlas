@@ -9,10 +9,10 @@ local field="Coconut Field"
 local now,run,ticks,pickups=100,nil,0,0
 local items={CrabCoconut={},Avoid={},LastKill={},WindyMob={},TokensIdMap={}}
 local start=V.new(30,0,0)
-local target=battle.Dodge(start,V.zero,V.zero,zone,true,items,now,42,1)
+local target=battle.Dodge(start,V.zero,V.zero,zone,"crab",items,now,42,1)
 assert(target.Z>0 and target.Magnitude>26)
 items.CrabCoconut[target]={End=now+0.65}
-local escape=battle.Dodge(start,V.zero,V.zero,zone,true,items,now,42,1)
+local escape=battle.Dodge(start,V.zero,V.zero,zone,"crab",items,now,42,1)
 assert((escape-target).Magnitude>22 and escape.Magnitude>26)
 items.CrabCoconut[target]=nil
 local cfg={crab=true,autofarm=true,boss_tween=true,boss_speed=42,boss_loot_time=12,windy_min=1,windy_max=25}
@@ -94,3 +94,87 @@ for index,row in {{"snail","StumpSnail"},{"king_beetle","KingBeetle"},{"tunnel_b
 	cfg[row[1]]=false
 end
 print("Six additional live boss targets and HP completion passed")
+
+-- Exercise the entire path, not just the destination. Old profiles allowed 6.
+local checks=0
+for key,profile in battle.Orbits do
+	for _,speed in {24,75} do
+		for _,side in {-1,1} do
+			for _,enemy in {V.zero,V.new(40,0,35),V.new(-39,0,-12)} do
+				local pos=V.new(0,0,0)
+				local function nextGoal()
+					return battle.Dodge(pos,enemy,V.zero,zone,key,items,now,speed,side,6)
+				end
+				for i=1,36 do
+					local goal=assert(nextGoal(),key)
+					local gap=battle.Distance(pos,enemy)
+					local travel=math.min(speed*0.1,battle.Distance(pos,goal))
+					local after=pos:Lerp(goal,travel/math.max(0.001,battle.Distance(pos,goal)))
+					assert(math.abs(goal.X)<=50 and math.abs(goal.Z)<=45,key)
+					for sample=1,8 do
+						local d=battle.Distance(pos:Lerp(goal,sample/8),enemy)
+						assert(d+0.011>=math.min(gap,profile.min),key)
+					end
+					if gap<profile.min then assert(battle.Distance(after,enemy)>gap,key) end
+					pos=after
+					checks+=1
+				end
+				assert(battle.Distance(pos,enemy)>=profile.min,key)
+			end
+			local entry=battle.Dodge(V.new(100,0,0),V.zero,V.zero,zone,key,items,now,speed,side,6,true)
+			assert(entry.X>=profile.min and entry.X<=50,key)
+		end
+	end
+end
+print("Boss clearance steps",checks)
+
+-- Run the real hunt loop from outside the field with legacy radii.
+local fields=mods["@s/movement/field"]
+fields.Find=function(pos) return if math.abs(pos.X)<=55 then field else nil end
+cfg.vicious_min,cfg.vicious_max,cfg.mondo_time=1,25,60
+for _,key in {"mondo","vicious"} do
+	field=if key=="mondo" then "Mountain Top Field" else "Rose Field"
+	fields.FieldNames[field]=true
+	cfg[key]=true
+	cfg["radius_"..key]=15
+	for _,mode in {"Walk","Tween"} do
+		local hp={Health=100}
+		local boss=table.clone(model)
+		boss.FindFirstChildOfClass=function() return hp end
+		if key=="mondo" then items.Mondo=boss else items.Vicious={Instance=boss,Field=field,Lvl=5} end
+		cfg["tactic_"..key]=mode
+		local limit=battle.Orbits[key].min
+		local entered,steps=false,0
+		root.Position=V.new(100,0,0)
+		mods["@s/movement"].Move=function(target,name)
+			assert(name==field and target.X>=limit and not entered)
+			entered=true
+			root.Position=target
+			root.CFrame=r.CFrame.new(target)
+			return true
+		end
+		local direction=V.zero
+		state.Humanoid.Move=function(_,v) direction=v end
+		onWait=function()
+			if hp.Health<=0 then return end
+			assert(entered)
+			if mode=="Walk" then root.Position+=direction*0.09*state.Humanoid.WalkSpeed end
+			assert(root.Position.Magnitude>=limit-0.01,key.." "..mode)
+			steps+=1
+			if steps==12 then hp.Health=0 end
+		end
+		now+=2
+		assert(run({})==false and entered and steps==12,key.." "..mode)
+	end
+	cfg[key]=false
+end
+print("Mondo and Vicious field entry and combat passed in Walk and Tween")
+for key,profile in battle.Orbits do
+	local pos=V.new(profile.min+2,0,0)
+	local velocity=V.new(16,0,0)
+	local goal=battle.Dodge(pos,V.zero,velocity,zone,key,items,now,24,1,6)
+	local step=pos:Lerp(goal,math.min(1,2.4/(goal-pos).Magnitude))
+	assert(battle.Distance(step,velocity*0.1)>=profile.min,key)
+	assert(step.X>pos.X,key)
+end
+print("Early retreat from closing bosses passed")
