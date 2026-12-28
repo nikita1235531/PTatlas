@@ -3,6 +3,17 @@ const UI = require("@s/ui_schema/builder")
 return UI.Tab("AI", "rbxassetid://10734949856", {
 	UI.NavBar("Planner", {
 		UI.Folder("Automation", {
+		UI.Switch("Smart Token Link", "smart_link", true),
+		UI.Slider("Tokens before link", "link_min", 1, 40, 8),
+		UI.Switch("Smart Bear Morph", "smart_bear", true),
+		UI.Switch("Smart Bees", "smart_bees", true),
+		UI.Switch("Human Movement", "smooth_run", true),
+		UI.Slider("Turn time (ms)", "turn_ms", 30, 250, 85),
+		UI.Switch("Smart Balloon", "smart_balloon", false),
+		UI.Slider("Balloon pollen (M)", "balloon_m", 1, 10000, 500),
+		UI.Switch("Token timers", "map_timers", true),
+		UI.Switch("Map objects", "map_entities", true),
+
 			UI.Switch("Auto AI Mode", "smart_hive", false),
 			UI.Switch("Smart Boost", "smart_boost", true),
 			UI.Switch("Token Combo", "smart_combo", true),
@@ -11,6 +22,10 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 			UI.Switch("Apply best tested settings", "smart_best", false),
 			UI.Label("", "smart_status"),
 			UI.Label("", "smart_trial"),
+			UI.Label("AI decisions"),
+			UI.Label("", "decision_log"),
+			UI.Label("Income forecast"),
+			UI.Label("", "income_forecast"),
 		}, { Enabled = true }),
 		UI.Folder("Smart Farm", {
 			UI.Switch("Use AI planner", "ai_enabled", true),

@@ -57,7 +57,7 @@ return function(panel, map, redraw)
 	map.MouseEnter:Connect(function() hold(true) end)
 	map.MouseLeave:Connect(function() if not drag then hold(false) end end)
 	map.InputBegan:Connect(function(input)
-		if level > 1 and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+		if level > 1 and not (map.GetAttribute and map:GetAttribute("Selecting")) and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 			drag, last = input, input.Position
 			hold(true)
 		end

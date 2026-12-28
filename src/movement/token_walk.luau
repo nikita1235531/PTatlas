@@ -76,9 +76,12 @@ const function collect(
 		end
 	end
 	const kind = token.PriorityName or "Token"
+	Session.Stats.TargetPos,Session.Stats.TargetEnd=target,token.End
 	Session.Route(kind, points)
 	const function finish(collected: boolean)
-		humanoid:Move(Vector3.zero, false)
+		if not (collected and ai and Config.smooth_run and points[2] and not context.Cancelled and not context.Cancelled2) then
+			humanoid:Move(Vector3.zero,false)
+		end
 		Session.Result(
 			if context.IgnoreField then nil else field,
 			target,
@@ -123,7 +126,10 @@ const function collect(
 			Session.Route(kind, points)
 			continue
 		elseif not via and distance <= radius then
-			humanoid:Move(Vector3.zero, false)
+			if ai and Config.smooth_run and points[2] then
+				local to = (points[2]-pos)*Vector3.new(1,0,1)
+				humanoid:Move(if to.Magnitude > 0.1 then to.Unit * 0.32 else Vector3.zero,false)
+			else humanoid:Move(Vector3.zero, false) end
 			arrived = arrived or now
 			if now - arrived >= confirm then
 				if not ai or not Config.ai_correct or corrected or distance <= 0.35 then
@@ -150,7 +156,11 @@ const function collect(
 				best, progress = distance, now
 			end
 			const stride = math.max(distance, speed * math.clamp(dt * 1.5, brake, 0.24))
-			humanoid:Move(Vector3.new(dx / stride, 0, dz / stride), false)
+			local wish = Vector3.new(dx / stride, 0, dz / stride)
+			if ai and Config.smooth_run and distance > speed*0.15 then
+				wish = humanoid.MoveDirection:Lerp(wish, 1-math.exp(-math.max(dt,0.008)*3000/Config.turn_ms))
+			end
+			humanoid:Move(wish, false)
 		end
 		dt = Step:Wait()
 	end

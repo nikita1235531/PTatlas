@@ -95,3 +95,18 @@ for _,delta in {r.Vector3.new(10,6,-3),r.Vector3.yAxis} do
 	assert(body.LocalTransparencyModifier==0.25 and face.LocalTransparencyModifier==0)
 end
 print("Storm Shadow geometry, triple scale, camera overrides, accessories and avatar restoration passed")
+for _,mode in {"Glider","Delta","Storm Shadow"} do
+	for _,size in {1,10,3} do
+		local flight=begin(character,r.Vector3.zero,r.Vector3.xAxis,{flight_model=mode,flight_scale=size})
+		assert(fallback.Parent and fallback.scale==size)
+		flight.Move(r.Vector3.xAxis,0.4)
+		if mode=="Storm Shadow" then
+			assert(model.Parent and model.Size==r.Vector3.new(2,1,8)*size)
+		else
+			assert(fallback.Parent and not model.Parent)
+		end
+		flight.Close()
+		assert(not fallback.Parent and not model.Parent and body.LocalTransparencyModifier==0.25)
+	end
+end
+print("Alternate aircraft, deploy phase, scale reset and cleanup passed")

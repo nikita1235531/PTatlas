@@ -78,6 +78,7 @@ return function(parent: ScreenGui, main_window: GuiObject?, title: string, min_s
 	main.Position = UDim2.fromOffset(x, y)
 	window.Bar.TextLabel.Size = UDim2.new(1, -108, 1, 0)
 	main.Parent = parent
+	require("@s/library/features/remember")(main,window,parent,title)
 
 	const close_btn = CreateBarButton(window.Bar, "Close", UDim2.new(1, -90, 0, 3.5))
 	close_btn.Activated:Once(function()

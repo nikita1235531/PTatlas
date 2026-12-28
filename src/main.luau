@@ -40,6 +40,7 @@ const Title = require("@s/build_title")
 const Library = require("@s/library")(Title)
 Library:Load(ConfigSchema)
 LibraryConfigActions(Library)
+require("@s/library/features/dashboard")(Library)
 _G.loading = nil
 
 const ClaimHive = require("@s/checks/hive")

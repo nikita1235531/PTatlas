@@ -117,6 +117,11 @@ const NECTARS = {
 
 return UI.Tab("Planters", "rbxassetid://10747362748", {
 	UI.Folder("Planters", {
+		UI.Switch("Replant automatically", "pot_repeat", false),
+		UI.Switch("Maintain five nectars", "pot_all", false),
+
+		UI.Label("Planter forecast"),
+		UI.Label("", "pot_eta"),
 		UI.Switch("Auto Planters", "planters_enabled", false),
 		UI.Switch("Harvest all at 100%", "planters_full", true),
 		UI.Label("", "planter_status"),

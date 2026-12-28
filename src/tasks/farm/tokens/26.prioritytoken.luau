@@ -38,6 +38,9 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 	local id, nearest, nearestd
 
 	const function consider(source: Types.TokenBucket, i: number, pos: Vector3)
+		local area=State.FarmArea
+		if area and not context.Loot and not context.IgnoreField and area.field==State.FieldName and
+			(math.abs(pos.X-area.center.X)>area.size.X/2 or math.abs(pos.Z-area.center.Z)>area.size.Z/2) then return end
 		if not context.IgnoreHeight and math.abs(pos.Y - start_pos.Y) > 6 then
 			return
 		end
@@ -48,7 +51,13 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 
 		const record = TokensIdMap[i]
 		const name = record and record.PriorityName
+		if not loot and StateConfig.ai_enabled and StateConfig.smart_link and source == bucket.TokenLink then return end
 		local rank = if name and StateConfig.priority_tokens[name] then ranks[name] or 10000 else math.huge
+		if not loot and StateConfig.smart_bear and name == "Bear Morph" then
+			local tile = GetBuffTile("Bear Morph")
+			if tile and tile.TimerStart + tile.TimerDur - server_time > StateConfig.ai_refresh + math.sqrt(distance)/math.max(speed,1) then return end
+			rank = -100
+		end
 		if dynamic and source == bucket.BuffToken and speed > 0 then
 			const buff = bucket.BuffToken[i]
 			if buff then
@@ -81,7 +90,7 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 	-- Read the profile at selection time so enabling or clearing priorities
 	-- also affects tokens already on the field. Keep their original buckets.
 	const selected = StateConfig.priority_tokens
-	if next(selected) or dynamic then
+	if next(selected) or dynamic or StateConfig.smart_bear then
 		for _, source in { bucket.TokenLink, bucket.TreatToken } do
 			for i, pos in source do
 				const record = TokensIdMap[i]
@@ -92,13 +101,13 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 		end
 		for i, pos in bucket.Token do
 			const token = TokensIdMap[i]
-			if token and token.PriorityName and selected[token.PriorityName] then
+			if token and token.PriorityName and (selected[token.PriorityName] or StateConfig.smart_bear and token.PriorityName=="Bear Morph") then
 				consider(bucket.Token, i, pos)
 			end
 		end
 		for i, buff in bucket.BuffToken do
 			const token = TokensIdMap[i]
-			if (token and token.PriorityName and selected[token.PriorityName]) or (dynamic and speed > 0
+			if (token and token.PriorityName and (selected[token.PriorityName] or StateConfig.smart_bear and token.PriorityName=="Bear Morph")) or (dynamic and speed > 0
 				and CheckRange(buff.Pos, context.Origin, context.Range)
 				and Strategy.Rank(15000, GetBuffTile(buff.Name), server_time + (buff.Pos-start_pos).Magnitude/speed, StateConfig.ai_refresh) < 0) then
 				consider(bucket.BuffToken, i, buff.Pos)
@@ -122,6 +131,9 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 
 		for i, data in bucket_buff do
 			const pos = data.Pos
+			local area=State.FarmArea
+			if area and not context.IgnoreField and area.field==field and
+				(math.abs(pos.X-area.center.X)>area.size.X/2 or math.abs(pos.Z-area.center.Z)>area.size.Z/2) then continue end
 			if not context.IgnoreHeight and math.abs(pos.Y - start_pos.Y) > 6 then
 				continue
 			end

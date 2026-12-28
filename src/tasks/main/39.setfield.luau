@@ -5,7 +5,7 @@ const Field = require("@s/movement/field")
 const State = require("@s/state")
 
 Manager.Add("setfield", function()
-	const field = (StateConfig.ai_enabled and (Stats.PlanField or StateConfig.smart_field and Stats.AutoField)) or StateConfig.field
+	const field = (StateConfig.ai_enabled and (StateConfig.smart_boost and Stats.ActiveBoost or Stats.PlanField or StateConfig.smart_field and Stats.AutoField)) or StateConfig.field
 
 	if field ~= State.FieldName then
 		Field.Set(field, true, true)

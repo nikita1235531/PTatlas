@@ -231,7 +231,11 @@ const function FarmParticle<K, V>(
 		end
 
 		walking = true
-		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
+		local heading = Vector3.new(dx,0,dz).Unit
+		if Config.smooth_run and distance>9 then
+			heading=humanoid.MoveDirection:Lerp(heading,math.clamp(50/Config.turn_ms,0.12,1))
+		end
+		humanoid:Move(heading,false)
 		const dt = RunService.PreRender:Wait()
 
 		if os.clock() - start > 0.2 and (root.Position - last).Magnitude < 0.1 then

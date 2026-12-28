@@ -69,8 +69,10 @@ end
 
 Manager.Add("flower", function(context)
 	const field = State.FieldName
-	const field_pos = State.FieldPosition
-	const field_size = State.FieldSize
+	local area=not context.Loot and State.FarmArea
+	if area and area.field~=field then area=nil end
+	const field_pos = area and area.center or State.FieldPosition
+	const field_size = area and area.size or State.FieldSize
 
 	if not field or not field_pos or not field_size then
 		return false
@@ -121,9 +123,16 @@ Manager.Add("flower", function(context)
 			StateConfig.ai_enabled
 			and not context.Loot
 			and not blocked
-			and (StateConfig.ai_honey or StateConfig.ai_adapt)
+			and (StateConfig.smart_bees or StateConfig.ai_honey or StateConfig.ai_adapt)
 		then
-			waypoint = Session.Preferred(field, start_pos, os.clock(), StateConfig)
+			local predicted=StateConfig.smart_bees and Session.Stats.Prediction
+			if predicted and (predicted-start_pos).Magnitude>5 and os.clock()>(Session.Stats.NextBee or 0) then
+				waypoint=predicted
+				Session.Stats.BeeTarget=predicted
+				Session.Stats.NextBee=os.clock()+2
+			elseif StateConfig.ai_honey or StateConfig.ai_adapt then
+				waypoint = Session.Preferred(field, start_pos, os.clock(), StateConfig)
+			end
 			if
 				waypoint
 				and (

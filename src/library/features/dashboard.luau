@@ -1,0 +1,132 @@
+local Config=require("@s/core/config")
+local cfg=Config.State
+local stats=require("@s/features/ai/session").Stats
+local State=require("@s/state")
+local Field=require("@s/movement/field")
+local Remotes=require("@s/remotes")
+local Items=require("@s/listeners/state").Items
+local Prefs=require("@s/library/preferences")
+local format=require("@s/utils/format").FormatNum
+local rare={["Star Treat"]=true,["Star Jelly"]=true,["Mythic Egg"]=true,["Diamond Egg"]=true,["Super Smoothie"]=true,["Turpentine"]=true,["Gifted Silver Egg"]=true}
+local policy=require("@s/features/field_policy")
+local function boost()
+	local best
+	if cfg.smart_boost and cfg.ai_enabled then
+		best=policy.Boost(Field.FieldNames,Remotes.GetBuffTile,workspace:GetServerTimeNow())
+	end
+	if stats.ActiveBoost~=best then
+		stats.ActiveBoost=best
+		if cfg.autofarm and State.Task1 and State.Task1.Name=="setfield" then State.Context.Cancelled=true end
+	end
+end
+local function bees()
+	local folder=workspace:FindFirstChild("Bees")
+	local points={}
+	stats.Bees,stats.Prediction=points,nil
+	local mapping=cfg.map_entities and State.SelectedTab and State.SelectedTab.Name=="AI"
+	if not folder or not State.Root or not (cfg.autofarm and cfg.smart_bees or mapping) then return end
+	local start=State.Root.Position
+	local best=math.huge
+	for _,bee in folder:GetChildren() do
+		local part=if bee:IsA("Model") then bee.PrimaryPart elseif bee:IsA("BasePart") then bee else nil
+		if not part or (start-part.Position).Magnitude>100 then continue end
+		table.insert(points,part.Position)
+		local velocity=part.AssemblyLinearVelocity
+		local pos=part.Position+velocity*0.3
+		local gap=(pos-start).Magnitude
+		local score=gap+velocity.Magnitude*0.75
+		if gap>6 and gap<20 and score<best and velocity.Magnitude<15 then
+			best,stats.Prediction=score,Vector3.new(pos.X,start.Y,pos.Z)
+		end
+		if #points>=60 then break end
+	end
+end
+local function publish(key,value)
+	local fn=Config.GetUpdateEvent(key)
+	if fn then fn(value) end
+end
+return function(ui)
+	local screen=ui.Screen
+	local extra=Prefs.Extra
+	for _,id in {"theme","theme_field","hud_scale","farm_hud","rare_alert"} do
+		if extra[id]~=nil and type(extra[id])==type(cfg[id]) then Config.Set(id,extra[id],true) end
+		screen.Destroying:Once(Config.Subscribe(id,function(v) extra[id]=v Prefs.Save() end))
+	end
+	local hud=Instance.new("TextLabel")
+	hud.Size=UDim2.fromOffset(244,46)
+	hud.Position=UDim2.new(0.5,-122,0,50)
+	hud.BackgroundColor3=Color3.fromRGB(28,28,30)
+	hud.TextColor3=Color3.new(1,1,1)
+	hud.TextSize=14
+	hud.Text=""
+	hud.Visible=false
+	hud.Parent=screen
+	Instance.new("UICorner",hud)
+	Instance.new("UIDragDetector",hud)
+	local scale=Instance.new("UIScale",hud)
+	local function persist(node,key)
+		local v=extra[key]
+		if type(v)=="table" and #v==4 then
+			local dim,size,a=screen.AbsoluteSize,node.AbsoluteSize,node.AnchorPoint
+			local function fit(x,w,s,b) return math.clamp(x,w*b,math.max(w*b,s-w*(1-b))) end
+			node.Position=UDim2.fromOffset(fit(v[1]*dim.X+v[2],size.X,dim.X,a.X),fit(v[3]*dim.Y+v[4],size.Y,dim.Y,a.Y))
+		end
+		local pending=false
+		node:GetPropertyChangedSignal("Position"):Connect(function()
+			local p=node.Position
+			extra[key]={p.X.Scale,p.X.Offset,p.Y.Scale,p.Y.Offset}
+			if not pending then pending=true task.delay(0.7,function() pending=false Prefs.Save() end) end
+		end)
+	end
+	persist(ui.Main,"mainPos")
+	persist(hud,"hudPos")
+	local mobile=screen:FindFirstChild("MobileToggle")
+	if mobile then persist(mobile,"mobilePos") end
+	local refresh=require("@s/library/features/theme")(screen)
+	local announced=setmetatable({},{__mode="k"})
+	local log,last={},nil
+	local function tickUI()
+		refresh()
+		boost()
+		bees()
+		local ru=not Prefs.English()
+		local hour=stats.Rate*60
+		local target=if cfg.autofarm and os.clock()-stats.Updated<3 then Prefs.Text(stats.Kind) else "—"
+		local why=if stats.ActiveBoost then "boost · "..stats.ActiveBoost elseif stats.Kind=="Field" then (if ru then "обход поля" else "sweep") else (if ru then "приоритет и время" else "priority & time")
+		local pos=stats.Route[1]
+		if target=="—" then why=if ru then "ожидание" else "idle"
+		elseif stats.Kind=="Bear Morph" then why=if ru then "обновление морфа" else "refresh morph"
+		elseif stats.Kind=="Token Link" then why=if ru then "сбор цепочкой" else "link pickups"
+		elseif stats.Kind=="Detour" then why=if ru then "обход препятствия" else "obstacle"
+		elseif stats.Kind=="Field" and stats.BeeTarget==pos and pos then why=if ru then "прогноз пчёл" else "bee prediction"
+		elseif stats.TargetPos==pos and pos and stats.TargetEnd then
+			why=math.max(0,math.ceil(stats.TargetEnd-stats.Updated))..(if ru then " с до исчезновения" else "s remaining")
+		end
+		local line=target.." · "..why
+		if last~=line then
+			last=line
+			table.insert(log,1,line)
+			log[4]=nil
+			publish("decision_log",table.concat(log,"\n"))
+		end
+		publish("income_forecast",format(hour)..(if ru then "/ч   " else "/h   ")..format(hour*24)..(if ru then "/сут   " else "/d   ")..format(hour*168)..(if ru then "/нед" else "/wk"))
+		hud.Visible=cfg.farm_hud
+		scale.Scale=cfg.hud_scale/100
+		hud.Text=(State.FieldName or cfg.field).." · "..target.."\n"..format(hour)..(if ru then " мёда/ч" else " honey/h")
+		if cfg.rare_alert and State.Notify then
+			for _,t in Items.TokensIdMap do
+				if rare[t.PriorityName] and not announced[t] then
+					announced[t]=true
+					State.Notify(t.PriorityName,t.Field or "—",{Type="success"})
+				end
+			end
+		end
+	end
+	task.spawn(function()
+		while screen.Parent do
+			local ok,err=pcall(tickUI)
+			if not ok then warn("PTatlas HUD",err) end
+			task.wait(if ok and cfg.autofarm then 0.5 else 1.5)
+		end
+	end)
+end

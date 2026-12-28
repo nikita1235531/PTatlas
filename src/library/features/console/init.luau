@@ -21,6 +21,7 @@ return function(parent: ScreenGui, main_window: GuiObject): Console
 	const size = Vector2.new(450, main_window.AbsoluteSize.Y)
 	const window = SetupWindow(main, "PTatlas Console", parent, size, Vector2.new(300, 180))
 
+	const restore=require("@s/library/features/remember")(main,window,parent,"console")
 	const output = CreateOutput(console.Box, console.Layout)
 	console.CopyButton.Activated:Connect(output.Copy)
 	console.ClearButton.Activated:Connect(output.Clear)
@@ -28,6 +29,8 @@ return function(parent: ScreenGui, main_window: GuiObject): Console
 	const function Toggle()
 		if main.Visible then
 			main.Visible = false
+		elseif restore() then
+			main.Visible=true
 		else
 			const size = window.SetSize(window.GetExpandedSize().X, main_window.AbsoluteSize.Y)
 			const viewport = parent.AbsoluteSize

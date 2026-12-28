@@ -41,12 +41,19 @@ const function choose(context: Types.Context): { Candidate }
 	local serverTime: number? = nil
 
 	const function consider(source: Types.TokenBucket, id: number, pos: Vector3, priority: boolean?, buff: string?)
+		local area=State.FarmArea
+		if area and not context.Loot and not context.IgnoreField and area.field==State.FieldName and
+			(math.abs(pos.X-area.center.X)>area.size.X/2 or math.abs(pos.Z-area.center.Z)>area.size.Z/2) then return end
 		if not context.IgnoreHeight and math.abs(pos.Y - start.Y) > 6 then
 			return
 		end
 		const dx, dz = pos.X - start.X, pos.Z - start.Z
 		const distance = math.sqrt(dx * dx + dz * dz)
 		const record = Items.TokensIdMap[id]
+		if ai and Config.smart_bear and record and record.PriorityName=="Bear Morph" then
+			local tile=GetBuffTile("Bear Morph")
+			if tile and tile.TimerStart+tile.TimerDur-workspace:GetServerTimeNow()>Config.ai_refresh+distance/math.max(speed,1) then return end
+		end
 		if not record or not Walk.Reachable(record, distance, speed, now) then
 			return
 		end

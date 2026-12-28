@@ -132,6 +132,24 @@ return function(map, publish)
 					active[token] = marker
 				end
 				marker.live = true
+				if cfg.map_timers and not marker.timer then
+					local timer=Instance.new("TextLabel")
+					timer.Size=UDim2.fromOffset(28,13)
+					timer.AnchorPoint=Vector2.new(0.5,1)
+					timer.Position=UDim2.fromScale(0.5,0)
+					timer.Font=Enum.Font.BuilderSansBold
+					timer.TextSize=11
+					timer.TextColor3=Color3.new(1,1,1)
+					timer.TextStrokeTransparency=0.15
+					timer.BackgroundTransparency=1
+					timer.ZIndex=8
+					timer.Parent=marker.icon
+					marker.timer=timer
+				end
+				if marker.timer then
+					marker.timer.Visible=cfg.map_timers
+					marker.timer.Text=tostring(math.ceil(token.End-now))
+				end
 				local priority = cfg.priority_tokens[marker.key]
 				marker.icon.Position = UDim2.fromOffset(project(token.Position))
 				marker.icon.ZIndex = if marker == focus then 7 elseif priority then 6 else 5

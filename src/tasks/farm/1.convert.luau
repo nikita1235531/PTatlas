@@ -221,7 +221,7 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 
 	if balloon then
 		const start = Remotes.GetBuffInfo("Balloon Blessing")
-		if not start or 3600 - (now - start) <= StateConfig.convert_balloon_at * 60 then
+		if StateConfig.smart_balloon and (balloon.Pollen or 0) >= StateConfig.balloon_m * 1e6 or not start or 3600 - (now - start) <= StateConfig.convert_balloon_at * 60 then
 			return prepare_balloon(instant, character, times)
 		end
 	end

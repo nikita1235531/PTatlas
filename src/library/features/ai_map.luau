@@ -42,6 +42,7 @@ return function(ui, folder)
 		return node
 	end
 	const fieldView = require("@s/library/features/field_view")(map, publish)
+	const tools = require("@s/library/features/map_tools")(ui,map,panel)
 	const heat = {}
 	const player = shape(Color3.new(1, 1, 1), 8, 9)
 	Utils.AddBorder(player, Utils.BackgroundColor).Thickness = 2
@@ -94,10 +95,10 @@ return function(ui, folder)
 			return
 		end
 		const stats = Session.Stats
-		const field = if cfg.autofarm and State.FieldName then State.FieldName else cfg.field
+		const field = State.PotView or (if cfg.autofarm and State.FieldName then State.FieldName else cfg.field)
 		const zone = field and workspace.FlowerZones:FindFirstChild(field)
 		const points = stats.Route
-		const live = Config.State.autofarm and now - stats.Updated < 2.5 and points[1] ~= nil
+		const live = field==State.FieldName and Config.State.autofarm and now - stats.Updated < 2.5 and points[1] ~= nil
 		const pct = if stats.Attempts == 0 then "—" else `{math.round(100 * stats.Pickups / stats.Attempts)}%`
 		publish(
 			"ai_target",
@@ -115,6 +116,7 @@ return function(ui, folder)
 		end
 		const center, size = zone.Position, zone.Size
 		const coords, scale = fieldView(field, center, size, now, cfg, zoom(field))
+		tools(field,center,size,coords,scale,cfg)
 		const function project(pos)
 			return Vector2.new(coords(pos))
 		end

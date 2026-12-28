@@ -78,3 +78,27 @@ elapsed=80
 run({})
 assert(requests==2)
 print("Harvest rules, ownership, range, retry cooldown and confirmation passed")
+cfg.planters_method="Manual"
+cfg.pot_repeat=true
+cfg[prefix.."harvest"]=false
+modules["@s/features/planting"]=require("../../src/features/planting")
+modules["@s/movement/field"].FieldNames={X=true}
+getfenv(code).workspace={FlowerZones={FindFirstChild=function() return part end}}
+modules["@s/remotes"].Cache=function() return {Eggs={BlueClayPlanter=1}} end
+local plants=0
+modules["@s/remotes"].Event.PlayerActivesCommand=function(request)
+	assert(request.Name=="Blue Clay Planter")
+	plants+=1
+	list[1]={IsMine=true,ActorID=73,PotModel=part,GrowthPercent=0,Type="BlueClay"}
+end
+list[1]={IsMine=true,ActorID=71,PotModel=part,GrowthPercent=1,Type="BlueClay"}
+elapsed=90
+run({})
+assert(requests==3 and plants==0)
+elapsed=110
+run({})
+assert(plants==1 and status=="Planter planted")
+elapsed=140
+run({})
+assert(plants==1)
+print("Confirmed full harvest followed by one reusable replant passed")

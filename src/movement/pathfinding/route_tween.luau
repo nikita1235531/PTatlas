@@ -78,7 +78,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 			const horizontal = delta * Vector3.new(1, 0, 1)
 			if horizontal.Magnitude > 0.001 then forward = horizontal.Unit end
 			if Config.tween_storm then
-				const ok, model = pcall(require("@s/movement/storm_shadow"), character, position, delta)
+				const ok, model = pcall(require("@s/movement/storm_shadow"), character, position, delta, Config)
 				if ok then visual = model else warn("Storm Shadow", model) end
 			end
 			local travelled = 0

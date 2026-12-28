@@ -59,9 +59,10 @@ const function refresh()
 			publish(`boss_timer_{index}`, `{Prefs.Text(boss[1])}: {value}`)
 		end
 	end
-	if page == "Home" or page == "Planters" then
+	if page == "Home" or page == "Planters" or page == "AI" then
 		const folder = workspace:FindFirstChild("Planters")
 		local count = 0
+		State.VisiblePots={}
 		if folder then
 			for _, bulb in folder:GetChildren() do
 				if not bulb:IsA("BasePart") then
@@ -80,6 +81,7 @@ const function refresh()
 				end
 				count += 1
 				const field = FindField(bulb.Position) or ""
+				table.insert(State.VisiblePots,{pos=bulb.Position,field=field,name=name,percent=tonumber(growth:match("[%d.]+")) or 0})
 				publish(`home_pot_{count}`, name)
 				publish(`home_zone_{count}`, field)
 				publish(`home_growth_{count}`, growth)

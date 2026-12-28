@@ -1,0 +1,132 @@
+local State=require("@s/state")
+local Items=require("@s/listeners/state").Items
+local stats=require("@s/features/ai/session").Stats
+local input=require("@s/services").UserInputService
+local Prefs=require("@s/library/preferences")
+return function(ui,map,panel)
+	local full,selecting,start=false,false,nil
+	local world,field
+	local size=map.Size
+	local function button(x,width,label)
+		local b=Instance.new("TextButton")
+		b.Size=UDim2.fromOffset(width,24)
+		b.Position=UDim2.fromOffset(x,6)
+		b.Text=label
+		b.BackgroundColor3=Color3.fromRGB(28,30,38)
+		b.TextColor3=Color3.new(1,1,1)
+		b.Font=Enum.Font.BuilderSansMedium
+		b.TextSize=13
+		b.ZIndex=22
+		b.Parent=map
+		Instance.new("UICorner",b)
+		return b
+	end
+	local expand=button(6,34,"↗")
+	local pick=button(44,76,"")
+	local clear=button(124,29,"×")
+	Prefs.Watch(pick,function() pick.Text=if Prefs.English() then "Area" else "Участок" end)
+	local pots=button(157,50,"P ›")
+	pots.Activated:Connect(function()
+		local fields={}
+		for _,p in State.VisiblePots or State.MapPots or {} do
+			if p.field and p.field~="" then table.insert(fields,p.field) end
+		end
+		table.sort(fields)
+		State.PotView=fields[(table.find(fields,State.PotView) or 0)+1]
+		pots.Text=if State.PotView then "P › "..table.find(fields,State.PotView) else "P ›"
+	end)
+	local info=button(6,205,"")
+	info.Position=UDim2.new(0,6,1,-59)
+	info.Visible=false
+	info.Activated:Connect(function() info.Visible=false end)
+	local rect=Instance.new("Frame")
+	rect.BackgroundColor3=Color3.fromRGB(75,247,201)
+	rect.BackgroundTransparency=0.8
+	rect.BorderSizePixel=0
+	rect.ZIndex=3
+	rect.Visible=false
+	rect.Parent=map
+	Instance.new("UIStroke",rect).Color=rect.BackgroundColor3
+	local function mode(on)
+		selecting=on
+		start=nil
+		map:SetAttribute("Selecting",on)
+		pick.BackgroundColor3=if on then Color3.fromRGB(26,116,94) else Color3.fromRGB(28,30,38)
+	end
+	local function toggle()
+		full=not full
+		map.Parent=if full then ui.Screen else panel
+		map.Size=if full then UDim2.fromScale(1,1) else size
+		map.ZIndex=if full then 100 else 1
+		expand.Text=if full then "↙" else "↗"
+	end
+	expand.Activated:Connect(toggle)
+	ui.Main:GetPropertyChangedSignal("Visible"):Connect(function() if full and not ui.Main.Visible then toggle() end end)
+	pick.Activated:Connect(function() mode(not selecting) end)
+	clear.Activated:Connect(function() mode(false) State.FarmArea=nil rect.Visible=false end)
+	local function mouse() return input:GetMouseLocation()-map.AbsolutePosition end
+	map.InputBegan:Connect(function(i)
+		if selecting and world and i.UserInputType==Enum.UserInputType.MouseButton1 and mouse().Y>32 then start=mouse() end
+	end)
+	local function draw(a,b)
+		rect.Position=UDim2.fromOffset(math.min(a.X,b.X),math.min(a.Y,b.Y))
+		rect.Size=UDim2.fromOffset(math.abs(a.X-b.X),math.abs(a.Y-b.Y))
+		rect.Visible=true
+	end
+	local drag=input.InputChanged:Connect(function() if start then draw(start,mouse()) end end)
+	local stop=input.InputEnded:Connect(function(i)
+		if not start or i.UserInputType~=Enum.UserInputType.MouseButton1 then return end
+		local a,b=world(start),world(mouse())
+		local d=b-a
+		if math.min(math.abs(d.X),math.abs(d.Z))>=8 then
+			State.FarmArea={field=field,center=(a+b)/2,size=Vector3.new(math.abs(d.X),1,math.abs(d.Z))}
+		end
+		mode(false)
+	end)
+	map.Destroying:Once(function() drag:Disconnect() stop:Disconnect() end)
+	local pool={}
+	return function(name,center,extent,coords,scale,cfg)
+		if field~=name then mode(false) field=name info.Visible=false end
+		local x,y=coords(center)
+		world=function(p)
+			return center+Vector3.new(math.clamp((p.X-x)/scale,-extent.X/2,extent.X/2),0,math.clamp((p.Y-y)/scale,-extent.Z/2,extent.Z/2))
+		end
+		if not start then
+			local area=State.FarmArea
+			rect.Visible=area~=nil and area.field==field
+			if rect.Visible then draw(Vector2.new(coords(area.center-area.size/2)),Vector2.new(coords(area.center+area.size/2))) end
+		end
+		local n=0
+		local function marker(pos,symbol,title,color)
+			if typeof(pos)~="Vector3" or n>=140 then return end
+			local d=pos-center
+			if math.abs(d.X)>extent.X/2 or math.abs(d.Z)>extent.Z/2 or math.abs(d.Y)>30 then return end
+			n+=1
+			local b=pool[n]
+			if not b then
+				b=button(0,16,"")
+				b.AnchorPoint=Vector2.new(0.5,0.5)
+				b.ZIndex=4
+				b.Activated:Connect(function() info.Text=b.Name info.Visible=true end)
+				pool[n]=b
+			end
+			b.Name=title
+			b.Size=UDim2.fromOffset(if symbol=="·" then 9 else 16,if symbol=="·" then 9 else 16)
+			b.Text=symbol
+			b.TextColor3=Color3.fromHex(color)
+			b.Position=UDim2.fromOffset(coords(pos))
+			b.Visible=true
+		end
+		if cfg.map_entities or State.PotView then
+			for _,p in State.VisiblePots or State.MapPots or {} do marker(p.pos,"P",tostring(p.name).." "..math.floor(p.percent).."%","90FF99") end
+			for m in Items.Mob do if m.Parent then marker(m:GetPivot().Position,"!",m.Name,"FF6262") end end
+			for _,row in {{"Bubble","○","74CFFF"},{"Flame","▲","FF903A"},{"Mark","+","ECD4FF"},{"Coconut","●","CFAB83"}} do
+				for key,v in Items[row[1]] or {} do
+					marker(if typeof(key)=="Vector3" then key else v.Pos or v.Position,row[2],Prefs.Text(row[1]),row[3])
+				end
+			end
+			for _,pos in stats.Bees or {} do marker(pos,"·",Prefs.Text("Bee"),"FFF357") end
+		end
+		for i=n+1,#pool do pool[i].Visible=false end
+	end
+end

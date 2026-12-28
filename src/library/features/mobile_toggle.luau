@@ -3,6 +3,7 @@ const Utils = require("@s/library/utils")
 
 return function(parent: ScreenGui, main: GuiObject): (boolean) -> ()
 	const button = Instance.new("ImageButton")
+	button.Name="MobileToggle"
 	button.BackgroundTransparency = 1
 	button.Image = "rbxasset://textures/ui/TopBar/iconBase.png"
 	button.Position = UDim2.new(0.5, -22, 0, 12)

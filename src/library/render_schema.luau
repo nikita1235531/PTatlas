@@ -218,13 +218,13 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 				if item.Kind == "label" then
 					if item.ID and item.ID:match("^planter_growth_%d+$") then
 						require("@s/library/features/planter_row")(folder.Box, item.ID)
-					elseif item.ID == "report_fields" or item.ID == "report_daily" then
+					elseif item.ID == "decision_log" or item.ID == "pot_eta" or item.ID == "income_forecast" or item.ID == "report_fields" or item.ID == "report_daily" then
 						const label = CreateLabel(folder.Box, "")
 						label.TextYAlignment = Enum.TextYAlignment.Top
 						label.LineHeight = 1.3
 						label.TextTruncate = Enum.TextTruncate.None
 						Config.BindUpdate(label, item.ID, function(value)
-							if type(value) ~= "string" then return end
+							if type(value) ~= "string" or value == label.Text then return end
 							label.Text = value
 							const height = 19 * #string.split(value, "\n")
 							label.Size = UDim2.new(1, -11, 0, height)

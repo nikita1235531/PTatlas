@@ -1,0 +1,69 @@
+local Manager=require("@s/core/manager")
+local State=require("@s/state")
+local cfg=require("@s/core/config").State
+local Field=require("@s/movement/field")
+local Movement=require("@s/movement")
+local Remotes=require("@s/remotes")
+local mobs=require("@s/listeners/state").Items.Mob
+local player=require("@s/services").LocalPlayer
+local kinds={ladybug="ladybug",rhino="beetle",beetle="beetle",spider="spider",mantis="mantis",scorpion="scorpion",werewolf="werewolf"}
+local function kind(name)
+	for tag,key in kinds do if name:lower():find(tag,1,true) then return key end end
+end
+local retry,scan=setmetatable({},{__mode="k"}),0
+local function live(key,origin)
+	for model in mobs do
+		local target=model:FindFirstChild("Target")
+		local root=model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+		if root and kind(model.Name)==key and (root.Position-origin).Magnitude<80
+			and (not target or target.Value==player or target.Value==State.Character) then return root end
+	end
+end
+Manager.Add("monsters",function(ctx)
+	local now=os.clock()
+	if now<scan then return true end
+	scan=now+4
+	local folder=workspace:FindFirstChild("MonsterSpawners")
+	local chosen,key,origin,dist
+	for model in mobs do
+		local k=kind(model.Name)
+		if not k or not cfg[k] or now<(retry[model] or 0) then continue end
+		local p=model:GetPivot().Position
+		local d=(p-State.Root.Position).Magnitude
+		if d<80 and (not dist or d<dist) and live(k,p) then chosen,key,origin,dist=model,k,p,d end
+	end
+	local fighting=chosen~=nil
+	for _,spawn in if not fighting and folder then folder:GetChildren() else {} do
+		local typ=spawn:FindFirstChild("MonsterType")
+		local k=kind(spawn.Name) or (typ and kind(tostring(typ.Value)))
+		if not k or not cfg[k] or now<(retry[spawn] or 0) then continue end
+		local p=if spawn:IsA("BasePart") or spawn:IsA("Model") then spawn:GetPivot().Position else nil
+		if not p or not Field.FieldNames[Field.Find(p)] then continue end
+		local d=(p-State.Root.Position).Magnitude
+		if dist and dist<=d then continue end
+		local ok,ready=pcall(Remotes.IsMobReady,spawn.Name)
+		if ok and ready or live(k,p) then chosen,key,origin,dist=spawn,k,p,d end
+	end
+	if not chosen then return true end
+	retry[chosen]=now+45
+	if not fighting and not Movement.Move(origin,chosen.Name) then retry[chosen]=now+8 return true end
+	local start=os.clock()
+	local engaged=false
+	while cfg.autofarm and cfg[key] and not ctx.Cancelled and State.Humanoid.Health>0 and os.clock()-start<32 do
+		local body=live(key,origin)
+		if not body and (engaged or os.clock()-start>4) then break end
+		if body then
+			engaged=true
+			local diff=(State.Root.Position-body.Position)*Vector3.new(1,0,1)
+			local away=if diff.Magnitude>0.1 then diff.Unit else Vector3.xAxis
+			local heading=Vector3.new(-away.Z,0,away.X)+away*math.clamp((11-diff.Magnitude)/4,-2,2)
+			if (State.Root.Position-origin).Magnitude>30 then heading=(origin-State.Root.Position)*Vector3.new(1,0,1) end
+			State.Humanoid:Move(heading.Unit,false)
+		end
+		task.wait(0.1)
+	end
+	State.Humanoid:Move(Vector3.zero,false)
+	return false
+end)
+Manager.EnabledTasks.monsters=true
+return nil

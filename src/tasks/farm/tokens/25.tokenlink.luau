@@ -11,13 +11,28 @@ const Bucket = Items.Field
 const TokensIdMap = Items.TokensIdMap
 
 Manager.Add("tokenlink", function(context)
-	if next(Config.priority_tokens) then return true end
+	if next(Config.priority_tokens) and not Config.smart_link then return true end
 	const field_name = State.FieldName
 	const field = if field_name then Bucket[field_name] else nil
 	const bucket = if field then field.TokenLink else nil
 
-	if not bucket then
-		return false
+	if not bucket or not next(bucket) then return true end
+	if Config.smart_link and Config.ai_enabled then
+		local count = 0
+		local now = os.clock()
+		for id, token in TokensIdMap do
+			if token.Field == field_name and not bucket[id] and token.End > now then
+				count += 1
+				if count >= Config.link_min then break end
+			end
+		end
+		if count < Config.link_min then
+			local urgent = false
+			for id in bucket do
+				if TokensIdMap[id] and TokensIdMap[id].End-now < 2 then urgent=true break end
+			end
+			if not urgent then return true end
+		end
 	end
 
 	const root = State.Root
@@ -30,6 +45,9 @@ Manager.Add("tokenlink", function(context)
 	local nearestd
 
 	for i, pos in bucket do
+		local area=State.FarmArea
+		if area and not context.Loot and not context.IgnoreField and area.field==State.FieldName and
+			(math.abs(pos.X-area.center.X)>area.size.X/2 or math.abs(pos.Z-area.center.Z)>area.size.Z/2) then continue end
 		if not context.IgnoreHeight and math.abs(pos.Y - start_pos.Y) > 6 then
 			continue
 		end

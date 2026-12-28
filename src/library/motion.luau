@@ -12,7 +12,9 @@ end
 
 -- TweenService replaces the previous tween on the same property. Even instant
 -- changes use this path so an earlier animation cannot overwrite a new value.
+local transform
 const function create(target: Instance, info: TweenInfo, goals: { [string]: any }): Tween
+	if transform then goals=transform(target,goals) end
 	return Services.TweenService:Create(target, if enabled() then info else INSTANT, goals)
 end
 
@@ -117,6 +119,7 @@ const function button(target: GuiButton)
 end
 
 return {
+	SetPalette=function(fn) transform=fn end,
 	Enabled = enabled,
 	Create = create,
 	Play = play,

@@ -54,11 +54,24 @@ local function build()
 	return model
 end
 
-return function(character, origin, delta)
+local meshSize
+return function(character, origin, delta, options)
 	if delta.Magnitude < 0.01 then return nil end
-	local visual = Asset.Get()
+	local mode=options and options.flight_model or "Storm Shadow"
+	scale=math.clamp(options and options.flight_scale or Asset.Scale,1,10)
+	local visual = if options then nil else Asset.Get()
+	local camera=options and options.flight_cam and workspace.CurrentCamera
+	local oldType,oldFrame
+	if camera then oldType,oldFrame=camera.CameraType,camera.CFrame end
+	local fx
 	if not visual then
 		craft = craft or build()
+		craft:ScaleTo(scale)
+		for _,item in wings do
+			local width=if mode=="Glider" then 5 elseif mode=="Delta" then 3.8 else 3.12
+			item.width=width
+			item.wing.Size=Vector3.new(width,0.11,if mode=="Delta" then 2.2 else 0.72)*scale
+		end
 		visual = craft
 	end
 	local up = if math.abs(delta.Unit.Y)>0.99 then Vector3.zAxis else Vector3.yAxis
@@ -88,30 +101,56 @@ return function(character, origin, delta)
 	local function close()
 		if closed then return end
 		closed = true
+		if fx then fx:Destroy() end
+		if camera and camera.Parent then camera.CameraType=oldType camera.CFrame=oldFrame end
 		if bound then RunService:UnbindFromRenderStep(renderName) end
 		if removing then removing:Disconnect() end
 		visual.Parent = nil
 		for part in hidden do restore(part) end
 	end
 	local function update(pos,dt)
-		local frame = CFrame.new(pos) * rotation
-		local loaded = Asset.Get()
+		elapsed+=dt
+		local roll=if options then math.sin(elapsed*1.7)*0.12 else 0
+		local frame = CFrame.new(pos) * rotation * CFrame.Angles(0,0,roll)
+		if camera and camera.Parent then
+			camera.CameraType=Enum.CameraType.Scriptable
+			local eye=frame:PointToWorldSpace(Vector3.new(2,3,10)*scale)
+			camera.CFrame=camera.CFrame:Lerp(CFrame.lookAt(eye,pos+delta.Unit*scale),1-math.exp(-7*dt))
+		end
+		local loaded = mode=="Storm Shadow" and (not options or elapsed>=0.32) and Asset.Get()
 		if loaded and visual ~= loaded then
 			visual.Parent = nil
 			visual = loaded
+			if options then
+				meshSize=meshSize or loaded.Size/Asset.Scale
+				loaded.Size=meshSize*scale
+			end
 			visual:PivotTo(frame)
 			visual.Parent = workspace
 		else
 			visual:PivotTo(frame)
 		end
-		if visual == craft and elapsed < 0.32 then
-			elapsed += dt
-			local angle = 0.19 + 1.28 * math.max(0,1-elapsed/0.32)^2
+		if options and options.flight_fx then
+			if not fx then
+				fx=Instance.new("Attachment")
+				fx.Position=Vector3.new(0,0,3.55*scale)
+				local fire=Instance.new("Fire",fx)
+				fire.Size=1.4*scale
+				fire.Heat=0
+				local smoke=Instance.new("Smoke",fx)
+				smoke.Opacity=0.28
+				smoke.Size=1.25*scale
+				smoke.RiseVelocity=1
+			end
+			fx.Parent=if visual==craft then craft.PrimaryPart else visual
+		end
+		if visual == craft then
+			local angle = (if mode=="Delta" then 0.75 elseif mode=="Glider" then 0.04 else 0.19) + 1.28 * math.max(0,1-elapsed/0.32)^2
 			for _,item in wings do
 				local side = item.side
 				local pivot = frame * CFrame.new(side*0.46*scale,0.38*scale,-0.95*scale) * CFrame.Angles(0,-side*angle,0)
-				item.wing.CFrame = pivot * CFrame.new(side*1.56*scale,0,0)
-				item.tip.CFrame = pivot * CFrame.new(side*3.13*scale,0,0)
+				item.wing.CFrame = pivot * CFrame.new(side*item.width*0.5*scale,0,0)
+				item.tip.CFrame = pivot * CFrame.new(side*item.width*scale,0,0)
 			end
 		end
 	end

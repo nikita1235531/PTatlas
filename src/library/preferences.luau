@@ -4,6 +4,7 @@ const Http = require("@s/services").HttpService
 const Ru = require("@s/library/ru")
 const path = Storage .. "/_pt_ui.json"
 const pins: {string} = {}
+local extra = {}
 local english = false
 local windowSize: Vector2? = nil
 const changed = Instance.new("BindableEvent")
@@ -11,6 +12,7 @@ const changed = Instance.new("BindableEvent")
 pcall(function()
 	if not isfile(path) then return end
 	const data = Http:JSONDecode(readfile(path))
+	if type(data.extra)=="table" then extra=data.extra end
 	english = data.english == true
 	const w, h = data.width, data.height
 	if type(w) == "number" and type(h) == "number" and w > 0 and h > 0 and w < math.huge and h < math.huge then
@@ -33,6 +35,7 @@ const function save(language: boolean?)
 		const size = windowSize
 		writefile(path, Http:JSONEncode({
 			english = english,
+			extra = extra,
 			pins = pins,
 			width = if size then size.X else nil,
 			height = if size then size.Y else nil,
@@ -58,6 +61,7 @@ const function bind(label: TextLabel | TextButton, key: string)
 end
 
 return {
+	Extra = extra, Save = function() save(nil) end,
 	Text = translate,
 	Bind = bind,
 	Watch = watch,
