@@ -16,7 +16,7 @@ end
 return function(ui, folder)
 	const map = Instance.new("Frame")
 	map.Name = "RouteMap"
-	map.Size = UDim2.new(1, -11, 0, 105)
+	map.Size = UDim2.new(1, -11, 0, 214)
 	map.BorderSizePixel = 0
 	map.BackgroundColor3 = Utils.ObjectColor
 	Utils.AddCorner(map, 7)
@@ -33,30 +33,36 @@ return function(ui, folder)
 		node.Parent = map
 		return node
 	end
-	for i = 1, 3 do
-		const line = shape(Utils.Muted, 1, 1)
-		line.Position = UDim2.fromScale(i / 4, 0.5)
-		line.Size = UDim2.new(0, 1, 1, -12)
-		line.BackgroundTransparency = 0.85
-		line.Visible = true
-	end
-	const player = shape(Color3.new(1, 1, 1), 7, 4)
+	const fieldView = require("@s/library/features/field_view")(map, publish)
+	const heat = {}
+	const player = shape(Color3.new(1, 1, 1), 8, 9)
+	Utils.AddBorder(player, Utils.BackgroundColor).Thickness = 2
 	const dots, lines = {}, {}
 	for i = 1, 7 do
-		dots[i] = shape(if i == 1 then Utils.Pink else Utils.Ice, if i == 1 then 9 else 6, 3)
-		lines[i] = shape(Utils.Ice, 2, 2)
+		dots[i] = shape(if i == 1 then Utils.Pink else Utils.Ice, if i == 1 then 9 else 6, 8)
+		lines[i] = shape(Utils.Ice, 2, 3)
 		lines[i].BackgroundTransparency = 0.35
 	end
 
 	const function preview()
 		require("@s/library/show_if").SetVisible(map, Config.State.perf_preview, false)
+		if not Config.State.perf_preview then publish("map_info", "") end
 	end
 	map.Destroying:Once(Config.Subscribe("perf_preview", preview))
 	preview()
-	local nextUpdate = 0
+	local nextUpdate, nextResources = 0, 0
 	const connection = Services.RunService.PreRender:Connect(function(dt)
 		const cfg = Config.State
 		if Session.Frame(dt, cfg) and ui.Main.Visible and State.SelectedTab and State.SelectedTab.Name == "AI" then
+			if os.clock() >= nextResources then
+				nextResources = os.clock() + 3
+				local ping, memory = "—", "—"
+				pcall(function() ping = tostring(math.round(Services.LocalPlayer:GetNetworkPing() * 1000)) end)
+				pcall(function() memory = tostring(math.round(game:GetService("Stats"):GetTotalMemoryUsageMb())) end)
+				publish("perf_resources", "Ping   " .. ping .. " ms     RAM   " .. memory .. " MB")
+				const slot = require("@s/core/storage").Slot
+				publish("perf_instance", Config.State.perf_mode .. (if slot ~= "" then "  ·  " .. slot else ""))
+			end
 			publish(
 				"perf_status",
 				`{Session.Performance.FPS} FPS · {Prefs.Text(
@@ -71,6 +77,7 @@ return function(ui, folder)
 		nextUpdate = now + cfg.perf_map / 1000 * (if Session.Limited(cfg) then 2 else 1)
 		if
 			not ui.Main.Visible
+			or not State.SelectedTab or State.SelectedTab.Name ~= "AI"
 			or not folder.Box.Visible
 			or not folder.Instance.Visible
 			or not map:IsDescendantOf(ui.Screen)
@@ -78,7 +85,8 @@ return function(ui, folder)
 			return
 		end
 		const stats = Session.Stats
-		const center, size = State.FieldPosition, State.FieldSize
+		const field = if cfg.autofarm and State.FieldName then State.FieldName else cfg.field
+		const zone = field and workspace.FlowerZones:FindFirstChild(field)
 		const points = stats.Route
 		const live = Config.State.autofarm and now - stats.Updated < 2.5 and points[1] ~= nil
 		const pct = if stats.Attempts == 0 then "—" else `{math.round(100 * stats.Pickups / stats.Attempts)}%`
@@ -93,21 +101,32 @@ return function(ui, folder)
 		publish("ai_success", `{Prefs.Text("Pickups")}   {stats.Pickups}/{stats.Attempts}   {pct}`)
 		publish("ai_hpm", `{Prefs.Text("Honey per minute")}   {Format(stats.Rate)}`)
 		publish("ai_detours", `{Prefs.Text("Detours")}   {stats.Detours}`)
-		if not map.Visible then
+		if not map.Visible or not zone or not zone:IsA("BasePart") or map.AbsoluteSize.X < 25 then
 			return
 		end
-		local last = Vector2.zero
+		const center, size = zone.Position, zone.Size
+		const coords, scale = fieldView(field, center, size, now, cfg)
 		const function project(pos)
-			const w, h = map.AbsoluteSize.X - 20, map.AbsoluteSize.Y - 20
-			return Vector2.new(
-				10 + w * math.clamp(0.5 + (pos.X - center.X) / size.X, 0, 1),
-				10 + h * math.clamp(0.5 + (pos.Z - center.Z) / size.Z, 0, 1)
-			)
+			return Vector2.new(coords(pos))
 		end
-		player.Visible = center ~= nil and size ~= nil
-		if player.Visible then
-			last = project(State.Root.Position)
-			player.Position = UDim2.fromOffset(last.X, last.Y)
+		const pos = State.Root.Position
+		player.Visible = math.abs(pos.X-center.X) <= size.X/2 + 5 and math.abs(pos.Z-center.Z) <= size.Z/2 + 5
+		local last = project(pos)
+		player.Position = UDim2.fromOffset(last.X, last.Y)
+		for _, tile in heat do tile.Visible = false end
+		if cfg.smart_heat then
+			const cells, peak = Session.Heat(field, now, cfg)
+			for i = 1, math.min(#cells, 80) do
+				const cell = cells[i]
+				const tile = heat[i] or shape(Utils.Ice, 12, 2)
+				heat[i] = tile
+				const at = project(cell.pos)
+				tile.Position = UDim2.fromOffset(at.X, at.Y)
+				tile.Size = UDim2.fromOffset(math.min(24, 15 * scale), math.min(24, 15 * scale))
+				tile.BackgroundColor3 = Color3.fromRGB(57, 98, 197):Lerp(Color3.fromRGB(255, 158, 54), cell.rate / math.max(1, peak))
+				tile.BackgroundTransparency = 0.58
+				tile.Visible = true
+			end
 		end
 		for i, dot in dots do
 			const line = lines[i]

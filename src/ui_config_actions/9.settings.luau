@@ -46,6 +46,7 @@ do -- Anti Lag
 		if value then
 			local flowers = workspace:FindFirstChild("Flowers")
 			if flowers then
+				require("@s/features/ai/field_plot").Capture(flowers)
 				flowers:Destroy()
 			end
 

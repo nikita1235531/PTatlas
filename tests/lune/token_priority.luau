@@ -2,10 +2,11 @@
 local fs = require("@lune/fs")
 local r = require("@lune/roblox")
 local config = { priority_tokens = {} }
-local field = { Token = {}, BuffToken = {}, PriorityToken = {}, PriorityTokenLoot = {} }
+local field = { TokenLink = {}, TreatToken = {}, Token = {}, BuffToken = {}, PriorityToken = {}, PriorityTokenLoot = {} }
 local records = {}
 local chosen, selectToken
 local modules = {
+	["@s/utils/constants/bear_morph"] = require("../../src/utils/constants/bear_morph"),
 	["@s/types"] = {},
 	["@s/core/config"] = { State = config },
 	["@s/core/manager"] = {
@@ -58,13 +59,16 @@ local function loadModule(path)
 	return run()
 end
 local catalog = loadModule("src/utils/constants/priority_tokens.luau")
+print("Built-in tokens", #catalog.Choices)
+assert(#catalog.Choices >= 60)
+assert(catalog.Discover("rbxassetid://9876543210") == "#9876543210")
 local seen = {}
 for _, entry in catalog.Choices do
 	assert(not seen[entry.Name] and catalog.Identify(entry.Icon) == entry.Name)
 	seen[entry.Name] = true
 end
 assert(catalog.Identify("http://www.roblox.com/asset/?id=253828517") == "Melody")
-assert(not catalog.Identify("rbxassetid://1472135114") and not catalog.Identify("unknown"))
+assert(catalog.Identify("rbxassetid://1472135114") == "Honey Gift" and not catalog.Identify("unknown"))
 
 loadModule("src/tasks/farm/tokens/26.prioritytoken.luau")
 field.Token[1] = r.Vector3.new(4, 0, 0)
@@ -82,6 +86,16 @@ expect(1)
 config.priority_tokens.Focus = true
 expect(2)
 expect(2, true)
+field.TokenLink[4] = r.Vector3.new(1,0,0)
+records[4] = { PriorityName = "Token Link", End = math.huge }
+config.priority_tokens["Token Link"] = true
+config.token_order = "Token Link|Inspire|Focus"
+expect(4)
+config.token_order = "Inspire|Focus|Token Link"
+expect(1)
+field.TokenLink[4] = nil
+config.token_order = "Focus|Inspire"
+expect(2)
 records[2].End = 0
 expect(1)
 field.Token[1] = r.Vector3.new(4, 12, 0)

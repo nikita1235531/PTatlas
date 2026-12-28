@@ -1,7 +1,6 @@
 const Types = require("@s/types")
 const State = require("@s/state")
 const StateConfig = require("@s/core/config").State
-const FieldNames = require("@s/movement/field").FieldNames
 
 const Search = require("@s/movement/pathfinding/search")
 const Blocked = require("@s/movement/pathfinding/route_rules")
@@ -62,6 +61,9 @@ const function GetPath(
 	custom_waypoints: Waypoints?,
 	custom_connections: Connections?
 ): Path?
+	if StateConfig.route_tween then
+		return { { Position = destination, Label = "" } }
+	end
 	if not custom_connections then
 		const use_cannon = cannon == true
 		if cannon_enabled ~= use_cannon then
@@ -100,9 +102,7 @@ const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boo
 	const humanoid = State.Humanoid
 	const root = State.Root
 
-	-- A field already has a landing point. Keep any offset supplied by the
-	-- caller and skip the walking mesh, jumps, cannon and glider entirely.
-	if StateConfig.route_tween and not waypoints and name and FieldNames[name] then
+	if StateConfig.route_tween then
 		const direct: Path = { { Position = waypoint, Label = "" } }
 		return TweenRoute.Run(character, humanoid, root, direct, 1, 1)
 	end
@@ -147,13 +147,6 @@ const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boo
 
 		if label ~= "" and not should_jump then
 			if RunCustomPath(label, point.Position) == false then
-				success = false
-				break
-			end
-		elseif StateConfig.route_tween and not should_jump then
-			const first = i
-			while i < #path and path[i + 1].Label == "" do i += 1 end
-			if not TweenRoute.Run(character, humanoid, root, path, first, i) then
 				success = false
 				break
 			end

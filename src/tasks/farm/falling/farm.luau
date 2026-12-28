@@ -1,3 +1,5 @@
+const Config = require("@s/core/config").State
+const Tween = require("@s/movement/pathfinding/route_tween")
 const Types = require("@s/types")
 const State = require("@s/state")
 const RunService = require("@s/services").RunService
@@ -29,6 +31,13 @@ return function<V>(
 			break
 		end
 
+		if Config.route_tween then
+			const goal = Vector3.new(target.X, position.Y, target.Z)
+			if not Tween.Direct(goal, function()
+				return context.Cancelled == true or context.Cancelled2 == true or not bucket[target]
+			end) then return false end
+			continue
+		end
 		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
 		const dt = RunService.PreRender:Wait()
 

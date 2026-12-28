@@ -20,11 +20,13 @@ local function frame(dt, cfg)
 	local threshold = cfg.perf_threshold
 	low = if fps < threshold then low + 1 else 0
 	recovered = if fps >= threshold + 3 then recovered + 1 else 0
+	local before = performance.Limited
 	if not cfg.perf_auto or recovered >= 3 then
 		performance.Limited = false
 	elseif low >= 2 then
 		performance.Limited = true
 	end
+	if before ~= performance.Limited and performance.Refresh then performance.Refresh() end
 	return true
 end
 
@@ -142,7 +144,54 @@ local function preferred(field, start, now, cfg)
 	return best
 end
 
+-- Save cell ages relative to the session clock, never raw Roblox objects.
+local function snapshot(now)
+	local result = {}
+	for field, zone in fields do
+		local rows = {}
+		result[field] = rows
+		for id, cell in zone do
+			local p = cell.pos
+			table.insert(rows, { tostring(id), cell.time, cell.honey, cell.hits, cell.misses,
+				math.max(0, now - cell.last), if p then p.X else 0, if p then p.Y else 0, if p then p.Z else 0 })
+		end
+	end
+	return result
+end
+local function restore(data, now, vector)
+	local loaded = {}
+	for field, rows in data do
+		local zone = {}
+		for _, row in rows do
+			local id = if row[1] == "total" then "total" else tonumber(row[1])
+			for i = 2, 9 do assert(type(row[i]) == "number" and math.abs(row[i]) < math.huge) end
+			zone[id] = { time = row[2], honey = row[3], hits = row[4], misses = row[5], last = now - row[6],
+				pos = if id ~= "total" and row[2] > 0 then vector(row[7], row[8], row[9]) else nil }
+		end
+		loaded[field] = zone
+	end
+	fields = loaded
+end
+local function heat(field, now, cfg)
+	local cells, peak = {}, 0
+	for _, cell in fields[field] or {} do
+		if cell.pos and cell.time * math.exp((cell.last - now) / cfg.ai_window) >= cfg.ai_samples then
+			local rate = cell.honey / cell.time
+			table.insert(cells, { pos = cell.pos, rate = rate })
+			peak = math.max(peak, rate)
+		end
+	end
+	table.sort(cells, function(a,b) return a.rate > b.rate end)
+	return cells, peak
+end
+local function calibrate(radius, brake, speed)
+	local fps = performance.FPS
+	if fps <= 0 or speed <= 0 then return radius, brake end
+	local step = speed / math.clamp(fps, 8, 144)
+	return math.clamp(radius + (step - 0.5) * 0.18, 0.4, 2.5), math.clamp(brake + step * 0.012, 0.03, 0.22)
+end
 return {
+	Snapshot = snapshot, Restore = restore, Heat = heat, Calibrate = calibrate,
 	Frame = frame,
 	Performance = performance,
 	Limited = limited,

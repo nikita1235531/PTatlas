@@ -10,6 +10,7 @@ const function hide_textures(value: Types.ConfigValue?)
 		return
 	end
 
+	require("@s/features/ai/field_plot").Capture(workspace:FindFirstChild("Flowers"))
 	const Hive = Player.Honeycomb.Value
 	const Collectibles = workspace:FindFirstChild("Collectibles")
 	const Particles = workspace.Particles

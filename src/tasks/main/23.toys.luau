@@ -109,7 +109,7 @@ const function get_next(ready: { [string]: Types.Toy }): Route?
 
 	for name, toy in ready do
 		const glue = name == "Glue Dispenser"
-		const glue_claimer = glue and (start_pos - toy.Position).Magnitude > 500
+		const glue_claimer = not StateConfig.route_tween and glue and (start_pos - toy.Position).Magnitude > 500
 
 		if glue_claimer and not gummy_platform then
 			const claimer = workspace.Toys:FindFirstChild("Gummy Bee Claimer")
@@ -128,7 +128,7 @@ const function get_next(ready: { [string]: Types.Toy }): Route?
 		local path: Types.Path?
 		local cost = distance
 
-		if distance > 9 and not (glue and target == toy.Position) then
+		if not StateConfig.route_tween and distance > 9 and not (glue and target == toy.Position) then
 			path = GetPath(start_pos, target, StateConfig.cannon, StateConfig.jump_shortcuts)
 
 			if not path then

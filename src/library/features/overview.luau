@@ -83,7 +83,9 @@ const function refresh()
 				publish(`home_pot_{count}`, name)
 				publish(`home_zone_{count}`, field)
 				publish(`home_growth_{count}`, growth)
-				publish(`planter_growth_{count}`, `{name} · {growth}`)
+				publish(`planter_growth_{count}_name`, name)
+				publish(`planter_growth_{count}_field`, field)
+				publish(`planter_growth_{count}`, growth)
 				if count == 3 then
 					break
 				end
@@ -93,7 +95,9 @@ const function refresh()
 			publish(`home_pot_{i}`, if folder then "" else "—")
 			publish(`home_zone_{i}`, "")
 			publish(`home_growth_{i}`, "")
-			publish(`planter_growth_{i}`, `{Prefs.Text("Planter")} {i}: —`)
+			publish(`planter_growth_{i}_name`, "")
+			publish(`planter_growth_{i}_field`, "")
+			publish(`planter_growth_{i}`, "—")
 		end
 	end
 end

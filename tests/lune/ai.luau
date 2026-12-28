@@ -4,7 +4,7 @@ local V = r.Vector3
 local session = require("../../src/features/ai/session")
 local plan = require("../../src/features/ai/route")
 local register = require("../../src/features/ai/presets")
-local modules = { ["@s/types"] = {}, ["@s/features/ai/session"] = session }
+local modules = { ["@s/core/storage"] = { Folder = "atlas" }, ["@s/types"] = {}, ["@s/features/ai/session"] = session }
 local world = {}
 local function loadModule(path)
 	local run = assert(loadstring(fs.readFile("src/" .. path .. ".luau")))
@@ -101,6 +101,10 @@ config.Set("perf_mode", "Standard")
 assert(light.GlobalShadows and blur.Enabled and world.Terrain.WaterWaveSpeed == 4)
 config.Set("perf_mode", "Low Power")
 assert(not cfg.perf_preview and cfg.perf_candidates == 7)
+for _, profile in { "Ultra Low", "Multi-Instance" } do
+	config.Set("perf_mode", profile)
+	assert(cfg.perf_grid == 9 and cfg.perf_zones == 1000 and not cfg.perf_preview and cfg.perf_auto)
+end
 screen.Destroying.fire()
 assert(light.GlobalShadows and blur.Enabled)
 config.RunAction("ai_restore")

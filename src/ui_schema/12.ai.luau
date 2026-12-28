@@ -2,6 +2,16 @@ const UI = require("@s/ui_schema/builder")
 
 return UI.Tab("AI", "rbxassetid://10734949856", {
 	UI.NavBar("Planner", {
+		UI.Folder("Automation", {
+			UI.Switch("Auto AI Mode", "smart_hive", false),
+			UI.Switch("Smart Boost", "smart_boost", true),
+			UI.Switch("Token Combo", "smart_combo", true),
+			UI.Switch("Auto Calibration", "smart_calibrate", true),
+			UI.Switch("Long-Term Learning", "smart_memory", true),
+			UI.Switch("Apply best tested settings", "smart_best", false),
+			UI.Label("", "smart_status"),
+			UI.Label("", "smart_trial"),
+		}, { Enabled = true }),
 		UI.Folder("Smart Farm", {
 			UI.Switch("Use AI planner", "ai_enabled", true),
 			UI.Dropdown(
@@ -26,6 +36,8 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 		UI.Folder("Live route", {
 			UI.Label("Waiting for target", "ai_target"),
 			UI.Label("", "ai_map"),
+			UI.Label("", "map_info"),
+			UI.Switch("Token icons on map", "smart_icons", true),
 			UI.Label("Pickups —", "ai_success"),
 			UI.Label("Honey per minute —", "ai_hpm"),
 			UI.Label("Detours —", "ai_detours"),
@@ -41,11 +53,17 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 		}, { Right = true, Enabled_D = true }),
 	}),
 	UI.NavBar("Priorities", {
+		UI.Folder("Farm Order", {
+			UI.Label("First enabled target has priority"),
+			UI.Label("", "farm_rows"),
+		}, { Enabled = true }),
+		UI.Folder("Priority Tokens", {
+			UI.Label("", "token_rows"),
+		}, { Right = true, Enabled = true }),
 		UI.Folder("Dynamic Priority", {
 			UI.Switch("Prioritize fading buffs", "ai_buffs", true),
 			UI.Slider("Refresh before (s)", "ai_refresh", 1, 15, 4),
 			UI.Slider("Buff weight", "ai_buff_weight", 0, 15, 5),
-			UI.Button("Configure Token Priority", "priority_tokens_open"),
 		}, { Enabled = true }),
 		UI.Folder("Field bonuses", {
 			UI.Label("Zero keeps Farming settings"),
@@ -65,16 +83,36 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 			UI.Slider("Learning window (s)", "ai_window", 30, 600, 120),
 			UI.Slider("Miss penalty", "ai_miss", 0, 12, 4),
 			UI.Slider("Exploration (%)", "ai_explore", 0, 100, 25),
-			UI.Label("Learning lasts for this session"),
+			UI.Switch("Heatmap", "smart_heat", true),
+			UI.Label("Blue to orange · low to high"),
+		}, { Right = true, Enabled = true }),
+	}),
+	UI.NavBar("Analytics", {
+		UI.Folder("Farm history", {
+			UI.Label("", "report_minute"),
+			UI.Label("Honey · time · pickups"),
+			UI.Label("", "report_day"),
+			UI.Label("", "report_week"),
+			UI.Label("", "report_misses"),
+			UI.Label("", "report_storage"),
+			UI.Switch("Smart Backpack", "smart_bag", true),
+			UI.Label("", "report_bag"),
+			UI.Switch("Hourly breakdown (24h)", "smart_hourly", false),
+			UI.Label("", "report_daily"),
+		}, { Enabled = true }),
+		UI.Folder("Fields · honey/min · 7d", {
+			UI.Label("", "report_fields"),
 		}, { Right = true, Enabled = true }),
 	}),
 	UI.NavBar("Performance", {
 		UI.Folder("Device profile", {
-			UI.Dropdown("Performance profile", "perf_mode", { "Standard", "BlueStacks", "Low Power" }, "Standard"),
+			UI.Dropdown("Performance profile", "perf_mode", { "Standard", "BlueStacks", "Low Power", "Ultra Low", "Multi-Instance" }, "Standard"),
 			UI.Button("Restore device defaults", "perf_restore"),
 			UI.Switch("Adapt to FPS", "perf_auto", false),
 			UI.Slider("Reduce load below FPS", "perf_threshold", 15, 60, 27),
 			UI.Label("FPS —", "perf_status"),
+			UI.Label("", "perf_resources"),
+			UI.Label("", "perf_instance"),
 			UI.Slider("Candidate limit", "perf_candidates", 7, 24, 14),
 			UI.Slider("Zone refresh (ms)", "perf_zones", 100, 1000, 250),
 			UI.Slider("Map refresh (ms)", "perf_map", 100, 1500, 200),

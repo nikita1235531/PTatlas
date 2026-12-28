@@ -1,3 +1,5 @@
+const Order = require("@s/features/order")
+local appliedOrder: string?
 const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
 
@@ -77,6 +79,10 @@ const function run_task(data: Types.Task, fallback: boolean): (boolean | string)
 end
 
 const function run_fallback(): boolean
+	if appliedOrder ~= StateConfig.farm_order then
+		appliedOrder = StateConfig.farm_order
+		Order.Apply(Manager, appliedOrder)
+	end
 	for _, data in Fallback do
 		if not running() or Context.Cancelled then
 			return false

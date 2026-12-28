@@ -216,7 +216,23 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 				local kind: Types.SearchKind
 
 				if item.Kind == "label" then
-					if item.ID == "ai_map" then
+					if item.ID and item.ID:match("^planter_growth_%d+$") then
+						require("@s/library/features/planter_row")(folder.Box, item.ID)
+					elseif item.ID == "report_fields" or item.ID == "report_daily" then
+						const label = CreateLabel(folder.Box, "")
+						label.TextYAlignment = Enum.TextYAlignment.Top
+						label.LineHeight = 1.3
+						label.TextTruncate = Enum.TextTruncate.None
+						Config.BindUpdate(label, item.ID, function(value)
+							if type(value) ~= "string" then return end
+							label.Text = value
+							const height = 19 * #string.split(value, "\n")
+							label.Size = UDim2.new(1, -11, 0, height)
+							folder.SetChildHeight(label, height)
+						end)
+					elseif item.ID == "farm_rows" or item.ID == "token_rows" then
+						require("@s/library/features/order")(ui, folder, item.ID == "token_rows")
+					elseif item.ID == "ai_map" then
 						require("@s/library/features/ai_map")(ui, folder)
 					else
 						CreateLabel(folder.Box, item.Text, item.ID, item.Options)

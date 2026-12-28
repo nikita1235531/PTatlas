@@ -26,6 +26,11 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 	const speed = State.Humanoid.WalkSpeed
 	const now = os.clock()
 
+	local ranks = {}
+	for index, name in string.split(StateConfig.token_order or "", "|") do
+		if StateConfig.priority_tokens[name] then ranks[name] = index end
+	end
+	local bestRank = math.huge
 	local id_bucket
 	local id, nearest, nearestd
 
@@ -38,19 +43,22 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 		const dz = pos.Z - start_pos.Z
 		const distance = dx * dx + dz * dz
 
+		const record = TokensIdMap[i]
+		const name = record and record.PriorityName
+		const rank = if name and StateConfig.priority_tokens[name] then ranks[name] or 10000 else math.huge
 		if
-			nearestd and distance >= nearestd
+			rank > bestRank or rank == bestRank and nearestd and distance >= nearestd
 			or context.XFlame and not CheckRange(pos, context.Origin, context.Range)
 			or context.Avoid and Hit(context.Avoid, start_pos, pos)
 		then
 			return
 		end
 
-		const token = TokensIdMap[i]
-		if not Walk.Reachable(token, math.sqrt(distance), speed, now) then
+		if not Walk.Reachable(record, math.sqrt(distance), speed, now) then
 			return
 		end
 
+		bestRank = rank
 		id_bucket = source
 		id = i
 		nearest = pos
@@ -65,6 +73,14 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 	-- also affects tokens already on the field. Keep their original buckets.
 	const selected = StateConfig.priority_tokens
 	if next(selected) then
+		for _, source in { bucket.TokenLink, bucket.TreatToken } do
+			for i, pos in source do
+				const record = TokensIdMap[i]
+				if source == bucket.TokenLink or record and record.PriorityName and selected[record.PriorityName] then
+					consider(source, i, pos)
+				end
+			end
+		end
 		for i, pos in bucket.Token do
 			const token = TokensIdMap[i]
 			if token and token.PriorityName and selected[token.PriorityName] then
@@ -100,7 +116,7 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 			const dz = pos.Z - start_pos.Z
 			const distance = dx * dx + dz * dz
 
-			if prio_dist and distance >= prio_dist then
+			if bestRank < math.huge or prio_dist and distance >= prio_dist then
 				continue
 			end
 

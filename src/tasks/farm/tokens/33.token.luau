@@ -21,6 +21,7 @@ type Candidate = {
 	Cost: number,
 	Distance: number,
 	Expires: number,
+	Buff: string?,
 }
 
 const function choose(context: Types.Context): { Candidate }
@@ -28,13 +29,14 @@ const function choose(context: Types.Context): { Candidate }
 	const start = root.Position
 	const velocity = root.AssemblyLinearVelocity
 	const pace = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
-	const speed = State.Humanoid.WalkSpeed
+	const speed = if Config.route_tween then Config.route_tween_speed else State.Humanoid.WalkSpeed
 	const now = os.clock()
 	const restrict = not context.Loot and not context.Avoid and (Config.balloons or Config.marks)
 	const options: { Candidate } = {}
 	const ai = Config.ai_enabled
 	const limit = if Session.Limited(Config) then 7 elseif ai then Config.perf_candidates else 8
 	const fieldName = if not context.IgnoreField then State.FieldName else nil
+	const boost = ai and Config.smart_boost and fieldName and Session.Stats.Boost == fieldName
 	const buffs = {}
 	local serverTime: number? = nil
 
@@ -63,7 +65,7 @@ const function choose(context: Types.Context): { Candidate }
 			else 0
 		local bonus = (if ai then Config.ai_urgency else 3) * math.clamp(1 - slack / 1.5, 0, 1)
 		if ai and fieldName then
-			bonus += ZoneBonus(fieldName, pos, now) + Session.Score(fieldName, pos, now, Config)
+			bonus += (ZoneBonus(fieldName, pos, now) + Session.Score(fieldName, pos, now, Config)) * (if boost then 1.6 else 1)
 		end
 		if ai and Config.ai_buffs and buff then
 			if buffs[buff] == nil then
@@ -71,7 +73,7 @@ const function choose(context: Types.Context): { Candidate }
 				serverTime = serverTime or workspace:GetServerTimeNow()
 				buffs[buff] = if tile then tile.TimerDur - (serverTime - tile.TimerStart) else 0
 			end
-			bonus += Config.ai_buff_weight * math.clamp(1 - (buffs[buff] - distance / speed) / Config.ai_refresh, 0, 1)
+			bonus += (if boost then 1.5 else 1) * Config.ai_buff_weight * math.clamp(1 - (buffs[buff] - distance / speed) / Config.ai_refresh, 0, 1)
 		end
 		const cost = distance + turn * (if ai then Config.ai_turn else 0.9) - bonus
 		local index = #options + 1
@@ -98,6 +100,7 @@ const function choose(context: Types.Context): { Candidate }
 			Bonus = bonus,
 			Distance = distance,
 			Expires = record.End,
+			Buff = buff,
 		})
 	end
 
@@ -141,11 +144,12 @@ const function choose(context: Types.Context): { Candidate }
 		else nil
 	return Route(
 		options,
-		if ai then Config.ai_depth else 2,
+		if ai and Config.smart_combo == false then 1 elseif ai then Config.ai_depth else 2,
 		speed,
 		now,
 		if ai then Config.ai_wait / 1000 else 0.25,
-		blocked
+		blocked,
+		ai and Config.smart_combo
 	)
 end
 

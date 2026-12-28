@@ -1,3 +1,5 @@
+const Tween = require("@s/movement/pathfinding/route_tween")
+const Config = require("@s/core/config").State
 const Types = require("@s/types")
 const Items = require("@s/listeners/state").Items
 
@@ -35,6 +37,9 @@ local MoveToGlueDispenser: (Vector3) -> boolean
 --todo use glider for movement
 
 const function Move(waypoint: Vector3, name: string?, waypoints: { Types.Waypoint }?, skip_cave_exit: boolean?): boolean
+	if Config.route_tween then
+		return Pathfind(waypoint, name)
+	end
 	if name == "Glue Dispenser" or name == "Gummy Mask" or name == "Gummyballer" then
 		return MoveToGlueDispenser(waypoint)
 	end
@@ -120,6 +125,7 @@ MoveToGlueDispenser = function(waypoint: Vector3): boolean
 end
 
 GummyLeave = function(): boolean
+	if Config.route_tween then return true end
 	if (State.Root.Position - Shops.GummyBearShop).Magnitude >= CAVE_RANGE then
 		return true
 	end
@@ -226,6 +232,13 @@ const function FarmParticle<K, V>(
 		end
 
 		walking = true
+		if Config.route_tween then
+			const goal = Vector3.new(pos.X, player_pos.Y, pos.Z)
+			if not Tween.Direct(goal, function()
+				return Context.Cancelled == true or Context.Cancelled2 == true or (bucket ~= nil and id ~= nil and not bucket[id])
+			end) then return false end
+			continue
+		end
 		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
 		const dt = RunService.PreRender:Wait()
 

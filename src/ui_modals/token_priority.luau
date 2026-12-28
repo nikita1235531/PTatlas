@@ -1,3 +1,4 @@
+const Order = require("@s/features/order")
 const Types = require("@s/types")
 const Config = require("@s/core/config")
 const Prefs = require("@s/library/preferences")
@@ -6,7 +7,8 @@ const CreateModal = require("@s/library/elements/modal")
 const CreateSwitch = require("@s/library/elements/switch")
 const CreateBarButton = require("@s/library/elements/button_bar")
 const CreateLabel = require("@s/library/elements/label")
-const Choices = require("@s/utils/constants/priority_tokens").Choices
+const Catalog = require("@s/utils/constants/priority_tokens")
+const Choices = Catalog.Choices
 
 local active: Frame?
 
@@ -34,8 +36,13 @@ return function(library: Types.UI)
 	Prefs.Bind(reset, "Reset")
 	reset.Activated:Connect(function()
 		Config.Set("priority_tokens", {})
+		Config.Set("token_order", "")
 	end)
 
+	for name in Config.State.priority_tokens do
+		const id = name:match("^#(%d+)$")
+		if id then Catalog.Discover(id) end
+	end
 	const rows: { [string]: Frame } = {}
 	const updates: { [string]: (Types.ConfigValue) -> () } = {}
 	for _, token in Choices do
@@ -45,6 +52,7 @@ return function(library: Types.UI)
 			const selected = table.clone(Config.State.priority_tokens)
 			selected[name] = if value then true else nil
 			Config.Set("priority_tokens", selected)
+			Config.Set("token_order", table.concat(Order.Tokens(Config.State), "|"))
 		end)
 		row.TextButton.Size = UDim2.new(1, -24, 1, 0)
 		const icon = Instance.new("ImageLabel")

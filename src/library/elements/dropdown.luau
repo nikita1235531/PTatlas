@@ -276,6 +276,10 @@ return function(
 			const selected = is_selected(value)
 			const icon = option_btn:FindFirstChildOfClass("ImageLabel")
 
+			if settings.Planter and icon then
+				option_btn.Text = if selected then SELECTED_ICON else ""
+				continue
+			end
 			const text = if selected then SELECTED_ICON else "      "
 			const icon_padding = if icon and selected then "     " else ""
 			option_btn.Text = text .. icon_padding .. value
@@ -489,6 +493,23 @@ return function(
 							icon.Position = UDim2.new(0, if is_selected(value) then 20 else 5, 0.5, -7.5)
 							icon.Size = UDim2.fromOffset(15, 15)
 							icon.ZIndex = 2
+							if settings.Planter then
+								icon.Size = UDim2.fromOffset(18,18)
+								icon.Position = UDim2.fromOffset(21,1)
+								icon.ScaleType = Enum.ScaleType.Fit
+								const name = Instance.new("TextLabel")
+								name.BackgroundTransparency = 1
+								name.Position = UDim2.fromOffset(44,0)
+								name.Size = UDim2.new(1,-46,1,0)
+								name.Font = option_btn.Font
+								name.TextSize = option_btn.TextSize
+								name.TextColor3 = option_btn.TextColor3
+								name.TextXAlignment = Enum.TextXAlignment.Left
+								name.TextTruncate = Enum.TextTruncate.AtEnd
+								name.Text = value
+								name.ZIndex = 2
+								name.Parent = option_btn
+							end
 							icon.Parent = option_btn
 						end
 					end

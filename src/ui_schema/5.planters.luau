@@ -138,6 +138,7 @@ return UI.Tab("Planters", "rbxassetid://10747362748", {
 					Width = 250,
 				}),
 				UI.Dropdown("Allowed Planters", "planters_nectar_allowed_planters", PLANTER_NAMES, nil, {
+					Planter = true,
 					Multiple = true,
 					Width = 250,
 				}),

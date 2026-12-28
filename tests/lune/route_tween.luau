@@ -42,6 +42,7 @@ local function scenario(mode)
 	local route
 	local function waitStep()
 		tick += 1
+		assert(root.CFrame.Position.Z == 0)
 		assert(tick < 20 and not humanoid.AutoRotate)
 		if tick == 2 then
 			assert(not root.CanCollide and not accessory.CanCollide)
@@ -79,7 +80,7 @@ local function scenario(mode)
 		warn = function(_, err) assert(string.find(err, "simulated failure", 1, true), err) warnings += 1 end,
 	}, {__index = getfenv()}))
 	route = chunk()
-	local path = {{Position = Vector3.new(4, 0, 0)}, {Position = Vector3.new(8, 0, 0)}}
+	local path = {{Position = Vector3.new(4, 0, 50)}, {Position = Vector3.new(8, 0, 0)}}
 	local success = fast or mode == "pass" or mode == "r6"
 	assert(route.Run(character, humanoid, root, path, 1, 2) == success, mode)
 	assert(root.CanCollide and not accessory.CanCollide and hat.CanCollide and not added, mode)

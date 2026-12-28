@@ -1,7 +1,8 @@
+const Storage = require("@s/core/storage").Folder
 -- Local display preferences stay separate from gameplay profiles and their exports.
 const Http = require("@s/services").HttpService
 const Ru = require("@s/library/ru")
-const path = "atlas/_pt_ui.json"
+const path = Storage .. "/_pt_ui.json"
 const pins: {string} = {}
 local english = false
 local windowSize: Vector2? = nil
@@ -28,7 +29,7 @@ end)
 const function save(language: boolean?)
 	if language ~= nil then changed:Fire(language) end
 	const ok = pcall(function()
-		if not isfolder("atlas") then makefolder("atlas") end
+		if not isfolder(Storage) then makefolder(Storage) end
 		const size = windowSize
 		writefile(path, Http:JSONEncode({
 			english = english,

@@ -1,3 +1,4 @@
+const Storage = require("@s/core/storage").Folder
 const State = require("@s/state")
 const Config = require("@s/core/config")
 
@@ -6,11 +7,11 @@ const Player = Services.LocalPlayer
 const HttpService = Services.HttpService
 
 const DEFAULT = "default"
-const AUTOLOAD_PATH = "atlas/_autoload.json"
+const AUTOLOAD_PATH = Storage .. "/_autoload.json"
 const OWN_ID = tostring(Player.UserId)
 
 -- stylua: ignore
-if not isfile(`atlas/{DEFAULT}.json`) then
+if not isfile(`{Storage}/{DEFAULT}.json`) then
 	const ok, err = Config.WriteConfig(DEFAULT, "{}")
 	if not ok then warn(`Failed to create default config: {err}`) end
 end
@@ -202,7 +203,7 @@ const function Redirect(name: string, replacement: string): (boolean, string?)
 	end
 
 	if updated then
-		if not isfile(`atlas/{replacement}.json`) then
+		if not isfile(`{Storage}/{replacement}.json`) then
 			return false, "Cannot redirect to a missing config"
 		end
 
@@ -212,7 +213,7 @@ const function Redirect(name: string, replacement: string): (boolean, string?)
 	end
 
 	const selected = State.SelectedProfile
-	const ok, err = pcall(delfile, `atlas/{name}.json`)
+	const ok, err = pcall(delfile, `{Storage}/{name}.json`)
 
 	if not ok and updated then
 		const ok2, err2 = save_autoload(old_map)

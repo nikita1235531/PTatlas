@@ -4,8 +4,8 @@ const choices: { { Name: string, Icon: string } } = {}
 
 const function add(name: string, icon: string)
 	const id = icon:match("%d+")
-	-- Honey and treats have a dedicated switch. Some bombs share one image.
-	if not id or names[id] or id == "1472135114" or id == "2028574353" then
+	-- One rank per unique icon.
+	if not id or names[id] then
 		return
 	end
 	names[id] = name
@@ -19,12 +19,36 @@ for _, token in require("@s/utils/constants/lobs") do
 	add(token.Name, token.Icon)
 end
 add("Dark Heat", "4097473201")
+for name, icon in require("@s/utils/constants/bear_morph") do
+	add(name, icon)
+end
+for name, icon in {
+	["Token Link"] = "1629547638", Smiley = "5877939956", Ticket = "1674871631",
+	["Sunflower Seed"] = "1952682401",
+	Pineapple = "1952796032", ["Royal Jelly"] = "1471882621", Gumdrops = "1838129169",
+	["Moon Charm"] = "2306224708", ["Bitterberry"] = "4483236276", ["Neonberry"] = "4483267595",
+	["Field Dice"] = "2863468407", ["Star Jelly"] = "2319943273",
+	["Magic Bean"] = "2529092020", ["Impale"] = "2319083910",
+	["Red Extract"] = "2495935291", ["Blue Extract"] = "2495936060", ["Oil"] = "2545746569",
+	["Glue"] = "2504978518", ["Glitter"] = "2542899798", ["Coconut"] = "3012679515",
+	["Tropical Drink"] = "3835877932", ["Purple Potion"] = "4935580111",
+	["Star Treat"] = "2028603146",
+} do
+	add(name, icon)
+end
+local function discover(icon: string): string?
+	local id = icon:match("%d+")
+	if not id then return nil end
+	if not names[id] and #choices < 512 then add("#" .. id, id) end
+	return names[id]
+end
 table.sort(choices, function(a, b)
 	return a.Name < b.Name
 end)
 
 return {
 	Choices = choices,
+	Discover = discover,
 	Identify = function(icon: string): string?
 		const id = icon:match("%d+")
 		return if id then names[id] else nil

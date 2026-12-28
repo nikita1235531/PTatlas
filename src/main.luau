@@ -32,6 +32,10 @@ Config.GenerateDefaults(ConfigSchema)
 Config.GenerateDefaults(require("@s/ui_modals").Schemas)
 require("@s/utils/autoload").LoadPlayerConfig(require("@s/utils/config").LoadConfig)
 
+if require("@s/core/storage").Slot ~= "" and Config.State.perf_mode ~= "Multi-Instance" then
+	Config.Set("perf_mode", "Multi-Instance")
+end
+
 const Title = require("@s/build_title")
 const Library = require("@s/library")(Title)
 Library:Load(ConfigSchema)

@@ -83,8 +83,10 @@ check("Pine Tree Forest", nil, "direct")
 reached = false
 check("Coconut Field", nil, "direct") -- Cancellation must not trigger a fallback route.
 reached = true
-check("Hive", nil, "land search glide route")
-check("Coconut Field", detour, "land glide route")
+check("Hive", nil, "direct")
+check("Coconut Field", detour, "direct")
+check(nil, detour, "direct")
+check("Glue Dispenser", nil, "direct")
 config.route_tween = false
 check("Pine Tree Forest", nil, "land search glide walk walk")
 print("Field Tween passed direct travel, cancellation, hive, explicit path and walking checks")

@@ -1,6 +1,6 @@
 -- Try every first pickup, then extend each path greedily. Replan after
 -- every pickup so a missing token never commits us to an obsolete route.
-return function(options, depth, speed, now, waitTime, blocked)
+return function(options, depth, speed, now, waitTime, blocked, combo)
 	local count = #options
 	if count == 0 or speed <= 0 then
 		return {}
@@ -43,6 +43,12 @@ return function(options, depth, speed, now, waitTime, blocked)
 					continue
 				end
 				local leg = gap - (candidate.Bonus or 0) * 0.5
+				if combo then
+					-- Chain nearby complementary buffs before spending time travelling away.
+					local prev = options[current].Buff
+					if prev and candidate.Buff and prev ~= candidate.Buff then leg -= 3 end
+					leg -= math.max(0, 4 - gap * 0.5)
+				end
 				if leg < nextCost or leg == nextCost and (not nextIndex or candidate.Id < options[nextIndex].Id) then
 					nextIndex, nextCost, nextTime = j, leg, arrival
 				end

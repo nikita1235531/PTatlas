@@ -1,3 +1,4 @@
+const Controller = require("@s/features/ai/controller")
 const Player = require("@s/services").LocalPlayer
 const Tasks = require("@s/core/tasks")
 
@@ -54,8 +55,10 @@ Tasks.Add("home", function()
 		last_honey = current_honey
 
 		const cfg = Config.State
-		const field = if cfg.autofarm and cfg.ai_enabled and State.Humanoid.Health > 0 then State.FieldName else nil
-		if field and FindField(State.Root.Position) == field then
+		local field = if cfg.autofarm and State.Humanoid.Health > 0 then State.FieldName else nil
+		if field and FindField(State.Root.Position) ~= field then field = nil end
+		Controller.Tick(now, field, now - previous, math.max(0, delta), previousField == field and now - previous <= 3)
+		if field then
 			if previousField == field and now - previous <= 3 then
 				Session.Sample(field, State.Root.Position, math.max(0, delta), now-previous, now, cfg.ai_window)
 			end

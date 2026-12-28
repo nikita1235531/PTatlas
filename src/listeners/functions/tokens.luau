@@ -1,3 +1,5 @@
+const Analytics = require("@s/features/ai/analytics")
+const State = require("@s/state")
 const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
 
@@ -11,7 +13,7 @@ const Fields = Items.Field
 const TokensIdMap = Items.TokensIdMap
 
 const clock = os.clock
-const Identify = require("@s/utils/constants/priority_tokens").Identify
+const Identify = require("@s/utils/constants/priority_tokens").Discover
 
 const buff_tokens: { read [string]: string? } = {
 	["rbxassetid://1629649299"] = "Focus",
@@ -76,6 +78,9 @@ const function on_event(name: string, t: unknown): ...unknown
 			end
 
 			TokensIdMap[id] = {
+				Field = field,
+				Position = pos,
+				Icon = icon,
 				End = clock() + dur,
 				PriorityName = Identify(icon),
 				Bucket1 = bucket1,
@@ -92,6 +97,9 @@ const function on_event(name: string, t: unknown): ...unknown
 		const token = TokensIdMap[id]
 
 		if token then
+			if StateConfig.autofarm and token.Field == State.FieldName then
+				Analytics.Token(os.time(), token.Field, true)
+			end
 			TokensIdMap[id] = nil
 			token.Bucket1[id] = nil
 

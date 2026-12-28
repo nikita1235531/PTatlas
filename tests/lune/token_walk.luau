@@ -33,6 +33,7 @@ local cfg = {
 	ai_side = 5,
 }
 local modules = {
+	["@s/movement/pathfinding/route_tween"] = {},
 	["@s/features/ai/route"] = require("../../src/features/ai/route"),
 	["@s/features/ai/session"] = require("../../src/features/ai/session"),
 	["@s/features/ai/zones"] = function()
@@ -121,6 +122,20 @@ trial("stuck", 30, 24, 8)
 assert(modules["@s/features/ai/session"].Stats.Detours == 2)
 trial("unconfirmed", 30, 24, 3)
 trial("cancel", 30, 24, 8)
+cfg.route_tween, cfg.route_tween_speed = true, 55
+context.Cancelled2 = false
+root.Position = V.zero
+local goal = V.new(15, 0, 0)
+field.Token[1], records[1] = goal, { End = 10 }
+modules["@s/movement/pathfinding/route_tween"].Direct = function(destination, cancelled)
+	assert(destination == goal and not cancelled())
+	root.Position = goal
+	records[1], field.Token[1] = nil, nil
+	assert(cancelled())
+	return false
+end
+assert(walk.Collect(context, goal, field.Token, 1))
+cfg.route_tween = false
 local chosen
 modules["@s/movement/token_walk"] = {
 	Reachable = walk.Reachable,

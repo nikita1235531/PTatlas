@@ -1,3 +1,4 @@
+const Storage = require("@s/core/storage").Folder
 const Types = require("@s/types")
 const State = require("@s/state")
 const HttpService = require("@s/services").HttpService
@@ -117,8 +118,8 @@ end
 const function WriteConfig(name: string, contents: string?): (boolean, string?)
 	const ok, err = pcall(function()
 		-- stylua: ignore
-		if not isfolder("atlas") then makefolder("atlas") end
-		writefile(`atlas/{name}.json`, contents or Export())
+		if not isfolder(Storage) then makefolder(Storage) end
+		writefile(`{Storage}/{name}.json`, contents or Export())
 	end)
 
 	return ok, if ok then nil else tostring(err)

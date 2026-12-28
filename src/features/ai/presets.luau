@@ -18,7 +18,13 @@ local farm = {
 	["Red Hive"] = { depth = 5, flame = 9, mark = 4, buff_weight = 8, refresh = 6, urgency = 6, radius = 0.8 },
 	["White Hive"] = { depth = 6, mark = 10, buff_weight = 9, refresh = 7, urgency = 7, turn = 0.6, spacing = 9 },
 }
+local ultra = {
+	auto = true, threshold = 18, candidates = 7, zones = 1000, map = 1500, grid = 9,
+	shadows = true, post = true, water = true, light = true, slow = true, preview = false,
+}
 local devices = {
+	["Ultra Low"] = ultra,
+	["Multi-Instance"] = ultra,
 	Standard = {},
 	BlueStacks = {
 		auto = true,

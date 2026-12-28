@@ -6,7 +6,17 @@ const StateConfig = Config.State
 const OnChange = Config.OnChange
 
 return function(library: Types.UI)
+	require("@s/features/ai/controller").Start(library.Screen)
 	require("@s/features/ai/graphics")(library.Screen)
+	-- Interrupt a running walk as soon as the user switches travel modes.
+	library.Screen.Destroying:Once(Config.Subscribe("route_tween", function()
+		local state = require("@s/state")
+		if state.Task1 or state.Task2 then
+			state.Context.Cancelled = true
+			state.Context.Cancelled2 = true
+		end
+		require("@s/movement/pathfinding/route_tween").Cancel()
+	end))
 	OnChange("ai_clear", require("@s/features/ai/session").Reset)
 
 	const function update_title(value: Config.ConfigValue?)

@@ -1,5 +1,4 @@
--- One continuous linear tween per run of ordinary waypoints. The character
--- stays upright and collisions are restored before handing control back.
+-- A single destination, even when a caller has cached a multi-stop path.
 const Types = require("@s/types")
 const State = require("@s/state")
 const Config = require("@s/core/config").State
@@ -8,10 +7,10 @@ const Stopped = require("@s/movement/walk").Stopped
 
 local restore: ((boolean) -> ())?
 
-const function run(character: Model, humanoid: Humanoid, root: BasePart, path: Types.Path, first: number, last: number): boolean
+const function run(character: Model, humanoid: Humanoid, root: BasePart, path: Types.Path, _first: number, last: number, cancelled: (() -> boolean)?): boolean
 	local finished = false
 	const function valid()
-		return not finished and State.Active and State.Character == character and State.Root == root and State.Humanoid == humanoid
+		return not finished and not (cancelled and cancelled()) and State.Active and State.Character == character and State.Root == root and State.Humanoid == humanoid
 			and character.Parent ~= nil and root.Parent == character and humanoid.Parent == character
 			and not root.Anchored and not Stopped(humanoid) and Config.route_tween
 	end
@@ -65,8 +64,8 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 		local forward = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 		forward = if forward.Magnitude > 0.001 then forward.Unit else -Vector3.zAxis
 		clearFrame = CFrame.lookAt(position, position + forward)
-		for index = first, last do
-			local target = path[index].Position
+		do
+			local target = path[last].Position
 			-- A destination may be specified on the floor instead of at hip height.
 			const hit = workspace:Raycast(target + Vector3.yAxis, -Vector3.yAxis * (height + 1), floor)
 			if hit and hit.Normal.Y > 0.6 then
@@ -92,10 +91,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 				const here = position:Lerp(target, travelled / distance)
 				place(CFrame.lookAt(here, here + forward))
 			end
-			position = target
-			if clear() then
-				clearFrame = root.CFrame
-			elseif index == last then
+			if not clear() then
 				return false
 			end
 		end
@@ -125,7 +121,13 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 	return ok and reached == true
 end
 
+
+const function direct(target: Vector3, cancelled: () -> boolean): boolean
+	return run(State.Character, State.Humanoid, State.Root, { { Position = target, Label = "" } }, 1, 1, cancelled)
+end
+
 return {
+	Direct = direct,
 	Run = run,
 	Cancel = function()
 		if restore then restore(false) end

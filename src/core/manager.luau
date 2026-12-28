@@ -5,7 +5,7 @@ const Context = State.Context
 export type Task = {
 	read Name: string,
 	read SkipConditions: { Types.TaskSkipCondition? }?,
-	read Priority: number,
+	Priority: number,
 	read FN: (Types.Context, ...any) -> boolean | string,
 }
 

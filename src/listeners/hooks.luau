@@ -1,3 +1,7 @@
+const Analytics = require("@s/features/ai/analytics")
+const State = require("@s/state")
+const Config = require("@s/core/config").State
+const FindField = require("@s/movement/field").Find
 const Items = require("@s/listeners/state").Items
 const Listeners = require("@s/core/listeners")
 const Tasks = require("@s/core/tasks")
@@ -58,6 +62,9 @@ Tasks.Add("items", function()
 			const remaining = data.End - now
 
 			if remaining <= 0 then
+				if Config.autofarm and data.Field == State.FieldName and State.Humanoid.Health > 0 and FindField(State.Root.Position) == data.Field then
+					Analytics.Token(os.time(), data.Field, false)
+				end
 				tokens_id_map[id] = nil
 				data.Bucket1[id] = nil
 

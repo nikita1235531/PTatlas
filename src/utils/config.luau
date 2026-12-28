@@ -1,3 +1,4 @@
+const Storage = require("@s/core/storage").Folder
 const State = require("@s/state")
 const Config = require("@s/core/config")
 
@@ -13,12 +14,12 @@ const WriteConfig = Config.WriteConfig
 const DEFAULT = "default"
 
 const function ListConfigs(): { string }
-	if not isfolder("atlas") then
+	if not isfolder(Storage) then
 		return { DEFAULT }
 	end
 
 	-- stylua: ignore start
-	const ok, files = pcall(listfiles, "atlas")
+	const ok, files = pcall(listfiles, Storage)
 	if not ok or type(files) ~= "table" then return { DEFAULT } end
 	-- stylua: ignore end
 
@@ -52,7 +53,7 @@ const function validate_name(name: string): (boolean, string?)
 end
 
 const function CreateConfig(name: string): (boolean, string?)
-	if isfile(`atlas/{name}.json`) then
+	if isfile(`{Storage}/{name}.json`) then
 		return false, "Config already exists"
 	end
 
@@ -73,7 +74,7 @@ const function DeleteConfig(name: string): (boolean, string?)
 	end
 
 	-- stylua: ignore start
-	const path = `atlas/{name}.json`
+	const path = `{Storage}/{name}.json`
 	if not isfile(path) then return false, "Config file not found" end
 
 	const ok, err = Autoload.Redirect(name, State.ActiveConfig)
@@ -85,7 +86,7 @@ end
 
 const function read_config(name: string, save: boolean): (string?, string?)
 	-- stylua: ignore start
-	const path = `atlas/{name}.json`
+	const path = `{Storage}/{name}.json`
 	if not isfile(path) then return nil, "Config file not found" end
 	-- stylua: ignore end
 
@@ -115,7 +116,7 @@ end
 
 const function DuplicateConfig(name: string): (boolean, string?)
 	local new_name = `{name}_copy`
-	while isfile(`atlas/{new_name}.json`) do
+	while isfile(`{Storage}/{new_name}.json`) do
 		new_name = `{new_name}_copy`
 	end
 
@@ -128,7 +129,7 @@ const function DuplicateConfig(name: string): (boolean, string?)
 end
 
 const function RenameConfig(old_name: string, new_name: string): (boolean, string?)
-	if isfile(`atlas/{new_name}.json`) then
+	if isfile(`{Storage}/{new_name}.json`) then
 		return false, "Config already exists"
 	end
 
@@ -151,7 +152,7 @@ const function RenameConfig(old_name: string, new_name: string): (boolean, strin
 end
 
 const function SaveToConfig(name: string): (boolean, string?)
-	if not isfile(`atlas/{name}.json`) then
+	if not isfile(`{Storage}/{name}.json`) then
 		return false, "Config file not found"
 	end
 
@@ -220,6 +221,11 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 				Old = old,
 			})
 		end
+	end
+
+	-- Older profiles only stored the selection. Give them the same order shown by the list.
+	if next(Config.State.priority_tokens) and Config.State.token_order == "" then
+		Config.Set("token_order", table.concat(require("@s/features/order").Tokens(Config.State), "|"), true)
 	end
 
 	for _, change in changed do

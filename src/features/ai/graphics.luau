@@ -1,3 +1,4 @@
+local Session = require("@s/features/ai/session")
 -- Change only local, reversible properties. Leave particles and field
 -- objects intact because the farm tasks use them to identify targets.
 local Config = require("@s/core/config")
@@ -42,15 +43,16 @@ return function(screen)
 	end
 	local function apply()
 		restore()
-		if Config.State.perf_shadows then
+		local low = Session.Limited(Config.State)
+		if low or Config.State.perf_shadows then
 			set(Lighting, "GlobalShadows", false)
 		end
-		if Config.State.perf_water then
+		if low or Config.State.perf_water then
 			set(workspace.Terrain, "WaterWaveSize", 0)
 			set(workspace.Terrain, "WaterWaveSpeed", 0)
 			set(workspace.Terrain, "WaterReflectance", 0)
 		end
-		if Config.State.perf_post then
+		if low or Config.State.perf_post then
 			for _, parent in { Lighting, workspace.CurrentCamera } do
 				for _, child in parent:GetChildren() do
 					effect(child)
@@ -63,6 +65,10 @@ return function(screen)
 	for _, id in { "perf_shadows", "perf_water", "perf_post" } do
 		Config.OnChange(id, apply)
 	end
-	screen.Destroying:Once(restore)
+	Session.Performance.Refresh = apply
+	screen.Destroying:Once(function()
+		Session.Performance.Refresh = nil
+		restore()
+	end)
 	apply()
 end
