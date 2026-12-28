@@ -53,6 +53,7 @@ export type Context = {
 	IgnoreHeight: boolean?,
 	OneSprinkler: boolean?,
 	XFlame: boolean?,
+	CenterFarm: boolean?,
 	Range: number?,
 	Origin: Vector3?,
 	Loot2: boolean?,

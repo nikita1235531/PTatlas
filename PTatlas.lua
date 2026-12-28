@@ -2261,6 +2261,8 @@ const c= {
 	["Wins / loot"] = "Победы / добыча",
 Tactics="Тактика",
 	["Orbit radius"] = "Радиус обхода",
+	["Farm in center"] = "Фарм в центре",
+	["Center radius"] = "Радиус от центра",
 	["Hover height"] = "Высота над крабом",
 	["Hovering above crab"] = "Зависаю над крабом",
 	["Returning to farm"] = "Возвращаюсь на поле",
@@ -11784,6 +11786,8 @@ return ab.Tab("Farming", "rbxassetid://10723407389", {
 				Values = ac.List,
 			}),
 			ab.Switch("Autofarm", "autofarm", false),
+			ab.Switch("Farm in center", "farm_center", true),
+			ab.Slider("Center radius", "center_radius", 6, 35, 16),
 		}, { Enabled = true }),
 
 ab.Folder("Farm Settings", {
@@ -56189,164 +56193,171 @@ const ai = a.cV()
 
 const aj= setmetatable({}, { __mode = "k" })
 
-const function ak(al, am, an, ao)	if not al or an <= 0 or (aj[al] or 0) > ao then
+const ak= setmetatable({}, { __mode = "k" })
+
+const function al(am, an, ao, ap)	if not am or ao <= 0 or (aj[am] or 0) > ap then
 		return false
 	end
-	const ap = if ad.ai_enabled then ad.ai_radius else 1.1
-	return al.End - ao > math.max(0, am - ap) / an + 0.12
+	const aq = if ad.ai_enabled then ad.ai_radius else 1.1
+	return am.End - ap > math.max(0, an - aq) / ao + 0.12
 end
 
-const function al(am, an, ao, ap)
-	const aq, ar = ac.FieldPosition, ac.FieldSize
-	if not aq or not ar or am.IgnoreField then
+const function am(an, ao, ap, aq)
+	const ar, as = ac.FieldPosition, ac.FieldSize
+	if not ar or not as or an.IgnoreField then
 		return nil
 	end
-	const as = Vector3.new(ao.X - an.X, 0, ao.Z - an.Z)
-	if as.Magnitude < 1 then
+	const at = Vector3.new(ap.X - ao.X, 0, ap.Z - ao.Z)
+	if at.Magnitude < 1 then
 		return nil
 	end
-	const at = Vector3.new(-as.Z, 0, as.X).Unit * ad.ai_side
-	for au, av in { ap, -ap } do
-		const aw = an + at * av
+	const au = Vector3.new(-at.Z, 0, at.X).Unit * ad.ai_side
+	for av, aw in { aq, -aq } do
+		const ay = ao + au * aw
 		if
-			math.abs(aw.X - aq.X) > ar.X / 2
-			or math.abs(aw.Z - aq.Z) > ar.Z / 2
-			or not ai(aw, am.Origin, am.Range)
-			or am.Avoid and (ah(am.Avoid, an, aw) or ah(am.Avoid, aw, ao))
+			math.abs(ay.X - ar.X) > as.X / 2
+			or math.abs(ay.Z - ar.Z) > as.Z / 2
+			or not ai(ay, an.Origin, an.Range)
+			or an.Avoid and (ah(an.Avoid, ao, ay) or ah(an.Avoid, ay, ap))
 		then
 			continue
 		end
-		return aw
+		return ay
 	end
 	return nil
 end
 
-const function am(
-	an,
+const function an(
 	ao,
 	ap,
 	aq,
-	ar
+	ar,
+	as
 )
-const as = ag[aq]
-	if not as then
+const at = ag[ar]
+	if not at then
 		return false
 	end
-	const at, au = ac.Root, ac.Humanoid
-	const av = ac.FieldName
-	const aw = ad.ai_enabled
-	local ay = if aw then ad.ai_radius else 1.1
-	const az = if aw then ad.ai_wait / 1000 else 0.18
-	local aA = if aw then ad.ai_brake / 1000 else 0.07
-	if aw and ad.smart_calibrate then
-		ay, aA = ae.Calibrate(ay, aA, au.WalkSpeed)
+	const au, av = ac.Root, ac.Humanoid
+	const aw = ac.FieldName
+	const ay = ad.ai_enabled
+	local az = if ay then ad.ai_radius else 1.1
+	const aA = if ay then ad.ai_wait / 1000 else 0.18
+	local aB = if ay then ad.ai_brake / 1000 else 0.07
+	if ay and ad.smart_calibrate then
+		az, aB = ae.Calibrate(az, aB, av.WalkSpeed)
 	end
-	const aB = if aw then ad.ai_stuck / 1000 else 0.55
-	local aC, aD, aE = math.huge, os.clock(), 1.6666666666666665E-2
-local aF
+	const aC = if ay then ad.ai_stuck / 1000 else 0.55
+	local aD, aE, aF = math.huge, os.clock(), 1.6666666666666665E-2
 local b
-local c = 0
-	local d = false
-	const e = { ao }
-	if ar then
-		for f = 2, #ar do
-			table.insert(e, ar[f].Pos)
+local c
+local d = 0
+	local e = false
+	const f = { ap }
+	if as then
+		for g = 2, #as do
+			table.insert(f, as[g].Pos)
 		end
 	end
-	const f = as.PriorityName or "Token"
-	ae.Stats.TargetPos,ae.Stats.TargetEnd=ao,as.End
-	ae.Stats.TravelSeconds=(ao-at.Position).Magnitude/math.max(au.WalkSpeed,1)
-	ae.Route(f, e)
-	const function g(h)
-		if not (h and aw and ad.smooth_run and e[2] and not an.Cancelled and not an.Cancelled2) then
-			au:Move(Vector3.zero,false)
+	const g = at.PriorityName or "Token"
+	ae.Stats.TargetPos,ae.Stats.TargetEnd=ap,at.End
+	ae.Stats.TravelSeconds=(ap-au.Position).Magnitude/math.max(av.WalkSpeed,1)
+	ae.Route(g, f)
+	const function h(i)
+		if not (i and ay and ad.smooth_run and f[2] and not ao.Cancelled and not ao.Cancelled2) then
+			av:Move(Vector3.zero,false)
 		end
 		ae.Result(
-			if an.IgnoreField then nil else av,
-			ao,
-			h,
+			if ao.IgnoreField then nil else aw,
+			ap,
+			i,
 			os.clock(),
 			ad.ai_window or 120
 		)
-		if h then
-			an.IgnoreFlower = true
+		if i then
+			ao.IgnoreFlower = true
 		else
-			aj[as] = os.clock() + (if aw then ad.ai_retry / 1000 else 0.65)
+
+local j = math.min((ak[at] or 0) + 1, 4)
+			ak[at] = j
+			local k = if ay then ad.ai_retry / 1000 else 0.65
+			aj[at] = os.clock() + math.min(5, k * 2 ^ (j - 1))
 		end
-		return h
+		return i
 	end
 
 while true do
-		const h = os.clock()
+		const i = os.clock()
 		if
-			an.Cancelled
-			or an.Cancelled2
-			or ac.Root ~= at
-			or ac.Humanoid ~= au
-			or au.Health <= 0
-			or (not an.IgnoreField and ac.FieldName ~= av)
+			ao.Cancelled
+			or ao.Cancelled2
+			or ac.Root ~= au
+			or ac.Humanoid ~= av
+			or av.Health <= 0
+			or (not ao.IgnoreField and ac.FieldName ~= aw)
 		then
 			return false
 		end
-		if ag[aq] ~= as or not ap[aq] or h >= as.End then
-			return g(not ag[aq] and h < as.End)
+		if ag[ar] ~= at or not aq[ar] or i >= at.End then
+			return h(not ag[ar] and i < at.End)
 		end
-		const i = at.Position
-		const j = au.WalkSpeed
-		if j <= 0 or not an.IgnoreHeight and math.abs(i.Y - ao.Y) > 6 then
+		const j = au.Position
+		const k = av.WalkSpeed
+		if k <= 0 or not ao.IgnoreHeight and math.abs(j.Y - ap.Y) > 6 then
 			break
 		end
-		const k = b or ao
-		const m, n = k.X - i.X, k.Z - i.Z
-		const o = math.sqrt(m * m + n * n)
-		const p = an.Avoid and ah(an.Avoid, i, k)
-		if b and o <= 1.5 then
-			b, aC, aD = nil, math.huge, h
-			ae.Route(f, e)
+		const m = c or ap
+		const n, o = m.X - j.X, m.Z - j.Z
+		const p = math.sqrt(n * n + o * o)
+		const q = ao.Avoid and ah(ao.Avoid, j, m)
+		if c and p <= 1.5 then
+			c, aD, aE = nil, math.huge, i
+			ae.Route(g, f)
 			continue
-		elseif not b and o <= ay then
-			if aw and ad.smooth_run and e[2] then
-				local q = (e[2]-i)*Vector3.new(1,0,1)
-				au:Move(if q.Magnitude > 0.1 then q.Unit * 0.32 else Vector3.zero,false)
-			else au:Move(Vector3.zero, false) end
-			aF = aF or h
-			if h - aF >= az then
-				if not aw or not ad.ai_correct or d or o <= 0.35 then
+		elseif not c and p <= az then
+
+av:Move(Vector3.zero, false)
+			b = b or i
+			if i - b >= aA then
+				if not ay or not ad.ai_correct or e or p <= 0.35 then
 					break
 				end
-				d, ay, aF, aC, aD = true, 0.35, nil, math.huge, h
+				e, az, b, aD, aE = true, 0.35, nil, math.huge, i
 			end
-		elseif p or h - aD > aB then
-			if not aw or not ad.ai_detour or c >= 2 then
+		elseif q or i - aE > aC then
+			if not q and ay and ad.smart_recovery and d == 0 and not au.Anchored then
+				av.Jump = true
+			end
+			if not ay or not ad.ai_detour or d >= 2 then
 				break
 			end
-			b = al(an, i, ao, if c == 0 then 1 else -1)
-			if not b then
+			c = am(ao, j, ap, if d == 0 then 1 else -1)
+			if not c then
 				break
 			end
 			ae.Stats.Detours += 1
-			c += 1
-			aC, aD, aF = math.huge, h, nil
-			ae.Route("Detour", { b, ao })
+			d += 1
+			aD, aE, b = math.huge, i, nil
+			ae.Route("Detour", { c, ap })
 			continue
 		else
-			aF = nil
-			if o < aC - 0.2 then
-				aC, aD = o, h
+			b = nil
+			if p < aD - 0.2 then
+				aD, aE = p, i
 			end
-			const q = math.max(o, j * math.clamp(aE * 1.5, aA, 0.24))
-			local r = Vector3.new(m / q, 0, n / q)
-			if aw and ad.smooth_run and o > j*0.15 then
-				r = a.bc()(au.MoveDirection, r, aE, ad.turn_ms)
+			const r = math.max(p, k * math.clamp(aF * 1.5, aB, 0.24))
+			local s = Vector3.new(n / r, 0, o / r)
+			if ay and ad.smooth_run and p > k*0.15 then
+				s = a.bc()(av.MoveDirection, s, aF, ad.turn_ms)
 			end
-			au:Move(r, false)
+			av:Move(s, false)
 		end
-		aE = af:Wait()
+		aF = af:Wait()
 	end
-	return g(false)
+	return h(false)
 end
 
-return { Reachable = ak, Collect = am }
+return { Reachable = al, Collect = an }
 end a.cW=function()local ab=a.cache.cW if not ab then ab={c=aa()}a.cache.cW=ab end return ab.c end end do local function aa()
 local ab=a.g()
 local ac=a.j().State
@@ -60341,68 +60352,137 @@ const ad = a.j().State
 const ae = a.x().Items.ComboCoconut
 
 const af = a.M()
-const ag = a.cU()
+const ag = a.cV()
+const ah = a.cU()
 
-const ah = a.d()
+const ai = a.d()
 .GetBuffInfo
-const ai = a.dx()
+const aj = a.dx()
 
-ab.Add("combo", function(aj, ak)
+ab.Add("combo", function(ak, al)
 	if not next(ae) then
 		ab.EnabledTasks.combo = nil
 		return true
 	end
 
-const al = ac.FieldName
-	if not al then return false end
+const am = ac.FieldName
+	if not am then return false end
 
 if ad.combo_amount < 100 then
-		const am, an = ah"Coconut Combo"
-		if am and an and workspace:GetServerTimeNow() - am < 10 and an >= ad.combo_amount then
+		const an, ao = ai"Coconut Combo"
+		if an and ao and workspace:GetServerTimeNow() - an < 10 and ao >= ad.combo_amount then
 			return true
 		end
 	end
 
-const am = ac.Humanoid.WalkSpeed
-	const an = ac.Root.Position
+const an = ac.Humanoid.WalkSpeed
+	const ao = ac.Root.Position
 
-const ao = os.clock()
-	local ap
+const ap = os.clock()
+	local aq
 
-for aq, ar in ae do
-		if af(aq, ar, ae, aq) ~= al then
+for ar, as in ae do
+		if ak.CenterFarm and not ag(ar, ak.Origin, ak.Range) then continue end
+		if af(ar, as, ae, ar) ~= am then
 			continue
 		end
 
-if ak then
-			const as = aq.X - an.X
-			const at = aq.Z - an.Z
-			const au = as * as + at * at
+if al then
+			const at = ar.X - ao.X
+			const au = ar.Z - ao.Z
+			const av = at * at + au * au
 
-const av = math.sqrt(au) / am
-			const aw = ao + av
+const aw = math.sqrt(av) / an
+			const ay = ap + aw
 
-if ar.End - aw > 1 then
+if as.End - ay > 1 then
 				continue
 			end
 		end
 
-if aj.Avoid and ag(aj.Avoid, an, aq) then
+if ak.Avoid and ah(ak.Avoid, ao, ar) then
 			continue
 		end
 
-ap = aq
+aq = ar
 		break
 	end
 
-if not ap then
+if not aq then
 		return true
 	end
 
-return ai(aj, ae, ap, 64, ak)
+return aj(ak, ae, aq, 64, al)
 end, true, { "Loot", "NoWait" })
 return nil
 end a.dy=function()local ab=a.cache.dy if not ab then ab={c=aa()}a.cache.dy=ab end return ab.c end end do local function aa()
+const ab = a.g()
+const ac = a.j().State
+const ad = a.a()
+.RunService.PreRender
+const ae = { Vector3.xAxis, Vector3.zAxis, -Vector3.xAxis, -Vector3.zAxis }
+local af = 0
+
+return function(ag, ah)
+	const ai, aj, ak = ab.Root, ab.Humanoid, ab.FieldName
+	const al = ag.Origin
+	const am = math.min(5, ag.Range * 0.75)
+	const an = Vector3.new(1, 0, 1)
+	local ao = al
+	if not ah and ((al - ai.Position) * an).Magnitude < 2 then
+		af = af % #ae + 1
+		ao += ae[af] * am
+	end
+	local ap, aq, ar = math.huge, os.clock(), 0.1
+	while ab.Active and ac.autofarm and ac.farm_center and ab.Root == ai and ab.Humanoid == aj and ab.FieldName == ak
+		and not ag.Cancelled and not ag.Cancelled2 and aj.Health > 0 and aj.WalkSpeed > 0 do
+		const as = (ao - ai.Position) * an
+		const at = as.Magnitude
+		if at <= math.min(1.5, am * 0.5) then
+			aj:Move(Vector3.zero, false)
+			return true
+		end
+		if at < ap - 0.2 then
+			ap, aq = at, os.clock()
+		elseif os.clock() - aq > 0.5 then
+			aj:Move(Vector3.zero, false)
+			return false
+		end
+		aj:Move(as / math.max(at, aj.WalkSpeed * math.max(ar * 1.5, 0.06)), false)
+		ar = ad:Wait()
+	end
+	if ab.Humanoid == aj then aj:Move(Vector3.zero, false) end
+	return false
+end
+end a.dz=function()local ab=a.cache.dz if not ab then ab={c=aa()}a.cache.dz=ab end return ab.c end end do local function aa()const ab = a.h()
+const ac = a.g()
+const ad = a.j().State
+const ae = a.dz()
+const af = a.cV()
+
+ab.Add("center", function(ag)
+	if not ad.farm_center or ag.Loot or ag.IgnoreField or ag.Avoid
+		or ag.Origin or ag.Range or ag.ComboField then return true end
+	const ah = ac.FarmArea
+	const ai = ah and ah.field == ac.FieldName
+	const aj = if ai then ah.center else ac.FieldPosition
+	const ak = if ai then ah.size else ac.FieldSize
+	if not aj or not ak then return true end
+	const al = math.min(ad.center_radius or 16, ak.X * 0.4, ak.Z * 0.4)
+	ag.CenterFarm = true
+	ag.Origin, ag.Range = aj, al
+	if not af(ac.Root.Position, aj, math.min(6, al * 0.5)) then
+		const am = ae(ag, true)
+		if not am and ad.smart_recovery and ac.Humanoid.Health > 0 and not ag.Cancelled and not ag.Cancelled2 then
+			ac.Humanoid.Jump = true
+		end
+
+end
+	return not ag.Cancelled and not ag.Cancelled2
+end, true, nil, ab.Priorities.combo - 1)
+ab.EnabledTasks.center = true
+return nil
+end a.dA=function()local ab=a.cache.dA if not ab then ab={c=aa()}a.cache.dA=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 const ad = a.j().State
@@ -60493,7 +60573,7 @@ ac.SprinklersField = am
 	return true
 end, true, { "ComboField", "Loot", "IgnoreSprinklers" })
 return nil
-end a.dz=function()local ab=a.cache.dz if not ab then ab={c=aa()}a.cache.dz=ab end return ab.c end end do local function aa()
+end a.dB=function()local ab=a.cache.dB if not ab then ab={c=aa()}a.cache.dB=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.aH()
 .Run
@@ -60519,7 +60599,7 @@ end
 ag()
 ae.OnChange("materials", ag)
 return nil
-end a.dA=function()local ab=a.cache.dA if not ab then ab={c=aa()}a.cache.dA=ab end return ab.c end end do local function aa()
+end a.dC=function()local ab=a.cache.dC if not ab then ab={c=aa()}a.cache.dC=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -60577,6 +60657,7 @@ for aE, aF in aw do
 					end
 
 const b = aF.Position
+					if an.CenterFarm and not ag(b, an.Origin, an.Range) then continue end
 					const c = b.X - aA.X
 					const d = b.Z - aA.Z
 					const e = c * c + d * d
@@ -60614,6 +60695,7 @@ local aA
 
 for aD, aE in ay do
 			const aF = aE.Pos
+			if an.CenterFarm and not ag(aF, an.Origin, an.Range) then continue end
 			if aE.Name ~= "Precision" or not an.IgnoreHeight and math.abs(aF.Y - az.Y) > 6 then
 				continue
 			end
@@ -60676,6 +60758,7 @@ if h <= am then
 
 if
 				(c > aC or aE and c == aC and c > 0 and d < aE)
+				and (not an.CenterFarm or ag(Vector3.new(aF, az, b), an.Origin, an.Range))
 				and not (an.Avoid and ah(an.Avoid, ay, Vector3.new(aF, az, b)))
 			then
 				aE = d
@@ -60688,7 +60771,7 @@ if
 return if aD then ak(aD, 5) else true
 end, true, { "Loot" })
 return nil
-end a.dB=function()local ab=a.cache.dB if not ab then ab={c=aa()}a.cache.dB=ab end return ab.c end end do local function aa()
+end a.dD=function()local ab=a.cache.dD if not ab then ab={c=aa()}a.cache.dD=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -60785,7 +60868,7 @@ aj(function()
 return true
 end, true, { "Avoid", "Loot", "Range", "Origin" })
 return nil
-end a.dC=function()local ab=a.cache.dC if not ab then ab={c=aa()}a.cache.dC=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.dE=function()local ab=a.cache.dE if not ab then ab={c=aa()}a.cache.dE=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.g()
 
 const ad = a.j().State
@@ -60896,7 +60979,7 @@ if aE.End - os.clock() - 0.5 < math.sqrt(e) / aw then
 
 if
 				aC and e >= aC
-				or ap.XFlame and not aj(b, ap.Origin, ap.Range)
+				or (ap.CenterFarm or ap.XFlame) and not aj(b, ap.Origin, ap.Range)
 				or ap.Avoid and ak(ap.Avoid, ay, b)
 			then
 				continue
@@ -60920,7 +61003,7 @@ if az and aA and aB then
 return true
 end, true, { "Loot" })
 return nil
-end a.dD=function()local ab=a.cache.dD if not ab then ab={c=aa()}a.cache.dD=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.dF=function()local ab=a.cache.dF if not ab then ab={c=aa()}a.cache.dF=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.g()
 const ad = a.d()
 .GetBuffInfo
@@ -60944,7 +61027,7 @@ for ah, ai in ab.Fallback do
 return true
 end, true, { "Loot" })
 return nil
-end a.dE=function()local ab=a.cache.dE if not ab then ab={c=aa()}a.cache.dE=ab end return ab.c end end do local function aa()a.b()
+end a.dG=function()local ab=a.cache.dG if not ab then ab={c=aa()}a.cache.dG=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.g()
 const ad = a.dx()
@@ -61087,12 +61170,12 @@ if not ad(ak, al, aF, ao, aq) then
 
 return true
 end
-end a.dF=function()local ab=a.cache.dF if not ab then ab={c=aa()}a.cache.dF=ab end return ab.c end end do local function aa()
+end a.dH=function()local ab=a.cache.dH if not ab then ab={c=aa()}a.cache.dH=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
 const ad = a.x().Items.Shower
-const ae = a.dF()
+const ae = a.dH()
 
 ab.Add("showers", function(af, ag)
 	if not next(ad) then
@@ -61106,7 +61189,7 @@ const ah = ac.FieldName
 return ae(af, ad, ah, 1.75, 25, true, ag)
 end, true, { "Loot", "NoWait" })
 return nil
-end a.dG=function()local ab=a.cache.dG if not ab then ab={c=aa()}a.cache.dG=ab end return ab.c end end do local function aa()a.b()
+end a.dI=function()local ab=a.cache.dI if not ab then ab={c=aa()}a.cache.dI=ab end return ab.c end end do local function aa()a.b()
 
 const ac = 3
 const ad = (ac * 2) ^ 2
@@ -61270,9 +61353,9 @@ if e * e + f * f + g * g < ad then
 
 return aq, ar
 end
-end a.dH=function()local ab=a.cache.dH if not ab then ab={c=aa()}a.cache.dH=ab end return ab.c end end do local function aa()a.b()
+end a.dJ=function()local ab=a.cache.dJ if not ab then ab={c=aa()}a.cache.dJ=ab end return ab.c end end do local function aa()a.b()
 
-const ac = a.dH()
+const ac = a.dJ()
 
 local ad
 
@@ -61338,7 +61421,7 @@ const ao= {
 ad = ao
 	return ao
 end
-end a.dI=function()local ab=a.cache.dI if not ab then ab={c=aa()}a.cache.dI=ab end return ab.c end end do local function aa()
+end a.dK=function()local ab=a.cache.dK if not ab then ab={c=aa()}a.cache.dK=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -61350,7 +61433,7 @@ const ag = a.x().Items
 const ah = ag.Precise
 const ai = ag.PreciseCollected
 
-const aj = a.dI()
+const aj = a.dK()
 const ak = a.cz().GetPath
 const al = a.d()
 .GetBuffInfo
@@ -61479,7 +61562,7 @@ return true
 return true
 end, true, { "Loot" })
 return nil
-end a.dJ=function()local ab=a.cache.dJ if not ab then ab={c=aa()}a.cache.dJ=ab end return ab.c end end do local function aa()
+end a.dL=function()local ab=a.cache.dL if not ab then ab={c=aa()}a.cache.dL=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -61600,7 +61683,7 @@ const aC = aB.X - au.X
 
 if
 			ay and aE >= ay
-			or ar.XFlame and not al(aB, ar.Origin, ar.Range)
+			or (ar.CenterFarm or ar.XFlame) and not al(aB, ar.Origin, ar.Range)
 			or ar.Avoid and am(ar.Avoid, au, aB)
 		then
 			continue
@@ -61640,7 +61723,7 @@ while
 return not ar.Cancelled and not ar.Cancelled2
 end, true, { "Loot" })
 return nil
-end a.dK=function()local ab=a.cache.dK if not ab then ab={c=aa()}a.cache.dK=ab end return ab.c end end do local function aa()
+end a.dM=function()local ab=a.cache.dM if not ab then ab={c=aa()}a.cache.dM=ab end return ab.c end end do local function aa()
 local ab=a.U()
 local ac=a.d()
 .GetBuffTile
@@ -61668,7 +61751,7 @@ local function af(ag,ah,ai,aj,ak,al,am)
 	return false
 end
 return {BearDue=ae,LinkDue=af}
-end a.dL=function()local ab=a.cache.dL if not ab then ab={c=aa()}a.cache.dL=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.dN=function()local ab=a.cache.dN if not ab then ab={c=aa()}a.cache.dN=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.g()
 
 const ad = a.j().State
@@ -61716,7 +61799,7 @@ local at
 for aw, ay in af do
 		if ad.ai_enabled and ad.smart_bear and not aq.Loot and not ae.DupedTokens then
 			local az=(ay.Position-as).Magnitude/math.max(1,ac.Humanoid.WalkSpeed)
-			if not a.dL().BearDue(workspace:GetServerTimeNow()+az,ad.bear_lead) then continue end
+			if not a.dN().BearDue(workspace:GetServerTimeNow()+az,ad.bear_lead) then continue end
 		elseif ay.End - os.clock() > 6 and ai(ap[ay.Icon]) then
 			continue
 		end
@@ -61732,7 +61815,7 @@ const aA = az.X - as.X
 
 if
 			av and aC >= av
-			or aq.XFlame and not ak(az, aq.Origin, aq.Range)
+			or (aq.CenterFarm or aq.XFlame) and not ak(az, aq.Origin, aq.Range)
 			or aq.Avoid and al(aq.Avoid, as, az)
 		then
 			continue
@@ -61772,7 +61855,7 @@ while
 return true
 end, true, { "Loot" })
 return nil
-end a.dM=function()local ab=a.cache.dM if not ab then ab={c=aa()}a.cache.dM=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.dO=function()local ab=a.cache.dO if not ab then ab={c=aa()}a.cache.dO=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.j().Values
 const ad = a.g()
 
@@ -61835,7 +61918,7 @@ aq = au
 return if ar and aq then ag(ar, 5, an, aq, true) else true
 end, true, { "Loot" })
 return nil
-end a.dN=function()local ab=a.cache.dN if not ab then ab={c=aa()}a.cache.dN=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.dP=function()local ab=a.cache.dP if not ab then ab={c=aa()}a.cache.dP=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.g()
 
 const ad = a.y()
@@ -61896,7 +61979,7 @@ const az = ay.X - ar.X
 
 if
 			au and aB >= au
-			or ap.XFlame and not aj(ay, ap.Origin, ap.Range)
+			or (ap.CenterFarm or ap.XFlame) and not aj(ay, ap.Origin, ap.Range)
 			or ap.Avoid and ak(ap.Avoid, ar, ay)
 		then
 			continue
@@ -61936,14 +62019,14 @@ while
 return true
 end, true, { "Loot" })
 return nil
-end a.dO=function()local ab=a.cache.dO if not ab then ab={c=aa()}a.cache.dO=ab end return ab.c end end do local function aa()
+end a.dQ=function()local ab=a.cache.dQ if not ab then ab={c=aa()}a.cache.dQ=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
 const ad = a.j().State
 const ae = a.x().Items.Coconut
 
-const af = a.dF()
+const af = a.dH()
 
 const ag = a.a()
 const ah = ag.LocalPlayer.CoreStats
@@ -61972,13 +62055,13 @@ return af(
 		al,
 		2.5,
 		64,
-		ak.XFlame == true,
+		ak.CenterFarm == true or ak.XFlame == true,
 		nil,
 		if am then ab.Priorities.preciseavoid else nil
 	)
 end, true, { "Loot", "NoWait" })
 return nil
-end a.dP=function()local ab=a.cache.dP if not ab then ab={c=aa()}a.cache.dP=ab end return ab.c end end do local function aa()
+end a.dR=function()local ab=a.cache.dR if not ab then ab={c=aa()}a.cache.dR=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -62063,7 +62146,7 @@ af(function()
 return not am.Cancelled and not am.Cancelled2
 end, true, { "Loot" })
 return nil
-end a.dQ=function()local ab=a.cache.dQ if not ab then ab={c=aa()}a.cache.dQ=ab end return ab.c end end do local function aa()
+end a.dS=function()local ab=a.cache.dS if not ab then ab={c=aa()}a.cache.dS=ab end return ab.c end end do local function aa()
 const ab = a.j().State
 const ac = a.h()
 const ad = a.g()
@@ -62107,7 +62190,7 @@ const az = aw.X - ap.X
 
 if
 			au and aB >= au
-			or ak.XFlame and not af(aw, ak.Origin, ak.Range)
+			or (ak.CenterFarm or ak.XFlame) and not af(aw, ak.Origin, ak.Range)
 			or ak.Avoid and ag(ak.Avoid, ap, aw)
 		then
 			continue
@@ -62118,7 +62201,7 @@ const aC = aj[av]
 			continue
 		end
 		if ab.smart_link and ab.ai_enabled and not ak.Loot and
-			not a.dL().LinkDue(aj,an,al,
+			not a.dN().LinkDue(aj,an,al,
 				ar+math.sqrt(aB)/math.max(aq,1),aC.End,ab.link_min,ab.priority_tokens) then continue end
 
 as = av
@@ -62131,7 +62214,7 @@ end, true, { "IgnorePrio" })
 
 ac.EnabledTasks.tokenlink = true
 return nil
-end a.dR=function()local ab=a.cache.dR if not ab then ab={c=aa()}a.cache.dR=ab end return ab.c end end do local function aa()
+end a.dT=function()local ab=a.cache.dT if not ab then ab={c=aa()}a.cache.dT=ab end return ab.c end end do local function aa()
 const ab = a.cL()
 a.b()
 const ad = a.j().State
@@ -62189,7 +62272,7 @@ const h = am[b]
 		if not ao and ad.ai_enabled and ad.smart_link and aF == aq.TokenLink then return end
 		local j = if i and ad.priority_tokens[i] then ay[i] or 10000 else math.huge
 		if not ao and ad.smart_bear and i == "Bear Morph" then
-			if not a.dL().BearDue(av+math.sqrt(g)/math.max(at,1),ad.bear_lead) then return end
+			if not a.dN().BearDue(av+math.sqrt(g)/math.max(at,1),ad.bear_lead) then return end
 			j = -100		end
 		if au and aF == aq.BuffToken and at > 0 then
 			const k = aq.BuffToken[b]
@@ -62199,7 +62282,7 @@ const h = am[b]
 		end
 		if
 			j > az or j == az and aD and g >= aD
-			or an.XFlame and not ah(c, an.Origin, an.Range)
+			or (an.CenterFarm or an.XFlame) and not ah(c, an.Origin, an.Range)
 			or an.Avoid and ai(an.Avoid, as, c)
 		then
 			return
@@ -62311,7 +62394,7 @@ end, true, { "IgnorePrio" })
 
 ae.EnabledTasks.prioritytoken = true
 return nil
-end a.dS=function()local ab=a.cache.dS if not ab then ab={c=aa()}a.cache.dS=ab end return ab.c end end do local function aa()
+end a.dU=function()local ab=a.cache.dU if not ab then ab={c=aa()}a.cache.dU=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -62377,7 +62460,7 @@ ao = ar
 return if ap and ao then ah(ap, 8, ad, ao, nil, nil, true, true) else true
 end, true, { "Loot" })
 return nil
-end a.dT=function()local ab=a.cache.dT if not ab then ab={c=aa()}a.cache.dT=ab end return ab.c end end do local function aa()
+end a.dV=function()local ab=a.cache.dV if not ab then ab={c=aa()}a.cache.dV=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -62466,7 +62549,7 @@ if an then
 return true
 end, true, { "Avoid", "Loot", "Range", "Origin", "Passive" })
 return nil
-end a.dU=function()local ab=a.cache.dU if not ab then ab={c=aa()}a.cache.dU=ab end return ab.c end end do local function aa()
+end a.dW=function()local ab=a.cache.dW if not ab then ab={c=aa()}a.cache.dW=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -62519,7 +62602,7 @@ am = ap
 return if an and am then ah(an, 2, ag, am, true, nil, true) else true
 end, true, { "Loot" })
 return nil
-end a.dV=function()local ab=a.cache.dV if not ab then ab={c=aa()}a.cache.dV=ab end return ab.c end end do local function aa()
+end a.dX=function()local ab=a.cache.dX if not ab then ab={c=aa()}a.cache.dX=ab end return ab.c end end do local function aa()
 
 return function(ab, ac, ad, ae, af, ag, ah)
 	local ai = #ab
@@ -62590,7 +62673,7 @@ local aE = ab[aq].Buff
 	end
 	return ak
 end
-end a.dW=function()local ab=a.cache.dW if not ab then ab={c=aa()}a.cache.dW=ab end return ab.c end end do local function aa()
+end a.dY=function()local ab=a.cache.dY if not ab then ab={c=aa()}a.cache.dY=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -62606,7 +62689,7 @@ const ai = a.cV()
 const aj = a.cU()
 
 const ak = 8.5
-const al = a.dW()
+const al = a.dY()
 const am = a.a4()
 
 ab.Add("bubbles", function(an)
@@ -62711,7 +62794,7 @@ if at then
 	return if aw and av then af(aw, ak, ad, av, true) else true
 end, true, { "Loot" })
 return nil
-end a.dX=function()local ab=a.cache.dX if not ab then ab={c=aa()}a.cache.dX=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.dZ=function()local ab=a.cache.dZ if not ab then ab={c=aa()}a.cache.dZ=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.g()
 
 const ad = a.x().Items.Flame
@@ -62826,7 +62909,7 @@ if c and (Vector3.new(c.X, aD, c.Z) - aC).Magnitude > am then
 	return true
 end, true, { "Loot" })
 return nil
-end a.dY=function()local ab=a.cache.dY if not ab then ab={c=aa()}a.cache.dY=ab end return ab.c end end do local function aa()
+end a.d_=function()local ab=a.cache.d_ if not ab then ab={c=aa()}a.cache.d_=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -63045,7 +63128,7 @@ ak = aq(ao(at))
 end, true, { "Loot" })
 
 return ar
-end a.dZ=function()local ab=a.cache.dZ if not ab then ab={c=aa()}a.cache.dZ=ab end return ab.c end end do local function aa()
+end a.d0=function()local ab=a.cache.d0 if not ab then ab={c=aa()}a.cache.d0=ab end return ab.c end end do local function aa()
 const ab = a.x().Items
 const ac = a.j().State
 const ad = a.a4()
@@ -63123,20 +63206,20 @@ aj(ak, am)
 	end
 	return math.min(20, ao)
 end
-end a.d_=function()local ab=a.cache.d_ if not ab then ab={c=aa()}a.cache.d_=ab end return ab.c end end do local function aa()a.b()
+end a.d1=function()local ab=a.cache.d1 if not ab then ab={c=aa()}a.cache.d1=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.h()
 const ad = a.g()
 const ae = a.j().State
-const af = a.dZ()
+const af = a.d0()
 const ag = a.cV()
 const ah = a.cW()
 const ai = a.cU()
 const aj = a.x().Items
 
-const ak = a.dW()
+const ak = a.dY()
 const al = a.a4()
-const am = a.d_()
+const am = a.d1()
 const an = a.d()
 .GetBuffTile
 
@@ -63147,7 +63230,7 @@ const aq = ad.Root
 	const at = math.sqrt(as.X * as.X + as.Z * as.Z)
 	const au = ad.Humanoid.WalkSpeed
 	const av = os.clock()
-	const aw = not ap.Loot and not ap.Avoid and (ae.balloons or ae.marks)
+	const aw = not ap.CenterFarm and not ap.Loot and not ap.Avoid and (ae.balloons or ae.marks)
 	const ay= {}
 	const az = ae.ai_enabled
 	const aA = if al.Limited(ae) then 7 elseif az then ae.perf_candidates else 8
@@ -63168,10 +63251,10 @@ const function aF(b, c, d, e, f)
 		const k = aj.TokensIdMap[c]
 		if az and not ap.Loot and k then
 			if ae.smart_bear and k.PriorityName=="Bear Morph" and
-				not a.dL().BearDue(workspace:GetServerTimeNow()+j/math.max(au,1),ae.bear_lead) then return end
+				not a.dN().BearDue(workspace:GetServerTimeNow()+j/math.max(au,1),ae.bear_lead) then return end
 			if ae.smart_link and k.PriorityName=="Token Link" then
 				local m=aj.Field[k.Field]
-				if m and not a.dL().LinkDue(aj.TokensIdMap,m.TokenLink,k.Field,
+				if m and not a.dN().LinkDue(aj.TokensIdMap,m.TokenLink,k.Field,
 					av+j/math.max(au,1),k.End,ae.link_min,ae.priority_tokens) then return end
 			end
 		end
@@ -63286,12 +63369,18 @@ ac.Add("token", function(ap)
 	if not ar then
 		return true
 	end
-	return ah.Collect(ap, ar.Pos, ar.Source, ar.Id, aq)
+	if ah.Collect(ap, ar.Pos, ar.Source, ar.Id, aq) then return true end
+	if ap.Cancelled or ap.Cancelled2 or ad.Humanoid.Health <= 0 then return false end
+
+const as = ao(ap)
+	const at = as[1]
+	if not at or at.Id == ar.Id then return false end
+	return ah.Collect(ap, at.Pos, at.Source, at.Id, as)
 end, true)
 
 ac.EnabledTasks.token = true
 return nil
-end a.d0=function()local ab=a.cache.d0 if not ab then ab={c=aa()}a.cache.d0=ab end return ab.c end end do local function aa()
+end a.d2=function()local ab=a.cache.d2 if not ab then ab={c=aa()}a.cache.d2=ab end return ab.c end end do local function aa()
 const ab = a.h()
 const ac = a.g()
 
@@ -63302,7 +63391,7 @@ const af = a.cA().FarmParticle
 const ag = a.a()
 .RunService
 
-const ah = a.dZ()
+const ah = a.d0()
 const ai = a.cV()
 
 const aj = a.M()
@@ -63364,15 +63453,15 @@ while not al.Cancelled and not al.Cancelled2 and ap and ad[ap] do
 return true
 end, true, { "Loot" })
 return nil
-end a.d1=function()local ab=a.cache.d1 if not ab then ab={c=aa()}a.cache.d1=ab end return ab.c end end do local function aa()const ab = a.h()
+end a.d3=function()local ab=a.cache.d3 if not ab then ab={c=aa()}a.cache.d3=ab end return ab.c end end do local function aa()const ab = a.h()
 const ac = a.g()
 
-const ad = a.dZ()
+const ad = a.d0()
 const ae = a.cV()
 const af = a.a()
 .WaitWhile
 
-const ag = a.dI()
+const ag = a.dK()
 const ah = a.cz().GetPath
 const ai = a.cA().FarmParticle
 
@@ -63432,6 +63521,10 @@ elseif an == 0 then
 end
 
 ab.Add("flower", function(ar)
+	if ar.CenterFarm and not ar.Avoid then
+		const as = a.dz()
+		return as(ar)
+	end
 	const as = ac.FieldName
 	local at=not ar.Loot and ac.FarmArea
 	if at and at.field~=as then at=nil end
@@ -63504,7 +63597,8 @@ return true
 			if
 				aA
 				and (
-					math.abs(aA.X - au.X) > av.X / 2
+					(aA-aw).Magnitude <= 3
+					or math.abs(aA.X - au.X) > av.X / 2
 					or math.abs(aA.Z - au.Z) > av.Z / 2
 					or not ae(aA, ar.Origin, ar.Range)
 					or (ak.balloons or ak.marks) and not ad(aA)
@@ -63553,7 +63647,7 @@ end, true, { "IgnoreFlower" })
 
 ab.EnabledTasks.flower = true
 return nil
-end a.d2=function()local ab=a.cache.d2 if not ab then ab={c=aa()}a.cache.d2=ab end return ab.c end end do local function aa()a.cN()
+end a.d4=function()local ab=a.cache.d4 if not ab then ab={c=aa()}a.cache.d4=ab end return ab.c end end do local function aa()a.cN()
 a.cO()
 a.cP()
 a.cQ()
@@ -63585,17 +63679,16 @@ a.du()
 a.dv()
 a.dw()
 a.dy()
-a.dz()
 a.dA()
 a.dB()
 a.dC()
 a.dD()
 a.dE()
+a.dF()
 a.dG()
-a.dJ()
-a.dK()
+a.dI()
+a.dL()
 a.dM()
-a.dN()
 a.dO()
 a.dP()
 a.dQ()
@@ -63604,27 +63697,29 @@ a.dS()
 a.dT()
 a.dU()
 a.dV()
+a.dW()
 a.dX()
-a.dY()
 a.dZ()
+a.d_()
 a.d0()
-a.d1()
 a.d2()
+a.d3()
+a.d4()
 
 return true
-end a.d3=function()local ab=a.cache.d3 if not ab then ab={c=aa()}a.cache.d3=ab end return ab.c end end do local function aa()
+end a.d5=function()local ab=a.cache.d5 if not ab then ab={c=aa()}a.cache.d5=ab end return ab.c end end do local function aa()
 return function(ab, ac, ad)
 	local ae = ac.FarmArea
 	if not ae or ab.Loot or ab.IgnoreField or ae.field ~= ac.FieldName then return true end
 	return math.abs(ad.X - ae.center.X) <= ae.size.X / 2
 		and math.abs(ad.Z - ae.center.Z) <= ae.size.Z / 2
 end
-end a.d4=function()local ab=a.cache.d4 if not ab then ab={c=aa()}a.cache.d4=ab end return ab.c end end do local function aa()
+end a.d6=function()local ab=a.cache.d6 if not ab then ab={c=aa()}a.cache.d6=ab end return ab.c end end do local function aa()
 
-const ab = a.d4()
+const ab = a.d6()
 const ac = a.g()
 
-const ad = a.cA().FarmParticle
+const ad = a.cW()
 const ae = a.cV()
 const af = a.cU()
 
@@ -63662,14 +63757,14 @@ const aw = av.X - ao.X
 
 if
 			at and az >= at
-			or aj.XFlame and not ae(av, aj.Origin, aj.Range)
+			or (aj.CenterFarm or aj.XFlame) and not ae(av, aj.Origin, aj.Range)
 			or aj.Avoid and af(aj.Avoid, ao, av)
 		then
 			continue
 		end
 
 const aA = ai[au]
-		if aA and aA.End - aq - 0.5 < math.sqrt(az) / ap then
+		if not ad.Reachable(aA, math.sqrt(az), ap, aq) then
 			continue
 		end
 
@@ -63678,14 +63773,14 @@ ar = au
 		at = az
 	end
 
-return if as and ar then ad(as, 4, am, ar, true) else true
+return if as and ar then ad.Collect(aj, as, am, ar) else true
 end
-end a.d5=function()local ab=a.cache.d5 if not ab then ab={c=aa()}a.cache.d5=ab end return ab.c end end do local function aa()
+end a.d7=function()local ab=a.cache.d7 if not ab then ab={c=aa()}a.cache.d7=ab end return ab.c end end do local function aa()
 
-const ab = a.d4()
+const ab = a.d6()
 const ac = a.g()
 
-const ad = a.cA().FarmParticle
+const ad = a.cW()
 const ae = a.cV()
 const af = a.cU()
 const ag = a.d()
@@ -63725,14 +63820,14 @@ const aA = az.X - ap.X
 
 if
 			av and aC >= av
-			or ak.XFlame and not ae(az, ak.Origin, ak.Range)
+			or (ak.CenterFarm or ak.XFlame) and not ae(az, ak.Origin, ak.Range)
 			or ak.Avoid and af(ak.Avoid, ap, az)
 		then
 			continue
 		end
 
 const aD = aj[ay]
-		if aD and aD.End - ar - 0.5 < math.sqrt(aC) / aq then
+		if not ad.Reachable(aD, math.sqrt(aC), aq, ar) then
 			continue
 		end
 
@@ -63756,14 +63851,14 @@ const aB = aA.X - ap.X
 
 if
 				av and aD >= av
-				or ak.XFlame and not ae(aA, ak.Origin, ak.Range)
+				or (ak.CenterFarm or ak.XFlame) and not ae(aA, ak.Origin, ak.Range)
 				or ak.Avoid and af(ak.Avoid, ap, aA)
 			then
 				continue
 			end
 
 const aE = aj[az]
-			if aE and aE.End - ar - 0.5 < math.sqrt(aD) / aq then
+			if not ad.Reachable(aE, math.sqrt(aD), aq, ar) then
 				continue
 			end
 
@@ -63809,7 +63904,7 @@ if
 			end
 
 const i = aj[aE]
-			if i and i.End - ar - 0.5 < math.sqrt(e) / aq then
+			if not ad.Reachable(i, math.sqrt(e), aq, ar) then
 				continue
 			end
 
@@ -63823,18 +63918,18 @@ as = az
 		end
 	end
 
-return if au and at then ad(au, 4, as, at, true) else true
+return if au and at then ad.Collect(ak, au, as, at) else true
 end
-end a.d6=function()local ab=a.cache.d6 if not ab then ab={c=aa()}a.cache.d6=ab end return ab.c end end do local function aa()
+end a.d8=function()local ab=a.cache.d8 if not ab then ab={c=aa()}a.cache.d8=ab end return ab.c end end do local function aa()
 
-const ab = a.d4()
+const ab = a.d6()
 a.b()
 const ad = a.g()
 
 const ae = a.j().State
-const af = a.dZ()
+const af = a.d0()
 const ag = a.cV()
-const ah = a.cA().FarmParticle
+const ah = a.cW()
 const ai = a.cU()
 
 const aj = a.x().Items
@@ -63873,13 +63968,13 @@ if
 			end
 
 if
-				an.Loot
+				an.CenterFarm or an.Loot
 				or an.Avoid
 				or not ae.balloons and not ae.marks
 				or af(az)
 			then
 				const aD = al[ay]
-				if aD and aD.End - as - 0.5 < math.sqrt(aC) / ar then
+				if not ah.Reachable(aD, math.sqrt(aC), ar, as) then
 					continue
 				end
 
@@ -63911,9 +64006,9 @@ if
 			continue
 		end
 
-if an.Loot or an.Avoid or not ae.balloons and not ae.marks or af(aA) then
+if an.CenterFarm or an.Loot or an.Avoid or not ae.balloons and not ae.marks or af(aA) then
 			const aE = al[ay]
-			if aE and aE.End - as - 0.5 < math.sqrt(aD) / ar then
+			if not ah.Reachable(aE, math.sqrt(aD), ar, as) then
 				continue
 			end
 
@@ -63943,9 +64038,9 @@ if
 			continue
 		end
 
-if an.Loot or an.Avoid or not ae.balloons and not ae.marks or af(aA) then
+if an.CenterFarm or an.Loot or an.Avoid or not ae.balloons and not ae.marks or af(aA) then
 			const aE = al[az]
-			if aE and aE.End - as - 0.5 < math.sqrt(aD) / ar then
+			if not ah.Reachable(aE, math.sqrt(aD), ar, as) then
 				continue
 			end
 
@@ -63977,7 +64072,7 @@ if
 				end
 
 const b = al[aB]
-				if b and b.End - as - 0.5 < math.sqrt(aF) / ar then
+				if not ah.Reachable(b, math.sqrt(aF), ar, as) then
 					continue
 				end
 
@@ -64021,11 +64116,11 @@ if not ay then
 as, at, au, av = am(an, ay, av, ap, aq, ar)
 	end
 
-return if au and at then ah(au, 4, as, at, true) else true
+return if au and at then ah.Collect(an, au, as, at) else true
 end
-end a.d7=function()local ab=a.cache.d7 if not ab then ab={c=aa()}a.cache.d7=ab end return ab.c end end do local function aa()
+end a.d9=function()local ab=a.cache.d9 if not ab then ab={c=aa()}a.cache.d9=ab end return ab.c end end do local function aa()
 
-const ab = a.d4()
+const ab = a.d6()
 const ac = a.h()
 const ad = a.g()
 
@@ -64095,7 +64190,7 @@ as = av
 
 return if at and as then ag(at, al, ae, as, true) else true
 end
-end a.d8=function()local ab=a.cache.d8 if not ab then ab={c=aa()}a.cache.d8=ab end return ab.c end end do local function aa()
+end a.ea=function()local ab=a.cache.ea if not ab then ab={c=aa()}a.cache.ea=ab end return ab.c end end do local function aa()
 
 const ab = a.h()
 const ac = a.g()
@@ -64181,6 +64276,7 @@ if e <= al then
 
 if
 				(aE > az or aB and aE == az and aE > 0 and aF < aB)
+				and (not am.CenterFarm or ag(Vector3.new(aC, av, aD), am.Origin, am.Range))
 				and not (am.Avoid and ah(am.Avoid, au, Vector3.new(aC, av, aD)))
 			then
 				aB = aF
@@ -64192,17 +64288,17 @@ if
 
 return if aA then aj(aA, 5) else true
 end
-end a.d9=function()local ab=a.cache.d9 if not ab then ab={c=aa()}a.cache.d9=ab end return ab.c end end do local function aa()
+end a.eb=function()local ab=a.cache.eb if not ab then ab={c=aa()}a.cache.eb=ab end return ab.c end end do local function aa()
 
 const ab = a.h()
 const ac = a.g()
 
-const ad = a.dZ()
+const ad = a.d0()
 const ae = a.cV()
 const af = a.a()
 .WaitWhile
 
-const ag = a.dI()
+const ag = a.dK()
 const ah = a.cz().GetPath
 const ai = a.cA().FarmParticle
 
@@ -64210,6 +64306,10 @@ const aj = a.j().State
 const ak = 100
 
 return function(al)
+	if al.CenterFarm and not al.Avoid then
+		const am = a.dz()
+		return am(al)
+	end
 	const am = ac.FieldName
 	const an = not al.Loot and not al.IgnoreField and ac.FarmArea
 	const ao = an and an.field == am
@@ -64290,20 +64390,20 @@ al.Priority = ab.Priorities.preciseavoid
 
 return true
 end
-end a.ea=function()local ab=a.cache.ea if not ab then ab={c=aa()}a.cache.ea=ab end return ab.c end end do local function aa()
+end a.ec=function()local ab=a.cache.ec if not ab then ab={c=aa()}a.cache.ec=ab end return ab.c end end do local function aa()
 local ab = {
-	tokenlink = a.d5(),
-	prioritytoken = a.d6(),
-	token = a.d7(),
-	bubbles = a.d8(),
-	flames = a.d9(),
-	flower = a.ea(),
+	tokenlink = a.d7(),
+	prioritytoken = a.d8(),
+	token = a.d9(),
+	bubbles = a.ea(),
+	flames = a.eb(),
+	flower = a.ec(),
 }
 return function(ac, ad, ae)
 	if ad == false and ab[ac] then return ab[ac] end
 	return ae
 end
-end a.eb=function()local ab=a.cache.eb if not ab then ab={c=aa()}a.cache.eb=ab end return ab.c end end end
+end a.ed=function()local ab=a.cache.ed if not ab then ab={c=aa()}a.cache.ed=ab end return ab.c end end end
 
 while not game:IsLoaded() do
 	task.wait()
@@ -64351,5 +64451,5 @@ _G.loading = nil
 const ah = a.cB()
 ah()
 a.cJ()
-a.d3()
-a.cZ().Start(a.eb())
+a.d5()
+a.cZ().Start(a.ed())

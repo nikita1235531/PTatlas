@@ -68,6 +68,10 @@ const function sweep(field: string, center: Vector3, size: Vector3, start: Vecto
 end
 
 Manager.Add("flower", function(context)
+	if context.CenterFarm and not context.Avoid then
+		const walkCenter = require("@s/tasks/farm/center_walk")
+		return walkCenter(context)
+	end
 	const field = State.FieldName
 	local area=not context.Loot and State.FarmArea
 	if area and area.field~=field then area=nil end
@@ -141,7 +145,8 @@ Manager.Add("flower", function(context)
 			if
 				waypoint
 				and (
-					math.abs(waypoint.X - field_pos.X) > field_size.X / 2
+					(waypoint-start_pos).Magnitude <= 3
+					or math.abs(waypoint.X - field_pos.X) > field_size.X / 2
 					or math.abs(waypoint.Z - field_pos.Z) > field_size.Z / 2
 					or not CheckRange(waypoint, context.Origin, context.Range)
 					or (StateConfig.balloons or StateConfig.marks) and not CheckOverlap(waypoint)

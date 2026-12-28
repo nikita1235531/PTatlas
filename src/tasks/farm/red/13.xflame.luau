@@ -56,6 +56,7 @@ Manager.Add("xflame", function(context)
 					end
 
 					const pos = instance.Position
+					if context.CenterFarm and not CheckRange(pos, context.Origin, context.Range) then continue end
 					const dx = pos.X - start_pos.X
 					const dz = pos.Z - start_pos.Z
 					const distance = dx * dx + dz * dz
@@ -94,6 +95,7 @@ Manager.Add("xflame", function(context)
 
 		for i, data in bucket_buff do
 			const pos = data.Pos
+			if context.CenterFarm and not CheckRange(pos, context.Origin, context.Range) then continue end
 			if data.Name ~= "Precision" or not context.IgnoreHeight and math.abs(pos.Y - start_pos.Y) > 6 then
 				continue
 			end
@@ -156,6 +158,7 @@ Manager.Add("xflame", function(context)
 
 			if
 				(count > best_count or best_dist and count == best_count and count > 0 and dist < best_dist)
+				and (not context.CenterFarm or CheckRange(Vector3.new(x, start_pos_y, z), context.Origin, context.Range))
 				and not (context.Avoid and Hit(context.Avoid, start_pos, Vector3.new(x, start_pos_y, z)))
 			then
 				best_dist = dist

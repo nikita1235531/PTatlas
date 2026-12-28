@@ -8,10 +8,18 @@ local mods={
 	["@s/types"]={},["@s/state"]=state,["@s/core/manager"]={EnabledTasks={},Priorities={}},
 	["@s/core/config"]={State={flames=true,bubbles=true}},["@s/listeners/state"]={Items=items},
 	["@s/services"]={WaitWhile=function() end},["@s/tasks/farm/get_field"]=function() return "Rose" end,
-	["@s/tasks/farm/check_range"]=function() return true end,["@s/tasks/farm/avoid/32.overlap"]=function() return true end,
+	["@s/tasks/farm/check_range"]=require("../../src/tasks/farm/check_range"),["@s/tasks/farm/avoid/32.overlap"]=function() return true end,
 	["@s/movement/pathfinding"]={},["@s/movement/pathfinding/mesh_cache"]={},
 	["@s/remotes"]={GetBuffInfo=function() return 1 end},["@s/utils/hit"]=function() return false end,
 	["@s/movement"]={FarmParticle=function(pos,radius,bucket,id) table.insert(calls,{pos=pos,id=id}) return true end},
+}
+mods["@s/movement/token_walk"]={
+	Reachable=function(token,_,_,now) return token and token.End>now end,
+	Collect=function(_,pos,bucket,id)
+		assert(bucket[id] and items.TokensIdMap[id])
+		table.insert(calls,{pos=pos,id=id})
+		return true
+	end,
 }
 local function load(name)
 	local code=fs.readFile("src/features/atlas/"..name..".luau"):gsub("%f[%a]const%f[%A]","local")
@@ -33,6 +41,8 @@ end
 assert(selectJob("convert",false,custom)==custom)
 local function run(k) return selectJob(k,false,custom)({}) end
 local p=V.new(6,0,2)
+for id=1,3 do items.TokensIdMap[id]={End=math.huge} end
+field.Token[9]=V.zero -- stale bucket entry with no live record
 field.TokenLink[1]=p
 field.PriorityToken[2]=p
 field.Token[3]=p
@@ -49,4 +59,14 @@ assert(#calls==6)
 state.FarmArea=nil
 run("token")
 assert(#calls==7)
+local center={CenterFarm=true,Origin=V.zero,Range=6}
+for _,k in {"token","prioritytoken","tokenlink"} do
+	assert(selectJob(k,false,custom)(center))
+	assert(#calls==7)
+end
+center.Range=10
+for _,k in {"token","prioritytoken","tokenlink"} do
+	assert(selectJob(k,false,custom)(center))
+end
+assert(#calls==10)
 print("Six original Atlas handlers, AI selection, expiry and map bounds passed")

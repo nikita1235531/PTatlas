@@ -9,6 +9,8 @@ const CheckRange = require("@s/tasks/farm/check_range")
 
 const retry: { [Types.Token]: number } = setmetatable({}, { __mode = "k" })
 
+const failures: { [Types.Token]: number } = setmetatable({}, { __mode = "k" })
+
 const function reachable(token: Types.Token?, distance: number, speed: number, now: number): boolean
 	if not token or speed <= 0 or (retry[token] or 0) > now then
 		return false
@@ -93,7 +95,11 @@ const function collect(
 		if collected then
 			context.IgnoreFlower = true
 		else
-			retry[token] = os.clock() + (if ai then Config.ai_retry / 1000 else 0.65)
+			-- A stale high-priority token must not keep starving other pickups.
+			local misses = math.min((failures[token] or 0) + 1, 4)
+			failures[token] = misses
+			local delay = if ai then Config.ai_retry / 1000 else 0.65
+			retry[token] = os.clock() + math.min(5, delay * 2 ^ (misses - 1))
 		end
 		return collected
 	end
@@ -127,10 +133,8 @@ const function collect(
 			Session.Route(kind, points)
 			continue
 		elseif not via and distance <= radius then
-			if ai and Config.smooth_run and points[2] then
-				local to = (points[2]-pos)*Vector3.new(1,0,1)
-				humanoid:Move(if to.Magnitude > 0.1 then to.Unit * 0.32 else Vector3.zero,false)
-			else humanoid:Move(Vector3.zero, false) end
+			-- Stay in pickup range until confirmation, even with a fast combo route.
+			humanoid:Move(Vector3.zero, false)
 			arrived = arrived or now
 			if now - arrived >= confirm then
 				if not ai or not Config.ai_correct or corrected or distance <= 0.35 then
@@ -139,6 +143,9 @@ const function collect(
 				corrected, radius, arrived, best, progress = true, 0.35, nil, math.huge, now
 			end
 		elseif blocked or now - progress > stuck then
+			if not blocked and ai and Config.smart_recovery and attempts == 0 and not root.Anchored then
+				humanoid.Jump = true
+			end
 			if not ai or not Config.ai_detour or attempts >= 2 then
 				break
 			end

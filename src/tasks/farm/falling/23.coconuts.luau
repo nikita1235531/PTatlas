@@ -35,7 +35,7 @@ Manager.Add("coconuts", function(context)
 		field,
 		2.5,
 		64,
-		context.XFlame == true,
+		context.CenterFarm == true or context.XFlame == true,
 		nil,
 		if convert then Manager.Priorities.preciseavoid else nil
 	)

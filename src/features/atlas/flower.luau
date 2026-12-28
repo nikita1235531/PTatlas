@@ -17,6 +17,10 @@ const StateConfig = require("@s/core/config").State
 const ATTEMPTS = 100
 
 return function(context)
+	if context.CenterFarm and not context.Avoid then
+		const walkCenter = require("@s/tasks/farm/center_walk")
+		return walkCenter(context)
+	end
 	const field = State.FieldName
 	const area = not context.Loot and not context.IgnoreField and State.FarmArea
 	const bounded = area and area.field == field

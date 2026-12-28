@@ -1,11 +1,11 @@
 -- Copyright (C) 2026 Chris12089
 -- SPDX-License-Identifier: AGPL-3.0-only
 -- Atlas BSS 5577091, src/tasks/farm/tokens/25.tokenlink.luau
--- PTatlas adaptation: shared task registration and optional map bounds.
+-- PTatlas adaptation: shared token pickup confirmation, retries and map bounds.
 const Inside = require("@s/features/atlas/inside")
 const State = require("@s/state")
 
-const FarmParticle = require("@s/movement").FarmParticle
+const Walk = require("@s/movement/token_walk")
 const CheckRange = require("@s/tasks/farm/check_range")
 const Hit = require("@s/utils/hit")
 
@@ -43,14 +43,14 @@ return function(context)
 
 		if
 			nearestd and distance >= nearestd
-			or context.XFlame and not CheckRange(pos, context.Origin, context.Range)
+			or (context.CenterFarm or context.XFlame) and not CheckRange(pos, context.Origin, context.Range)
 			or context.Avoid and Hit(context.Avoid, start_pos, pos)
 		then
 			continue
 		end
 
 		const token = TokensIdMap[i]
-		if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+		if not Walk.Reachable(token, math.sqrt(distance), speed, now) then
 			continue
 		end
 
@@ -59,5 +59,5 @@ return function(context)
 		nearestd = distance
 	end
 
-	return if nearest and id then FarmParticle(nearest, 4, bucket, id, true) else true
+	return if nearest and id then Walk.Collect(context, nearest, bucket, id) else true
 end

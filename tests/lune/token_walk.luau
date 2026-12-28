@@ -117,7 +117,9 @@ for _, fps in { 10, 15, 30, 60, 120 } do
 		end
 	end
 end
+cfg.smart_recovery = true
 trial("stuck", 30, 24, 8)
+assert(humanoid.Jump)
 assert(modules["@s/features/ai/session"].Stats.Detours == 2)
 trial("unconfirmed", 30, 24, 3)
 trial("cancel", 30, 24, 8)
@@ -162,6 +164,29 @@ expect(2)
 spawn(2, 6)
 root.AssemblyLinearVelocity = V.new(20, 0, 0)
 expect(2)
+-- A pickup underfoot never confirms. Switch to a live pickup in the same pass.
+root.AssemblyLinearVelocity=V.zero
+spawn(1,0)
+spawn(2,8)
+cfg.smart_combo=false
+modules["@s/movement/token_walk"].Collect=walk.Collect
+function step:Wait()
+	now+=dt
+	assert(now<2)
+	root.Position+=movement*(humanoid.WalkSpeed*dt)
+	if (root.Position-field.Token[2]).Magnitude<=1.1 then
+		field.Token[2],records[2]=nil,nil
+	end
+	return dt
+end
+assert(tasks.token({}) and records[1] and not records[2] and root.Position.X>6)
+assert(not walk.Reachable(records[1],0,20,now))
+now+=1
+root.Position=V.zero
+function step:Wait() now+=dt return dt end
+assert(not walk.Collect({},V.zero,field.Token,1))
+assert(not walk.Reachable(records[1],0,20,now+0.7))
+assert(walk.Reachable(records[1],0,20,now+1.4))
 local waypoint
 local blocked = false
 modules["@s/movement"] = {
@@ -172,7 +197,54 @@ modules["@s/movement"] = {
 }
 modules["@s/movement/pathfinding"] = {}
 modules["@s/movement/pathfinding/mesh_cache"] = {}
+state.Active=true
+cfg.autofarm=true
+local manager=modules["@s/core/manager"]
+manager.Priorities={combo=24}
+modules["@s/tasks/farm/center_walk"]=loadModule("tasks/farm/center_walk")
+loadModule("tasks/farm/10.center")
 loadModule("tasks/farm/avoid/35.flower")
+cfg.farm_center,cfg.center_radius=true,16
+for _,fps in {10,30,60} do
+	for _,speed in {16,80} do
+		humanoid.WalkSpeed=speed
+		root.Position=V.new(22,0,-20)
+		local ctx={}
+		local start=now
+		function step:Wait()
+			now+=1/fps
+			assert(now-start<8)
+			root.Position+=movement*(speed/fps)
+			return 1/fps
+		end
+		assert(tasks.center(ctx) and ctx.Range==16 and ctx.Origin==V.zero)
+		assert(root.Position.Magnitude<=1.5 and movement==V.zero)
+		for _=1,8 do
+			assert(tasks.flower(ctx))
+			assert(root.Position.Magnitude<=5.1)
+		end
+		spawn(1,21,now+30)
+		spawn(2,7,now+10)
+		local original=modules["@s/movement/token_walk"].Collect
+		modules["@s/movement/token_walk"].Collect=function(_,_,_,id) chosen=id return true end
+		expect(2,ctx)
+		modules["@s/movement/token_walk"].Collect=original
+	end
+end
+state.FarmArea={field="Test",center=V.new(-12,0,0),size=V.new(16,0,16)}
+local custom={}
+assert(tasks.center(custom) and (root.Position-custom.Origin).Magnitude<=1.5 and custom.Range<7)
+state.FarmArea=nil
+local cancelled={}
+function step:Wait() cancelled.Cancelled=true return 0.1 end
+assert(not tasks.center(cancelled) and movement==V.zero)
+for _,ctx in {{Loot=true},{Avoid={}},{IgnoreField=true},{Origin=V.zero,Range=40}} do
+	assert(tasks.center(ctx) and not ctx.CenterFarm)
+end
+cfg.farm_center=false
+assert(tasks.center({}))
+root.Position=V.zero
+print("Center return, short sweeps, radius, map selection, hazards and cancellation passed")
 local visited = {}
 for _ = 1, 60 do
 	assert(tasks.flower({}))

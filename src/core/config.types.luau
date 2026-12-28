@@ -98,6 +98,8 @@ export type StateConfig = {
 	quantity_2: number,
 	field: string,
 	autofarm: boolean,
+	farm_center: boolean,
+	center_radius: number,
 	gummy_star: boolean,
 	blooms: boolean,
 	petals: boolean,

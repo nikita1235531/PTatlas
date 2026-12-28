@@ -5,6 +5,7 @@ const StateConfig = require("@s/core/config").State
 const Bucket = require("@s/listeners/state").Items.ComboCoconut
 
 const GetField = require("@s/tasks/farm/get_field")
+const CheckRange = require("@s/tasks/farm/check_range")
 const Hit = require("@s/utils/hit")
 
 const GetBuffInfo = require("@s/remotes").GetBuffInfo
@@ -36,6 +37,7 @@ Manager.Add("combo", function(context, background: boolean?)
 	local nearest
 
 	for pos, data in Bucket do
+		if context.CenterFarm and not CheckRange(pos, context.Origin, context.Range) then continue end
 		if GetField(pos, data, Bucket, pos) ~= field then
 			continue
 		end

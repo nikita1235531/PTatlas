@@ -1,0 +1,29 @@
+const Manager = require("@s/core/manager")
+const State = require("@s/state")
+const Config = require("@s/core/config").State
+const WalkCenter = require("@s/tasks/farm/center_walk")
+const CheckRange = require("@s/tasks/farm/check_range")
+
+-- Run before the first reorderable pickup. Keep hazards and special objectives independent.
+Manager.Add("center", function(context)
+	if not Config.farm_center or context.Loot or context.IgnoreField or context.Avoid
+		or context.Origin or context.Range or context.ComboField then return true end
+	const area = State.FarmArea
+	const selected = area and area.field == State.FieldName
+	const center = if selected then area.center else State.FieldPosition
+	const size = if selected then area.size else State.FieldSize
+	if not center or not size then return true end
+	const radius = math.min(Config.center_radius or 16, size.X * 0.4, size.Z * 0.4)
+	context.CenterFarm = true
+	context.Origin, context.Range = center, radius
+	if not CheckRange(State.Root.Position, center, math.min(6, radius * 0.5)) then
+		const reached = WalkCenter(context, true)
+		if not reached and Config.smart_recovery and State.Humanoid.Health > 0 and not context.Cancelled and not context.Cancelled2 then
+			State.Humanoid.Jump = true
+		end
+		-- A blocked return must still allow reachable pickups on this pass.
+	end
+	return not context.Cancelled and not context.Cancelled2
+end, true, nil, Manager.Priorities.combo - 1)
+Manager.EnabledTasks.center = true
+return nil

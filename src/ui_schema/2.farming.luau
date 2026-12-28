@@ -24,6 +24,8 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				Values = Field.List,
 			}),
 			UI.Switch("Autofarm", "autofarm", false),
+			UI.Switch("Farm in center", "farm_center", true),
+			UI.Slider("Center radius", "center_radius", 6, 35, 16),
 		}, { Enabled = true }),
 
 		UI.Folder("Farm Settings", {

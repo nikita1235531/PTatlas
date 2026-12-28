@@ -31,7 +31,7 @@ const function choose(context: Types.Context): { Candidate }
 	const pace = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
 	const speed = State.Humanoid.WalkSpeed
 	const now = os.clock()
-	const restrict = not context.Loot and not context.Avoid and (Config.balloons or Config.marks)
+	const restrict = not context.CenterFarm and not context.Loot and not context.Avoid and (Config.balloons or Config.marks)
 	const options: { Candidate } = {}
 	const ai = Config.ai_enabled
 	const limit = if Session.Limited(Config) then 7 elseif ai then Config.perf_candidates else 8
@@ -171,7 +171,13 @@ Manager.Add("token", function(context)
 	if not target then
 		return true
 	end
-	return Walk.Collect(context, target.Pos, target.Source, target.Id, path)
+	if Walk.Collect(context, target.Pos, target.Source, target.Id, path) then return true end
+	if context.Cancelled or context.Cancelled2 or State.Humanoid.Health <= 0 then return false end
+	-- Re-evaluate positions, hazards and deadlines once before yielding to the queue.
+	const alternate = choose(context)
+	const nextTarget = alternate[1]
+	if not nextTarget or nextTarget.Id == target.Id then return false end
+	return Walk.Collect(context, nextTarget.Pos, nextTarget.Source, nextTarget.Id, alternate)
 end, true)
 
 Manager.EnabledTasks.token = true
