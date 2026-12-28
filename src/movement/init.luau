@@ -160,7 +160,7 @@ GummyLeave = function(): boolean
 		end
 	else
 		State.Humanoid.Health = 0
-		Player.CharacterAdded:Wait()
+		if not State.WaitForRespawn() then return false end
 		task.wait(1)
 	end
 

@@ -33,7 +33,7 @@ const function should_skip(skip_conditions: { Types.TaskSkipCondition? }): boole
 end
 
 const function running(): boolean
-	return State.Active and StateConfig.autofarm and State.Humanoid.Health > 0
+	return State.Active and StateConfig.autofarm and State.Character == Player.Character and State.Humanoid.Health > 0 and State.Root.Parent ~= nil
 end
 
 const function run_task(data: Types.Task, fallback: boolean): (boolean | string)?
@@ -67,6 +67,7 @@ const function run_task(data: Types.Task, fallback: boolean): (boolean | string)
 		return result
 	end
 
+	require("@s/core/diagnostics").Record(data.Name, result)
 	const now = os.clock()
 	const last = last_task_error[data.Name]
 
@@ -122,8 +123,7 @@ const function Start(selector)
 				continue
 			end
 			if State.Humanoid.Health == 0 then
-				Player.CharacterAdded:Wait()
-				task.wait(1)
+				task.wait(0.2)
 				continue
 			end
 
@@ -142,7 +142,7 @@ const function Start(selector)
 					then
 						-- stylua: ignore start
 						const result = run_task(data, false)
-						if result == "farm" then run_fallback() end
+						if result == "farm" and running() and not Context.Cancelled then run_fallback() end
 						State.Task1 = nil
 						-- stylua: ignore end
 

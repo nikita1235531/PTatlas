@@ -1,5 +1,11 @@
 -- Only translate display strings. Keep IDs, game values and tab names stable.
 const labels: { [string]: string } = {
+	["Diagnostics"] = "Диагностика",
+	["Runtime"] = "Состояние",
+	["Error log"] = "Журнал ошибок",
+	["Clear log"] = "Очистить журнал",
+	["Task"] = "Задача",
+	["Errors"] = "Ошибки",
 	["Theme"] = "Тема",
 	["Theme by field"] = "Тема по цвету поля",
 	["Farm HUD"] = "Панель фарма",

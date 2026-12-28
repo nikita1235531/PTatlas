@@ -10,5 +10,6 @@ return {
 	require("@s/ui_schema/8.webhook"),
 	require("@s/ui_schema/9.settings"),
 	require("@s/ui_schema/10.config"),
+	require("@s/ui_schema/13.diagnostics"),
 	_G.dev and require("@s/ui_schema/11.dev") or nil,
 }

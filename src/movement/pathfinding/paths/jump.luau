@@ -10,7 +10,7 @@ const Jump = Movement.Jump
 
 const function Reset(_target: Vector3): boolean
 	State.Humanoid.Health = 0
-	Player.CharacterAdded:Wait()
+	if not State.WaitForRespawn() then return false end
 
 	task.wait(1)
 	return not Stopped(State.Humanoid)

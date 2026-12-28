@@ -25,8 +25,10 @@ const function Add<R...>(name: string, fn: () -> R...)
 		end
 
 		if not ok then
-			const notify = assert(State.Notify)
-			notify(`Task Failed`, `{name}: {err}`, { Type = "error", Persistent = true })
+			require("@s/core/diagnostics").Record(name, err)
+			if not State.Notify or not pcall(State.Notify, "Task Failed", `{name}: {err}`, { Type = "error", Persistent = true }) then
+				warn(name, err)
+			end
 		end
 	end)
 

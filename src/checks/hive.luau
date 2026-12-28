@@ -23,7 +23,7 @@ const function claimhive(i: number): boolean
 			end
 
 			if State.Humanoid.Health == 0 then
-				Player.CharacterAdded:Wait()
+				if not State.WaitForRespawn() then return false end
 				task.wait(1)
 			end
 

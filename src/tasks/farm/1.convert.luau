@@ -49,7 +49,8 @@ end
 
 const function reset()
 	State.Humanoid.Health = 0
-	Player.CharacterAdded:Wait()
+	if not State.WaitForRespawn() then return end
+	Context.Cancelled2 = nil
 	Context.Cancelled = nil
 	task.wait(1)
 end

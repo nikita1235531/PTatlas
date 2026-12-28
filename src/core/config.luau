@@ -140,7 +140,7 @@ const function SaveConfig(now: boolean?, force: boolean?): (boolean, string?)
 		if not changed then return true, nil end
 
 		const ok, err = WriteConfig(State.ActiveConfig)
-		if not ok then return false, err end
+		if not ok then require("@s/core/diagnostics").Record("Config", err) return false, err end
 		changed = false
 	else
 		changed = true
@@ -171,6 +171,7 @@ const function run_action(id: string, value: ConfigValue?, old: ConfigValue?, lo
 	const ok, err = pcall(action, value, old, loaded)
 
 	if not ok then
+		require("@s/core/diagnostics").Record(id, err)
 		const notify = State.Notify
 		if notify then
 			notify(`Action Failed: {id}`, tostring(err), { Type = "error" })

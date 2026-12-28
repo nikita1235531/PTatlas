@@ -83,6 +83,7 @@ export type Context = {
 export type State = {
 	read Context: Types.Context,
 	Active: boolean,
+	WaitForRespawn: () -> boolean,
 	Bees: number,
 
 	Character: Model,
@@ -120,7 +121,19 @@ const character = Player.Character or Player.CharacterAdded:Wait() :: Model
 const humanoid = character:WaitForChild("Humanoid") :: Humanoid
 const root = character:WaitForChild("HumanoidRootPart") :: RootPart
 
-const State: State = {
+local State: State
+local function waitForRespawn(): boolean
+	local deadline = os.clock() + 30
+	repeat
+		if State.Character == Player.Character and State.Humanoid.Health > 0 and State.Root.Parent then return true end
+		task.wait(0.1)
+	until os.clock() >= deadline
+	require("@s/core/diagnostics").Record("Respawn", "Timeout")
+	return false
+end
+
+State = {
+	WaitForRespawn = waitForRespawn,
 	Context = {},
 	Active = true,
 	Bees = 0,
@@ -140,12 +153,15 @@ const State: State = {
 
 const function died()
 	State.SprinklersField = nil
+	State.StopDig = nil
+	State.Context.Cancelled2 = true
 	State.Context.Cancelled = true
 end
 
 const function set_state(character: Model)
 	const humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	const root = character:WaitForChild("HumanoidRootPart") :: RootPart
+	if Player.Character ~= character then return end
 	Listeners.Add("died", humanoid.Died:Connect(died))
 
 	State.Character = character
@@ -155,4 +171,8 @@ end
 
 Listeners.Add("died", humanoid.Died:Connect(died))
 Listeners.Add("character", Player.CharacterAdded:Connect(set_state))
+Listeners.Add("removing", Player.CharacterRemoving:Connect(function(old)
+	if State.Character == old then died() end
+end))
+if Player.Character and Player.Character ~= State.Character then task.spawn(set_state, Player.Character) end
 return State
