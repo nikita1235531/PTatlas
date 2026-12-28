@@ -9,6 +9,7 @@ const AddPadding = Utils.AddPadding
 const AddListLayout = Utils.AddListLayout
 
 const NAV_HEIGHT = 23
+const PAGE_GUTTER = 6
 
 export type NavGroup = {
 	Button: TextButton,
@@ -87,12 +88,14 @@ const function clone_tab_page()
 	tab.ScrollingDirection = Enum.ScrollingDirection.Y
 	tab.VerticalScrollBarInset = Enum.ScrollBarInset.None
 	tab.Size = UDim2.fromScale(1, 1)
-	AddPadding(tab, { Bottom = 12, Top = 5, Left = 6, Right = 6 })
+	AddPadding(tab, { Bottom = 12, Top = 5 })
 
 	const box = Instance.new("Frame")
 	box.BackgroundTransparency = 1
 	box.BorderSizePixel = 0
-	box.Size = UDim2.fromScale(1, 0)
+	-- ScrollingFrame padding can shift a full-width child past the scrollbar.
+	box.Position = UDim2.fromOffset(PAGE_GUTTER, 0)
+	box.Size = UDim2.new(1, -2 * PAGE_GUTTER, 0, 0)
 	box.AutomaticSize = Enum.AutomaticSize.Y
 	AddListLayout(box, 7)
 	box.Parent = tab
@@ -155,8 +158,13 @@ const function tween_button(target: TextButton, transparency: number)
 end
 
 const function set_page_visible(page: TabPageInstance, parent: Instance, visible: boolean)
-	page.Visible = visible
-	page.Parent = if visible then parent else nil
+	if visible then
+		page.Parent = parent
+		page.Visible = true
+	else
+		page.Visible = false
+		page.Parent = nil
+	end
 end
 
 return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?, use_nav_bar: boolean?)

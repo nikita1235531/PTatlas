@@ -128,7 +128,9 @@ end
 
 return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> ())
 	const page = tab.Left
-	const root = block(page.Frame, WHITE, 0)
+	const host = page.Frame
+	const root = block(host, WHITE, 0)
+	root.Size = UDim2.fromScale(1, 0)
 	root.Name = "Overview"
 	root.BackgroundTransparency = 1
 	const function index(name: string, target: GuiObject, kind: Types.SearchKind)
@@ -381,9 +383,13 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	index("Dashboard · Copy link", copy_link, "Button")
 	index("Copy Discord", copy_discord, "Button")
 
+	-- The host owns the width. Overview starts with zero height and cannot
+	-- provide its own initial measurements while the tab is detached.
+	local lastWidth = 0
 	const function layout()
-		const width = math.floor(root.AbsoluteSize.X)
-		if width <= 0 then return end
+		const width = math.floor(host.AbsoluteSize.X)
+		if width <= 0 or width == lastWidth then return end
+		lastWidth = width
 		const dims = HomeLayout(width)
 		for i, pair in totals do
 			const x = dims.Inset + dims.Span * (i-1)
@@ -430,9 +436,9 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		copy_discord.Size = copy_link.Size
 	end
 	const function enter()
-		if not page.Visible or not Motion.Enabled() then
-			return
-		end
+		if not page.Visible then return end
+		layout()
+		if not Motion.Enabled() then return end
 
 		shine.Offset = Vector2.new(-1, 0)
 		Motion.Play(shine, SHINE, { Offset = Vector2.new(1, 0) })
@@ -440,8 +446,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		Motion.Play(scale, POP, { Scale = 1 })
 	end
 
-	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	host:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	page:GetPropertyChangedSignal("Visible"):Connect(enter)
-	layout()
 	enter()
 end
