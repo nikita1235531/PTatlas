@@ -1,3 +1,4 @@
+const Director = require("@s/features/ai/director")
 const Controller = require("@s/features/ai/controller")
 const Player = require("@s/services").LocalPlayer
 const Tasks = require("@s/core/tasks")
@@ -42,6 +43,14 @@ local honey_start = last_honey
 local start = os.clock()
 local previous = start
 local previousField: string? = nil
+
+Tasks.Add("strategy", function()
+	while true do
+		local ok, err = pcall(Director, os.clock())
+		if not ok then warn("PTatlas strategy", err) end
+		task.wait(if not ok then 10 elseif Config.State.perf_slow then 2 else 1)
+	end
+end)
 
 Tasks.Add("home", function()
 	while true do

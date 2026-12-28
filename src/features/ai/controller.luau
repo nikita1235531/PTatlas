@@ -103,8 +103,10 @@ local function tick(now, field, dt, honey, continuous)
 		if selected then Config.Set("ai_mode", selected) end
 	end
 	local stats = Player.CoreStats
-	local eta = Analytics.Forecast(if cfg.smart_bag then field else nil, stats.Pollen.Value, stats.Capacity.Value, dt)
-	publish("report_bag", Text("Full in") .. "  " .. (if eta then Format.FormatTime(eta) else "—"))
+	local eta = Analytics.Forecast(if cfg.smart_bag or cfg.smart_convert then field else nil, stats.Pollen.Value, stats.Capacity.Value, dt)
+	Session.Stats.ETA = eta
+	Session.Stats.ETAField = field
+	publish("report_bag", Text("Full in") .. "  " .. (if cfg.smart_bag and eta then Format.FormatTime(eta) else "—"))
 	publish("report_minute", Text("Tokens per minute") .. "   " .. Analytics.Minute(stamp))
 	publish("smart_status", Text(if cfg.smart_hive and not selected then "Waiting for hive" else cfg.ai_mode)
 		.. (if cfg.smart_boost and boosted then "  ·  " .. Text("Boost active") else ""))

@@ -6,6 +6,7 @@ local field = { TokenLink = {}, TreatToken = {}, Token = {}, BuffToken = {}, Pri
 local records = {}
 local chosen, selectToken
 local modules = {
+	["@s/features/ai/strategy"] = require("../../src/features/ai/strategy"),
 	["@s/utils/constants/bear_morph"] = require("../../src/utils/constants/bear_morph"),
 	["@s/types"] = {},
 	["@s/core/config"] = { State = config },
@@ -93,6 +94,14 @@ config.token_order = "Token Link|Inspire|Focus"
 expect(4)
 config.token_order = "Inspire|Focus|Token Link"
 expect(1)
+config.ai_enabled,config.smart_priority,config.ai_refresh=true,true,4
+modules["@s/remotes"].GetBuffTile=function() return {TimerDur=40,TimerStart=-39} end
+loadModule("src/tasks/farm/tokens/26.prioritytoken.luau")
+expect(2)
+expect(1,true)
+config.smart_priority=false
+modules["@s/remotes"].GetBuffTile=function() return {TimerDur=40,TimerStart=0} end
+loadModule("src/tasks/farm/tokens/26.prioritytoken.luau")
 field.TokenLink[4] = nil
 config.token_order = "Focus|Inspire"
 expect(2)

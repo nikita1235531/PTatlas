@@ -55,6 +55,10 @@ for _, obj in instances do
 	if obj.kind=="ImageLabel" then assert(obj.Visible and obj.Image=="flower") end
 end
 assert(focus.Position.X.Offset==162 and focus.Position.Y.Offset==112 and focus.stroke.Thickness==2)
+local coords, magnified = draw("A",center,size,6,cfg,{zoom=3,x=20,y=-5})
+local px, py = coords(center)
+assert(px==182 and py==107 and magnified==6 and #instances==628)
+assert(focus.Position.X.Offset==px and focus.Position.Y.Offset==py and instances[1].Size.X.Scale==3)
 focus.MouseEnter.fire()
 assert(info:find("Focus") and info:find("995"))
 focus.Activated.fire()

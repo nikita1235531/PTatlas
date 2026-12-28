@@ -9,6 +9,7 @@ local restore: ((boolean) -> ())?
 
 const function run(character: Model, humanoid: Humanoid, root: BasePart, path: Types.Path, _first: number, last: number, cancelled: (() -> boolean)?): boolean
 	local finished = false
+	local visual = nil
 	const function valid()
 		return not finished and not (cancelled and cancelled()) and State.Active and State.Character == character and State.Root == root and State.Humanoid == humanoid
 			and character.Parent ~= nil and root.Parent == character and humanoid.Parent == character
@@ -21,6 +22,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 	local clearFrame = root.CFrame
 	local added: RBXScriptConnection?
 	const function remember(part: Instance)
+		if visual then visual.Hide(part) end
 		if part:IsA("BasePart") and original[part] == nil then
 			original[part] = part.CanCollide
 		end
@@ -75,6 +77,10 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 			const distance = delta.Magnitude
 			const horizontal = delta * Vector3.new(1, 0, 1)
 			if horizontal.Magnitude > 0.001 then forward = horizontal.Unit end
+			if Config.tween_storm then
+				const ok, model = pcall(require("@s/movement/storm_shadow"), character, position, delta)
+				if ok then visual = model else warn("Storm Shadow", model) end
+			end
 			local travelled = 0
 			while travelled < distance do
 				const dt = Step:Wait()
@@ -90,6 +96,12 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 				travelled = math.min(distance, travelled + dt * math.clamp(Config.route_tween_speed or 24, 8, 100))
 				const here = position:Lerp(target, travelled / distance)
 				place(CFrame.lookAt(here, here + forward))
+				if visual then
+					if not Config.tween_storm or not pcall(visual.Move, here, dt) then
+						visual.Close()
+						visual = nil
+					end
+				end
 			end
 			if not clear() then
 				return false
@@ -104,6 +116,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 		finished = true
 		restore = nil
 		if added then added:Disconnect() end
+		if visual then visual.Close() end
 		if not reached and State.Root == root and root.Parent == character and character.Parent
 			and humanoid.Health > 0 and not root.Anchored then
 			const ok, free = pcall(clear)

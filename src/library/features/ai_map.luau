@@ -14,13 +14,21 @@ const function publish(id: string, value: string)
 end
 
 return function(ui, folder)
+	const panel = Instance.new("Frame")
+	panel.Name = "RoutePanel"
+	panel.Size = UDim2.new(1, -11, 0, 248)
+	panel.BackgroundTransparency = 1
+	panel.Parent = folder.Box
+	local nextUpdate, nextResources = 0, 0
 	const map = Instance.new("Frame")
 	map.Name = "RouteMap"
-	map.Size = UDim2.new(1, -11, 0, 214)
+	map.Size = UDim2.new(1, 0, 0, 214)
+	map.ClipsDescendants = true
 	map.BorderSizePixel = 0
 	map.BackgroundColor3 = Utils.ObjectColor
 	Utils.AddCorner(map, 7)
-	map.Parent = folder.Box
+	map.Parent = panel
+	const zoom = require("@s/library/features/map_zoom")(panel, map, function() nextUpdate = 0 end)
 	const function shape(color, size, z)
 		const node = Instance.new("Frame")
 		node.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -45,12 +53,11 @@ return function(ui, folder)
 	end
 
 	const function preview()
-		require("@s/library/show_if").SetVisible(map, Config.State.perf_preview, false)
+		require("@s/library/show_if").SetVisible(panel, Config.State.perf_preview, false)
 		if not Config.State.perf_preview then publish("map_info", "") end
 	end
 	map.Destroying:Once(Config.Subscribe("perf_preview", preview))
 	preview()
-	local nextUpdate, nextResources = 0, 0
 	const connection = Services.RunService.PreRender:Connect(function(dt)
 		const cfg = Config.State
 		if Session.Frame(dt, cfg) and ui.Main.Visible and State.SelectedTab and State.SelectedTab.Name == "AI" then
@@ -71,6 +78,8 @@ return function(ui, folder)
 			)
 		end
 		const now = os.clock()
+		if not panel.Visible or not ui.Main.Visible or not folder.Box.Visible or not folder.Instance.Visible
+			or not State.SelectedTab or State.SelectedTab.Name ~= "AI" or not ui.Screen.Enabled then zoom(nil) end
 		if now < nextUpdate then
 			return
 		end
@@ -101,11 +110,11 @@ return function(ui, folder)
 		publish("ai_success", `{Prefs.Text("Pickups")}   {stats.Pickups}/{stats.Attempts}   {pct}`)
 		publish("ai_hpm", `{Prefs.Text("Honey per minute")}   {Format(stats.Rate)}`)
 		publish("ai_detours", `{Prefs.Text("Detours")}   {stats.Detours}`)
-		if not map.Visible or not zone or not zone:IsA("BasePart") or map.AbsoluteSize.X < 25 then
+		if not panel.Visible or not zone or not zone:IsA("BasePart") or map.AbsoluteSize.X < 25 then
 			return
 		end
 		const center, size = zone.Position, zone.Size
-		const coords, scale = fieldView(field, center, size, now, cfg)
+		const coords, scale = fieldView(field, center, size, now, cfg, zoom(field))
 		const function project(pos)
 			return Vector2.new(coords(pos))
 		end
@@ -122,7 +131,7 @@ return function(ui, folder)
 				heat[i] = tile
 				const at = project(cell.pos)
 				tile.Position = UDim2.fromOffset(at.X, at.Y)
-				tile.Size = UDim2.fromOffset(math.min(24, 15 * scale), math.min(24, 15 * scale))
+				tile.Size = UDim2.fromOffset(15 * scale, 15 * scale)
 				tile.BackgroundColor3 = Color3.fromRGB(57, 98, 197):Lerp(Color3.fromRGB(255, 158, 54), cell.rate / math.max(1, peak))
 				tile.BackgroundTransparency = 0.58
 				tile.Visible = true

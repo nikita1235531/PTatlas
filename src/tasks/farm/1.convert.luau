@@ -1,3 +1,5 @@
+const Stats = require("@s/features/ai/session").Stats
+const Strategy = require("@s/features/ai/strategy")
 const Types = require("@s/types")
 const Manager = require("@s/core/manager")
 const StateConfig = require("@s/core/config").State
@@ -20,13 +22,20 @@ const RunService = Services.RunService
 const Player = Services.LocalPlayer
 
 local lastfull: number?
+const function limit(percent: number): number
+	local maximum = StateConfig.convert_honey_at
+	if not StateConfig.ai_enabled or not StateConfig.convert_honey or not StateConfig.smart_convert then return maximum end
+	return Strategy.Threshold(maximum, percent, if Stats.ETAField == State.FieldName then Stats.ETA else nil,
+		Stats.Boost ~= nil, Stats.Preparing and Stats.PlanField == State.FieldName)
+end
+
 const function get_bag_percentage(): number
 	const pollen = Player.CoreStats.Pollen.Value
 	const capacity = Player.CoreStats.Capacity.Value
-	const percentage = pollen / capacity * 100
+	const percentage = if capacity > 0 then pollen / capacity * 100 else 0
 
 	if StateConfig.convert_wait then
-		const full_at = math.min(StateConfig.convert_honey_at, 95)
+		const full_at = math.min(limit(percentage), 95)
 
 		if not lastfull and percentage >= full_at then
 			lastfull = os.clock()
@@ -223,7 +232,7 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 
 	if
 		(balloon or StateConfig.convert_honey)
-		and bag_percentage >= StateConfig.convert_honey_at
+		and bag_percentage >= limit(bag_percentage)
 		and (
 			not StateConfig.convert_field
 			or lastfull == 0

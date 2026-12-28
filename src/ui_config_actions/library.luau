@@ -8,6 +8,15 @@ const OnChange = Config.OnChange
 return function(library: Types.UI)
 	require("@s/features/ai/controller").Start(library.Screen)
 	require("@s/features/ai/graphics")(library.Screen)
+	local function preloadStorm()
+		if StateConfig.route_tween and StateConfig.tween_storm then
+			require("@s/movement/storm_mesh").Preload()
+		end
+	end
+	library.Screen.Destroying:Once(Config.Subscribe("route_tween",preloadStorm))
+	library.Screen.Destroying:Once(Config.Subscribe("tween_storm",preloadStorm))
+	preloadStorm()
+
 	-- Interrupt a running walk as soon as the user switches travel modes.
 	library.Screen.Destroying:Once(Config.Subscribe("route_tween", function()
 		local state = require("@s/state")

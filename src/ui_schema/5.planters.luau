@@ -118,6 +118,8 @@ const NECTARS = {
 return UI.Tab("Planters", "rbxassetid://10747362748", {
 	UI.Folder("Planters", {
 		UI.Switch("Auto Planters", "planters_enabled", false),
+		UI.Switch("Harvest all at 100%", "planters_full", true),
+		UI.Label("", "planter_status"),
 		UI.Dropdown("Method", "planters_method", { "Manual", "Nectar", "Cycles" }, "Manual", { Width = 250 }),
 	}, { Enabled = true }),
 

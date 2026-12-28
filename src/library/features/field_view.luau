@@ -69,9 +69,18 @@ return function(map, publish)
 		active[token] = nil
 		table.insert(free, marker)
 	end
-	local function update(field, center, size, now, cfg)
+	local function update(field, center, size, now, cfg, view)
 		local dimensions = map.AbsoluteSize
-		local project, scale = Plot.Layout(center, size, dimensions.X, dimensions.Y)
+		local base, scale = Plot.Layout(center, size, dimensions.X, dimensions.Y)
+		local zoom = if view then view.zoom else 1
+		local dx = dimensions.X * (1-zoom)/2 + (if view then view.x else 0)
+		local dy = dimensions.Y * (1-zoom)/2 + (if view then view.y else 0)
+		flowers.Position = UDim2.fromOffset(dx, dy)
+		flowers.Size = UDim2.fromScale(zoom, zoom)
+		local function project(pos)
+			local x, y = base(pos)
+			return dx + x*zoom, dy + y*zoom
+		end
 		local root = workspace:FindFirstChild("Flowers")
 		if cached ~= field or source ~= root or bounds ~= dimensions or now >= refresh then
 			local rescan = cached ~= field or source ~= root or now >= refresh
@@ -98,8 +107,9 @@ return function(map, publish)
 				tile.Parent = flowers
 				tiles[i] = tile
 			end
-			tile.Position = UDim2.fromOffset(project(cell.pos))
-			tile.Size = UDim2.fromOffset(math.max(2, cell.width*scale - 0.5), math.max(2, cell.depth*scale - 0.5))
+			local x, y = base(cell.pos)
+			tile.Position = UDim2.fromScale(x/dimensions.X, y/dimensions.Y)
+			tile.Size = UDim2.fromScale(math.max(2, cell.width*scale - 0.5)/dimensions.X, math.max(2, cell.depth*scale - 0.5)/dimensions.Y)
 			tile.Image = cell.image
 			tile.ImageColor3 = cell.tint or Color3.new(1,1,1)
 			tile.BackgroundColor3 = cell.color
@@ -134,7 +144,7 @@ return function(map, publish)
 			if not marker.live then release(token, marker) end
 		end
 		describe()
-		return project, scale
+		return project, scale * zoom
 	end
 	return update
 end

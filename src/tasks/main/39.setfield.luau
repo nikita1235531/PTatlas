@@ -1,10 +1,11 @@
+const Stats = require("@s/features/ai/session").Stats
 const Manager = require("@s/core/manager")
 const StateConfig = require("@s/core/config").State
 const Field = require("@s/movement/field")
 const State = require("@s/state")
 
 Manager.Add("setfield", function()
-	const field = StateConfig.field
+	const field = (StateConfig.ai_enabled and (Stats.PlanField or StateConfig.smart_field and Stats.AutoField)) or StateConfig.field
 
 	if field ~= State.FieldName then
 		Field.Set(field, true, true)

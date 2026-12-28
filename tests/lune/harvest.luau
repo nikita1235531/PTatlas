@@ -1,0 +1,80 @@
+local fs=require("@lune/fs")
+local V=require("@lune/roblox").Vector3
+local ready=require("../../src/features/planters").Ready
+local cfg={planters_enabled=true,planters_full=false,autofarm=true,planters_method="Manual",route_tween=true}
+local prefix="planters_manual_planter1_"
+cfg[prefix.."harvest"]=true
+cfg[prefix.."planter"]="Blue Clay Planter"
+cfg[prefix.."field1"]="X"
+cfg[prefix.."harvest_at_percentage"]=true
+cfg[prefix.."harvest_at"]=95
+cfg[prefix.."ignore_smoking"]=true
+local pot={id=11,mine=true,name="BlueClay",field="X",percent=95,age=20}
+assert(ready(cfg,pot))
+pot.smoking=true
+assert(not ready(cfg,pot))
+pot.smoking=false
+pot.percent=80
+assert(not ready(cfg,pot))
+cfg[prefix.."harvest_after_time"]=true
+cfg[prefix.."time_to_harvest"]=1
+pot.age=3601
+assert(ready(cfg,pot))
+pot.mine=false
+assert(not ready(cfg,pot))
+cfg.planters_method="Cycles"
+cfg.planters_cycles_cycle2_planter1="Blue Clay Planter"
+cfg.planters_cycles_cycle2_field1="X"
+cfg.planters_cycles_cycle2_harvest_at_percentage=true
+cfg.planters_cycles_cycle2_harvest_at=80
+pot.mine=true
+assert(ready(cfg,pot))
+cfg.planters_method="Nectar"
+cfg.planters_nectar_allowed_planters={["Plastic Planter"]=true}
+cfg.planters_nectar_fields_bl={}
+assert(not ready(cfg,pot))
+cfg.planters_full=true
+local status, run, elapsed, requests, confirm = "", nil, 0, 0, false
+local part = {Parent=true,Position=V.new(40,2,40),IsA=function(_,s) return s=="BasePart" end}
+local list = {{IsMine=true,ActorID=71,PotModel=part,GrowthPercent=1},{IsMine=false,ActorID=72,PotModel=part,GrowthPercent=1}}
+local root={Position=V.zero}
+local modules={
+	["@s/core/manager"]={Add=function(_,fn) run=fn end,Cancel=function() end},
+	["@s/core/config"]={State=cfg,OnChange=function() end,GetUpdateEvent=function() return function(v) status=v end end},
+	["@s/state"]={Root=root,Humanoid={Health=100}},
+	["@s/movement/field"]={Find=function() return "X" end,Set=function() end},
+	["@s/movement"]={Move=function(pos) root.Position=pos return true end},
+	["@s/movement/token_walk"]={},["@s/listeners/state"]={Items={TokensIdMap={}}},
+	["@s/remotes"]={Event={PlanterCollect=function(id)
+		assert(id==71 and (root.Position-part.Position).Magnitude<=9)
+		requests+=1
+		if confirm then list[1]=nil else part.Parent=nil end
+	end}},
+	["@s/features/planters"]={Ready=ready},["@s/library/preferences"]={Text=function(v) return v end},
+}
+local code=assert(loadstring(fs.readFile("src/tasks/main/22.planters.luau")))
+setfenv(code,setmetatable({
+	require=function(k) return assert(modules[k],k) end,
+	debug={getupvalue=function() return list end},os={clock=function() return elapsed end},
+	task={wait=function(dt) elapsed+=dt end},Vector3=V,
+},{__index=getfenv()}))
+code()
+run({})
+assert(requests==1 and status=="Harvest unconfirmed")
+part.Parent=true
+elapsed=10
+run({})
+assert(requests==1)
+local label={Text="Blue Clay Planter (100.0%)", IsA=function(_,kind) return kind=="TextLabel" end}
+local bulb={IsA=part.IsA,FindFirstChildWhichIsA=function() end,
+	FindFirstChild=function(self,name) if name=="TextLabel" then return label end return self end}
+list[1].GrowthPercent=nil
+list[1].Bulb=bulb
+elapsed=31
+confirm=true
+run({})
+assert(requests==2 and status=="Planter harvested")
+elapsed=80
+run({})
+assert(requests==2)
+print("Harvest rules, ownership, range, retry cooldown and confirmation passed")

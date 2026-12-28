@@ -6,6 +6,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Switch("Route Tween", "route_tween", false, {
 			Tooltip = "Fly directly to every destination. Your account may be banned.",
 		}),
+		UI.Switch("Storm Shadow model", "tween_storm", true, { ShowIf = { Id = "route_tween" } }),
 		UI.Slider("Tween Speed", "route_tween_speed", 8, 100, 24, { ShowIf = { Id = "route_tween" } }),
 		UI.Switch("Use Red Cannon", "cannon", false),
 		UI.Switch("Use Jump Shortcuts", "jump_shortcuts", false),

@@ -52,6 +52,30 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 			UI.Slider("Side step", "ai_side", 3, 10, 5),
 		}, { Right = true, Enabled_D = true }),
 	}),
+	UI.NavBar("Strategy", {
+		UI.Folder("Smart farming", {
+			UI.Switch("Smart Token Priority", "smart_priority", true),
+			UI.Switch("Smart Convert", "smart_convert", false),
+			UI.Switch("AI Recovery", "smart_recovery", true),
+			UI.Slider("Stuck timeout (s)", "recovery_time", 4, 30, 8),
+			UI.Label("", "recovery_status"),
+			UI.Switch("Auto Field", "smart_field", false),
+			UI.Dropdown("Fields to compare", "smart_fields", nil, {}, {
+				Field = true, Multiple = true, Values = function() return require("@s/movement/field").List() end,
+			}),
+			UI.Label("Empty list uses measured fields"),
+			UI.Label("", "auto_field_status"),
+		}, { Enabled = true }),
+		UI.Folder("Boost Planner", {
+			UI.Slider("Preparation (s)", "plan_delay", 10, 300, 60),
+			UI.Dropdown("Boost items", "plan_items", { "Oil", "Enzymes", "Glue", "Blue Extract", "Red Extract", "Tropical Drink" }, {}, { Multiple = true }),
+			UI.Slider("Keep each item", "plan_reserve", 0, 100, 5),
+			UI.Switch("Use selected items once", "plan_use", false),
+			UI.Button("Schedule boost", "plan_start"),
+			UI.Button("Cancel boost", "plan_stop"),
+			UI.Label("No boost scheduled", "plan_status"),
+		}, { Enabled = true, Right = true }),
+	}),
 	UI.NavBar("Priorities", {
 		UI.Folder("Farm Order", {
 			UI.Label("First enabled target has priority"),

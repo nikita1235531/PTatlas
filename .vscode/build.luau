@@ -35,6 +35,8 @@ if fs.isFile("priv/mesh_editor/main.luau") then
 	table.insert(outputs, "dist/mesh_editor.luau")
 end
 
+-- Keep the attribution in standalone bundles even when darklua strips comments.
+local credit = assert(fs.readFile("src/movement/storm_data.luau"):match("^(.-)return {"))
 for _, path in outputs do
 	local code = fs.readFile(path)
 	code = code:gsub(
@@ -43,5 +45,8 @@ for _, path in outputs do
 	)
 	code = code:gsub("\n[ \t]*\n[ \t\n]*", "\n\n")
 	code = code:gsub("[ \t]+\n", "\n")
+	if path == "dist/script.luau" or path == "dist/dev.luau" then
+		code = credit .. code
+	end
 	fs.writeFile(path, code)
 end

@@ -35,7 +35,7 @@ local function scenario(mode)
 		humanoid.RigType = r.Enum.HumanoidRigType.R6
 	end
 	local state = {Active = true, Character = character, Root = root, Humanoid = humanoid}
-	local config = {route_tween = true, route_tween_speed = 10}
+	local config = {tween_storm = true, route_tween = true, route_tween_speed = 10}
 	local fast = mode == "max" or mode == "cap"
 	if fast then config.route_tween_speed = if mode == "max" then 100 else 150 end
 	local tick = 0
@@ -60,7 +60,12 @@ local function scenario(mode)
 		end
 		return if fast then 0.01 else 0.1
 	end
+	local closed = 0
 	local mocks = {
+		["@s/movement/storm_shadow"] = function(_,origin,delta)
+			assert(origin == root.Position and delta.X == 8)
+			return { Move=function(pos) assert(pos.Z==0) end, Hide=function() end, Close=function() closed+=1 end }
+		end,
 		["@s/types"] = {}, ["@s/state"] = state, ["@s/core/config"] = {State = config},
 		["@s/services"] = {RunService = {PreSimulation = {Wait = waitStep}}},
 		["@s/movement/walk"] = {Stopped = function() return state.cancel or humanoid.Health == 0 end},
@@ -83,6 +88,7 @@ local function scenario(mode)
 	local path = {{Position = Vector3.new(4, 0, 50)}, {Position = Vector3.new(8, 0, 0)}}
 	local success = fast or mode == "pass" or mode == "r6"
 	assert(route.Run(character, humanoid, root, path, 1, 2) == success, mode)
+	assert(closed == 1, mode)
 	assert(root.CanCollide and not accessory.CanCollide and hat.CanCollide and not added, mode)
 	assert(humanoid.AutoRotate == (mode ~= "off") and warnings == (if mode == "error" then 1 else 0))
 	if fast then assert(tick == 8, mode) end

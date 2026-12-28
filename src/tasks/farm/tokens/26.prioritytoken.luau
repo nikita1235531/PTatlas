@@ -1,3 +1,4 @@
+const Strategy = require("@s/features/ai/strategy")
 const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
 const Manager = require("@s/core/manager")
@@ -23,7 +24,9 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 	const root = State.Root
 	const start_pos = root.Position
 
-	const speed = State.Humanoid.WalkSpeed
+	const speed = if StateConfig.route_tween then StateConfig.route_tween_speed else State.Humanoid.WalkSpeed
+	const dynamic = StateConfig.ai_enabled and StateConfig.smart_priority and not loot
+	const server_time = workspace:GetServerTimeNow()
 	const now = os.clock()
 
 	local ranks = {}
@@ -45,7 +48,13 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 
 		const record = TokensIdMap[i]
 		const name = record and record.PriorityName
-		const rank = if name and StateConfig.priority_tokens[name] then ranks[name] or 10000 else math.huge
+		local rank = if name and StateConfig.priority_tokens[name] then ranks[name] or 10000 else math.huge
+		if dynamic and source == bucket.BuffToken and speed > 0 then
+			const buff = bucket.BuffToken[i]
+			if buff then
+				rank = Strategy.Rank(math.min(rank, 15000), GetBuffTile(buff.Name), server_time + math.sqrt(distance)/speed, StateConfig.ai_refresh)
+			end
+		end
 		if
 			rank > bestRank or rank == bestRank and nearestd and distance >= nearestd
 			or context.XFlame and not CheckRange(pos, context.Origin, context.Range)
@@ -72,11 +81,11 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 	-- Read the profile at selection time so enabling or clearing priorities
 	-- also affects tokens already on the field. Keep their original buckets.
 	const selected = StateConfig.priority_tokens
-	if next(selected) then
+	if next(selected) or dynamic then
 		for _, source in { bucket.TokenLink, bucket.TreatToken } do
 			for i, pos in source do
 				const record = TokensIdMap[i]
-				if source == bucket.TokenLink or record and record.PriorityName and selected[record.PriorityName] then
+				if source == bucket.TokenLink and next(selected) or record and record.PriorityName and selected[record.PriorityName] then
 					consider(source, i, pos)
 				end
 			end
@@ -89,7 +98,9 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 		end
 		for i, buff in bucket.BuffToken do
 			const token = TokensIdMap[i]
-			if token and token.PriorityName and selected[token.PriorityName] then
+			if (token and token.PriorityName and selected[token.PriorityName]) or (dynamic and speed > 0
+				and CheckRange(buff.Pos, context.Origin, context.Range)
+				and Strategy.Rank(15000, GetBuffTile(buff.Name), server_time + (buff.Pos-start_pos).Magnitude/speed, StateConfig.ai_refresh) < 0) then
 				consider(bucket.BuffToken, i, buff.Pos)
 			end
 		end
@@ -100,10 +111,13 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 			consider(bucket.PriorityToken, i, pos)
 		end
 
+		if dynamic then
+			return if nearest and id then Walk.Collect(context, nearest, id_bucket, id) else true
+		end
+
 		const bucket_buff = bucket.BuffToken
 		local nearest_time, buff_dist
 
-		const server_time = workspace:GetServerTimeNow()
 		const prio_dist = nearestd
 
 		for i, data in bucket_buff do
