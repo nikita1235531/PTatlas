@@ -1,6 +1,7 @@
 const Types = require("@s/types")
 const State = require("@s/state")
 const StateConfig = require("@s/core/config").State
+const FieldNames = require("@s/movement/field").FieldNames
 
 const Search = require("@s/movement/pathfinding/search")
 const Blocked = require("@s/movement/pathfinding/route_rules")
@@ -98,6 +99,13 @@ const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boo
 	const character = State.Character
 	const humanoid = State.Humanoid
 	const root = State.Root
+
+	-- A field already has a landing point. Keep any offset supplied by the
+	-- caller and skip the walking mesh, jumps, cannon and glider entirely.
+	if StateConfig.route_tween and not waypoints and name and FieldNames[name] then
+		const direct: Path = { { Position = waypoint, Label = "" } }
+		return TweenRoute.Run(character, humanoid, root, direct, 1, 1)
+	end
 
 	-- stylua: ignore start
 	Walk.WaitUntilLanded(character, humanoid)

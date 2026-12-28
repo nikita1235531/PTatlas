@@ -2532,9 +2532,9 @@ Idle="Ожидание",
 Gathering="Сбор",
 Active="В работе",
 Ready="Готов",
-	["Route Tween"] = "Твин (Tween) по маршруту",
+	["Route Tween"] = "Твин (Tween) прямо к полю",
 	["Tween Speed"] = "Скорость Tween",
-	["Travel through obstacles between waypoints. Your account may be banned."] = "Движение сквозь препятствия между точками маршрута. Возможна блокировка аккаунта.",
+	["Fly straight to fields. Other destinations keep their routes. Your account may be banned."] = "Полёт к полю по прямой. Для других целей сохраняются маршруты. Возможна блокировка аккаунта.",
 	["Free cursor · F8"] = "Свободный курсор · F8",
 honey="мёда",
 	["/ h"] = "в час",
@@ -10392,7 +10392,7 @@ const ac = a.Y()
 return ab.Tab("Settings", ac.SettingsIcon, {
 	ab.Folder("Movement", {
 		ab.Switch("Route Tween", "route_tween", false, {
-			Tooltip = "Travel through obstacles between waypoints. Your account may be banned.",
+			Tooltip = "Fly straight to fields. Other destinations keep their routes. Your account may be banned.",
 		}),
 		ab.Slider("Tween Speed", "route_tween_speed", 8, 60, 24, { ShowIf = { Id = "route_tween" } }),
 		ab.Switch("Use Red Cannon", "cannon", false),
@@ -49071,184 +49071,190 @@ end a.b_=function()local ab=a.cache.b_ if not ab then ab={c=aa()}a.cache.b_=ab e
 
 const ac = a.f()
 const ad = a.h().State
+const ae = a.i()
+.FieldNames
 
-const ae = a.bJ()
-const af = a.bK()
-const ag = a.bS()
-const ah = a.bO().GetRoute
+const af = a.bJ()
+const ag = a.bK()
+const ah = a.bS()
+const ai = a.bO().GetRoute
 
-const ai = a.bV()
-const aj = ai.Find
-const ak = ai.HasObstacle
+const aj = a.bV()
+const ak = aj.Find
+const al = aj.HasObstacle
 
-const al = a.bE()
-const am = a.F()
-const an = am.HorizontalDistanceSquared
-const ao = am.Stopped
-const ap = am.InAir
-const aq = am.Jump
-const ar = am.WalkRoute
+const am = a.bE()const an = a.F()
+const ao = an.HorizontalDistanceSquared
+const ap = an.Stopped
+const aq = an.InAir
+const ar = an.Jump
+const as = an.WalkRoute
 
-const as = a.a()
-const at = as.WaitWhile
-const au = as.LocalPlayer
+const at = a.a()
+const au = at.WaitWhile
+const av = at.LocalPlayer
 
-const av= a.bU()
-const aw = (a.bW() )
-const ax = (a.bX() )
-const ay = (a.bY() )
-const az = (a.bZ() )
-const aA = (a.b_() )
+const aw= a.bU()
+const ax = (a.bW() )
+const ay = (a.bX() )
+const az = (a.bY() )
+const aA = (a.bZ() )
+const aB = (a.b_() )
 
-local aB = false
 local aC = false
+local aD = false
 
-const function aD(aE, b)
-	for c, d in aE do
-		const e = aw[c]
+const function aE(b, c)
+	for d, e in b do
+		const f = ax[d]
 
-for f, g in d do
-			e[f] = if b then g else nil
+for g, h in e do
+			f[g] = if c then h else nil
 		end
 	end
 end
 
-const function aE(
-	b,
+const function b(
 	c,
 	d,
 	e,
 	f,
-	g
+	g,
+	h
 )
-if not g then
-		const h = d == true
-		if aB ~= h then
-			aB = h
-			aD(az, h)
-		end
-
-const i = e == true
+if not h then
+		const i = e == true
 		if aC ~= i then
 			aC = i
-			aD(aA, i)
+			aE(aA, i)
+		end
+
+const j = f == true
+		if aD ~= j then
+			aD = j
+			aE(aB, j)
 		end
 	end
 
-const h = f or av
-	const i = g or aw
-	const j = if not g then af(ax, ay) else nil
+const i = g or aw
+	const j = h or ax
+	const k = if not h then ag(ay, az) else nil
 
-const k, l = aj(b, c, h, j and j.Nodes)
-	if not k or not l then return nil end
+const l, m = ak(c, d, i, k and k.Nodes)
+	if not l or not m then return nil end
 
-const m = if d and not g then az else nil
-	const n = if not g
-		then function(n)
-return ak(b, n)
+const n = if e and not h then aA else nil
+	const o = if not h
+		then function(o)
+return al(c, o)
 		end
 		else nil
 
-return ae(h, i, k, l, b, c, m, j, n)
+return af(i, j, l, m, c, d, n, k, o)
 end
 
-const function b(c, d, e)
-const f = ac.Character
-	const g = ac.Humanoid
-	const h = ac.Root
+const function c(d, e, f)
+const g = ac.Character
+	const h = ac.Humanoid
+	const i = ac.Root
 
-am.WaitUntilLanded(f, g)
-	if ao(g) then return false end
+if ad.route_tween and not f and e and ae[e] then
+		const j= { { Position = d, Label = "" } }
+		return am.Run(g, h, i, j, 1, 1)
+	end
 
-const i = e or aE(h.Position, c, ad.cannon, ad.jump_shortcuts)
-	if not i then
-		const j = ac.Notify
-j("No path found", d or "<no name>", { Type = "error" })
+an.WaitUntilLanded(g, h)
+	if ap(h) then return false end
 
-if an(h.Position, au.SpawnPos.Value.Position) > 81 then
-			g.Health = 0
-			au.CharacterAdded:Wait()
+const j = f or b(i.Position, d, ad.cannon, ad.jump_shortcuts)
+	if not j then
+		const k = ac.Notify
+k("No path found", e or "<no name>", { Type = "error" })
+
+if ao(i.Position, av.SpawnPos.Value.Position) > 81 then
+			h.Health = 0
+			av.CharacterAdded:Wait()
 		end
 
 task.wait(1)
 		return false
 	end
 
-const j = nil
+const k = nil
 
-const k = if ad.glider then ah(h.Position, i) else i
-	const l = if j then j.Draw(h.Position, k) else nil
-	local m = true
+const l = if ad.glider then ai(i.Position, j) else j
+	const m = if k then k.Draw(i.Position, l) else nil
+	local n = true
 
-local n = 1
-	while n <= #k do
-		const o = k[n]
-		if ao(g) then
-			m = false
+local o = 1
+	while o <= #l do
+		const p = l[o]
+		if ap(h) then
+			n = false
 			break
 		end
 
-const p = o.Label
-		const q = p == "Jump" or p == "Jump1"
+const q = p.Label
+		const r = q == "Jump" or q == "Jump1"
 
-if p ~= "" and not q then
-			if ag(p, o.Position) == false then
-				m = false
+if q ~= "" and not r then
+			if ah(q, p.Position) == false then
+				n = false
 				break
 			end
-		elseif ad.route_tween and not q then
-			const r = n
-			while n < #k and k[n + 1].Label == "" do n += 1 end
-			if not al.Run(f, g, h, k, r, n) then
-				m = false
+		elseif ad.route_tween and not r then
+			const s = o
+			while o < #l and l[o + 1].Label == "" do o += 1 end
+			if not am.Run(g, h, i, l, s, o) then
+				n = false
 				break
 			end
 		else
-			const r = o.Position
-			const s = h.Position.Y
+			const s = p.Position
+			const t = i.Position.Y
 
-if q then
-				if p == "Jump1" and g.WalkSpeed > 55 then
+if r then
+				if q == "Jump1" and h.WalkSpeed > 55 then
 					task.wait(0.1)
 				end
 
-local t
+local u
 
-at(function()
-					t = an(h.Position, r)
-					return t > 16 and not ao(g) and ap(f, g)
+au(function()
+					u = ao(i.Position, s)
+					return u > 16 and not ap(h) and aq(g, h)
 				end, 4)
 
-if ao(g) then
-					m = false
+if ap(h) then
+					n = false
 					break
 				end
 
-if t > 16 or math.abs(s - r.Y) > 2 then
-					aq()
+if u > 16 or math.abs(t - s.Y) > 2 then
+					ar()
 				end
 			end
 
-const t = k[n + 1]
-			if not ar(g, h, r, t and t.Position, s) then
-				m = false
+const u = l[o + 1]
+			if not as(h, i, s, u and u.Position, t) then
+				n = false
 				break
 			end
 		end
-		n += 1
+		o += 1
 	end
 
-g:Move(Vector3.zero, false)
+h:Move(Vector3.zero, false)
 
-if j then
-		j.Clear(l)
+if k then
+		k.Clear(m)
 	end
-	return m
+	return n
 end
 
 return {
-	GetPath = aE,
-	Pathfind = b,
+	GetPath = b,
+	Pathfind = c,
 }
 end a.b0=function()local ab=a.cache.b0 if not ab then ab={c=aa()}a.cache.b0=ab end return ab.c end end do local function aa()a.b()
 
