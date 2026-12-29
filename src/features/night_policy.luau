@@ -31,10 +31,11 @@ function Night.valid(s)
 		and type(s.rest)=="table" and type(s.schedule)=="table"
 end
 
-function Night.allowed(s,name,now)
+function Night.allowed(s,name,now,cfg)
 	if not s then return true end
 	if name=="menus" or name=="setfield" then return true end
 	if now<(s.returnUntil or 0) then return false end
+	if name=="toys" then return cfg~=nil and cfg.toys_enabled==true and cfg.memorymatch_night==true end
 	return (name=="planters" and s.planters) or (name=="monsters" and s.mobs) or false
 end
 

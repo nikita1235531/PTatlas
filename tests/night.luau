@@ -25,3 +25,6 @@ s=fresh()
 for t=1,299 do assert(not Night.step(s,100+t,{gain=0,waiting=true})) end
 assert(s.interventions==0)
 print("Overnight clock, protected tasks, limits and recovery stages passed")
+assert(not Night.allowed(s,"toys",30000,{toys_enabled=true}))
+assert(not Night.allowed(s,"toys",30000,{memorymatch_night=true}))
+assert(Night.allowed(s,"toys",30000,{toys_enabled=true,memorymatch_night=true}))

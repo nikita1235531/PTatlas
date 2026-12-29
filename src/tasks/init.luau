@@ -146,7 +146,7 @@ const function Start(selector)
 
 					if
 						EnabledTasks[data.Name]
-						and (not State.Night or require("@s/features/night_policy").allowed(State.Night,data.Name,os.time()))
+						and (not State.Night or require("@s/features/night_policy").allowed(State.Night,data.Name,os.time(),StateConfig))
 						and (data.Name == "menus" or not IsPlayerFrozen())
 						and not (data.SkipConditions and should_skip(data.SkipConditions))
 					then

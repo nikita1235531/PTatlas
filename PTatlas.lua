@@ -1472,10 +1472,11 @@ if type(ac)~="table" or ac.version~=1 or type(ac.profile)~="string" or type(ac.f
 		and type(ac.rest)=="table" and type(ac.schedule)=="table"
 end
 
-ab.allowed=function(ac, ad, ae)
+ab.allowed=function(ac, ad, ae, af)
 if not ac then return true end
 	if ad=="menus" or ad=="setfield" then return true end
 	if ae<(ac.returnUntil or 0) then return false end
+	if ad=="toys" then return af~=nil and af.toys_enabled==true and af.memorymatch_night==true end
 	return (ad=="planters" and ac.planters) or (ad=="monsters" and ac.mobs) or false
 end
 
@@ -4775,18 +4776,19 @@ af:Wait()
 return false
 end
 
-const function f(g, h, i, j)
-const k, l = i.X, i.Z
+const function f(g, h, i, j, k)
+const l, m = i.X, i.Z
 
 while not b(g) do
-		const m = h.Position
-		const n, o = k - m.X, l - m.Z
+		const n = h.Position
+		const o, p = l - n.X, m - n.Z
 
-if n * n + o * o < 16 or j <= 0 then
+if o * o + p * p < 16 or j <= 0 then
 			return true
 		end
 
-g:Move(Vector3.new(n, 0, o).Unit, false)
+local q = if k then math.min(1, k / math.max(1, g.WalkSpeed)) else 1
+		g:Move(Vector3.new(o, 0, p).Unit * q, false)
 		j -= ag:Wait()
 	end
 
@@ -25057,7 +25059,9 @@ if ae(an) then
 	end
 
 ag()
-	return af(an, ao, al, 1) and ah(am, an)
+	local ap = af(an, ao, al, 1, 50)
+	if ap then an:Move(Vector3.zero, false) end
+	return ap and ah(am, an)
 end
 
 return {
@@ -61091,7 +61095,7 @@ if ai.Night then ai.NightRevision=(ai.NightRevision or 0)+1 end
 
 if
 						al[aE.Name]
-						and (not ai.Night or a.o().allowed(ai.Night,aE.Name,os.time()))
+						and (not ai.Night or a.o().allowed(ai.Night,aE.Name,os.time(),ah))
 						and (aE.Name == "menus" or not ao())
 						and not (aE.SkipConditions and av(aE.SkipConditions))
 					then
@@ -62783,127 +62787,131 @@ const as= {
 	["Onett's Lid Art"] = true,
 }
 
-const function at(au, av)
-const aw = ar[au]
-	if aw and ad.Bees < aw then
+const function at()
+return am.ClockTime >= 19 or am.ClockTime <= 5
+end
+
+const function au(av, aw)
+const ay = ar[av]
+	if ay and ad.Bees < ay then
 		return false
-	elseif au == "Coconut Dispenser" and ag.IsMobReady"CoconutCrab"then
+	elseif av == "Coconut Dispenser" and ag.IsMobReady"CoconutCrab"then
 		return false
 	elseif
-		au == "Night Memory Match"
-		and (am.ClockTime < 19 and am.ClockTime > 5 or ad.Humanoid.WalkSpeed > 50)
+		av == "Night Memory Match"
+		and not at()
 	then
 		return false
 	elseif
-		(au == "Mythic Meteor Shower" or au == "Free Royal Jelly Dispenser" or au == "Gummy Beacon")
+		(av == "Mythic Meteor Shower" or av == "Free Royal Jelly Dispenser" or av == "Gummy Beacon")
 		and not af.cannon
 	then
 		return false
 	end
 
-local ay
-if au == "Strawberry Dispenser" or au == "Honeyday Candles" then
-		ay = "Red HQ"
-	elseif au == "Blueberry Dispenser" then
-		ay = "Blue HQ"
+local az
+if av == "Strawberry Dispenser" or av == "Honeyday Candles" then
+		az = "Red HQ"
+	elseif av == "Blueberry Dispenser" then
+		az = "Blue HQ"
 	end
-	if ay and not ag.IsGateOpen(ay, av) then
+	if az and not ag.IsGateOpen(az, aw) then
 		return false
 	end
 
 return true
 end
 
-const function au(av)
-for aw in af.printer_eggs do
-		const ay = aw:gsub(" Egg", ""):gsub(" ", "")
-		const az = av.Eggs[ay] or 0
+const function av(aw)
+for ay in af.printer_eggs do
+		const az = ay:gsub(" Egg", ""):gsub(" ", "")
+		const aA = aw.Eggs[az] or 0
 
-if a.aN().Egg(af,aw,az) then
-			return aw
+if a.aN().Egg(af,ay,aA) then
+			return ay
 		end
 	end
 	return nil
 end
 
-const function av(aw, ay, az)
-if aw == "Honey Wreath" and not ag.MeetsRequirements(ay,az) then return 30 end
-	if not at(aw, az) or aw == "Glue Dispenser" and (az.Eggs.Gumdrops or 0) <= 0 then
+const function aw(ay, az, aA)
+if ay == "Honey Wreath" and not ag.MeetsRequirements(az,aA) then return 30 end
+	if not au(ay, aA) or ay == "Glue Dispenser" and (aA.Eggs.Gumdrops or 0) <= 0 then
 		return 30
 	end
 
-const aA = workspace:GetServerTimeNow()
-	if aw == "Sticker Printer" then
-		const aB = az.SystemTimes.StickerPrinter
-		if aB and aA - aB < 3600 then
-			return 3600 - (aA - aB)
+const aB = workspace:GetServerTimeNow()
+	if ay == "Sticker Printer" then
+		const aC = aA.SystemTimes.StickerPrinter
+		if aC and aB - aC < 3600 then
+			return 3600 - (aB - aC)
 		end
 
-if not au(az) then
+if not av(aA) then
 			return 30
 		end
 	else
-		local aB = ap[aw]
-		local aC = if not aB then aq[aw] else nil
+		local aC = ap[ay]
+		local aD = if not aC then aq[ay] else nil
 
-if not aB and not aC then
-			const aD = ay:FindFirstChild"Cooldown"
-const aE = if not aB then ay:FindFirstChild"PlaytimeCooldown"else nil
+if not aC and not aD then
+			const aE = az:FindFirstChild"Cooldown"
+const aF = if not aC then az:FindFirstChild"PlaytimeCooldown"else nil
 
-if aD and aD:IsA"NumberValue"then
-				const aF = aD.Value
-				aB = aF
-				ap[aw] = aF
-			elseif aE and aE:IsA"NumberValue"then
-				const aF = aE.Value
-				aC = aF
-				aq[aw] = aF
+if aE and aE:IsA"NumberValue"then
+				const b = aE.Value
+				aC = b
+				ap[ay] = b
+			elseif aF and aF:IsA"NumberValue"then
+				const b = aF.Value
+				aD = b
+				aq[ay] = b
 			else
 				return 300
 			end
 		end
 
-if not aB and not aC then
+if not aC and not aD then
 			return 300
 		end
 
-const aD = az.ToyTimes[aw]
-		if aB and aD and math.floor(aA) - aD < aB then
-			return aB - (math.floor(aA) - aD)
+const aE = aA.ToyTimes[ay]
+		if aC and aE and math.floor(aB) - aE < aC then
+			return aC - (math.floor(aB) - aE)
 		end
 
-if aC then
-			const aE = ag.StatTools.GetTotalPlaytime(az, true)
-			if not aE then
+if aD then
+			const aF = ag.StatTools.GetTotalPlaytime(aA, true)
+			if not aF then
 				return 30
 			end
 
-const aF = az.ToyPlaytimes
-			const b = aE - (aF and aF[aw] or 0)
+const b = aA.ToyPlaytimes
+			const d = aF - (b and b[ay] or 0)
 
-if b < aC then
-				return aC - b
+if d < aD then
+				return aD - d
 			end
 		end
 	end
 
-const aB, aC = ag.Button("Toys", true, al, ay)
-	return if aB and aC ~= "Red" then 0 else 30
+const aC, aD = ag.Button("Toys", true, al, az)
+	return if aC and aD ~= "Red" then 0 else 30
 end
 
-const function aw(ay)
+const function ay(az)
 
-const az = if ay == "Snow Machine" then "Blue Flower Field"
-		elseif ay == "Honeystorm" then "Clover Field"
+const aA = if az == "Snow Machine" then "Blue Flower Field"
+		elseif az == "Honeystorm" then "Clover Field"
 		else nil
 
-if az then
-		ai.Set(az)
+if aA then
+		ai.Set(aA)
 	end
 
-const aA= {
+const aB= {
 		Loot = true,
-		Loot2 = ay ~= "Snow Machine",
+		Loot2 = az ~= "Snow Machine",
 		IgnoreMask = true,
 		IgnoreMats = true,
 		IgnoreConvert = true,
@@ -62911,21 +62919,21 @@ const aA= {
 		IgnoreStatus = true,
 	}
 
-if not az then
-		aA.Origin = ad.Root.Position
-		aA.Range = 25
+if not aA then
+		aB.Origin = ad.Root.Position
+		aB.Range = 25
 
-aA.IgnoreField = true
-		aA.IgnoreFlower = true
-		aA.IgnorePrio = true
-		aA.IgnoreHeight = ay ~= "Onett's Lid Art"
+aB.IgnoreField = true
+		aB.IgnoreFlower = true
+		aB.IgnorePrio = true
+		aB.IgnoreHeight = az ~= "Onett's Lid Art"
 	end
 
-const aB = table.clone(ae)
-	const aC = os.clock() + (if az then 35 else 5)
+const aC = table.clone(ae)
+	const aD = os.clock() + (if aA then 35 else 5)
 
-while not ae.Cancelled and ad.Active and af.autofarm and os.clock() < aC do
-		aj(aA)
+while not ae.Cancelled and ad.Active and af.autofarm and os.clock() < aD do
+		aj(aB)
 		an:Wait()
 	end
 
@@ -62935,135 +62943,162 @@ if ae.Cancelled then
 
 table.clear(ae)
 
-for aD, aE in aB do
-		ae[aD] = aE
+for aE, aF in aC do
+		ae[aE] = aF
 	end
 
 return true
 end
 
-const function ay(az)
-	if az == "Stockings" then
+const function az(aA)
+	if aA == "Stockings" then
 		return
 	end
 
-const aA = tick()
-	local aB
+const aB = tick()
+	local aC
 
 ao(function()
-		const aC = debug.getupvalue(ag.CameraCutScenes, 3)
-		const aD = if type(aC) == "table" then aC[1] else nil
+		const aD = debug.getupvalue(ag.CameraCutScenes, 3)
+		const aE = if type(aD) == "table" then aD[1] else nil
 
-if aD and not aD.Completed and aD.StartTick >= aA - 1 then
-			if az ~= "Beesmas Feast" or aD.ShowDur == 0.41 then
-				aB = aD
+if aE and not aE.Completed and aE.StartTick >= aB - 1 then
+			if aA ~= "Beesmas Feast" or aE.ShowDur == 0.41 then
+				aC = aE
 				return false
 			end
 		end
 
 return not ae.Cancelled
-	end, if az == "Beesmas Feast" then 10 else 5)
+	end, if aA == "Beesmas Feast" then 10 else 5)
 
-if aB then
+if aC then
 		ao(function()
-			return not ae.Cancelled and not aB.Completed
+			return not ae.Cancelled and not aC.Completed
 		end, 5)
 	end
 end
 
-const function az(aA, aB, aC)
-const aD = ad.Console
-aD.Status(true, "Doing", aA)
+const function aA()
+const aB = al.PlayerGui.ScreenGui.MinigameLayer
+	if aB.Visible then
+		for aC, aD in aB:GetChildren() do
+			if aD:IsA"ImageLabel"and aD.Visible and aD:FindFirstChild"GuiGrid"and aD:FindFirstChild"ChancesFrame"then
+				return true
+			end
+		end
+	end
+	return false
+end
 
-if aA == "Honey Wreath" then
-		if not af.honey_wreath or av(aA,aB.Instance,ag.Cache())>0 then return true end
+const function aB(aC, aD, aE)
+const aF = ad.Console
+aF.Status(true, "Doing", aC)
+
+if aC == "Honey Wreath" then
+		if not af.honey_wreath or aw(aC,aD.Instance,ag.Cache())>0 then return true end
 		if af.convert_honey_mask_wreath and not ad.Character:FindFirstChild"Honey Mask"then
 			if not a.dE().Equip"Honey Mask"then return false end
 		end
 		if ae.Cancelled or not af.autofarm or not af.honey_wreath then return false end
 	end
-	if not ah.Move(aB.Position, aA, aC, true) then
+	if not ah.Move(aD.Position, aC, aE, true) then
 		return false
 	end
 
-const aE = ag.Cache()
-	const aF = aB.Instance
+const b = ag.Cache()
+	const d = aD.Instance
 
-if aA=="Honey Wreath" and (ae.Cancelled or not af.autofarm or not af.honey_wreath) then return false end
-	if av(aA, aF, aE) > 0 then
+if aC=="Honey Wreath" and (ae.Cancelled or not af.autofarm or not af.honey_wreath) then return false end
+	if aw(aC, d, b) > 0 then
 		return true
 	end
 
-if aA == "Sticker Printer" then
-		const b = au(aE)
-		const d = ag.StickerPrinterAnimator
+if aC == "Sticker Printer" then
+		const e = av(b)
+		const f = ag.StickerPrinterAnimator
 
-if b and not d.IsAnimating then
-			aD.Status(nil, "Doing", aA, `({b})`)
-			ag.Event.StickerPrinterActivate(b)
+if e and not f.IsAnimating then
+			aF.Status(nil, "Doing", aC, `({e})`)
+			ag.Event.StickerPrinterActivate(e)
 
 ao(function()
-				return not ae.Cancelled and not d.IsAnimating
+				return not ae.Cancelled and not f.IsAnimating
 			end, 5)
 		end
 
 return not ae.Cancelled
 	end
 
-const b = aA == "Sprout Summoner" and af.sprouts_enabled
-	const d= {}
+const e = aC == "Sprout Summoner" and af.sprouts_enabled
+	const f= {}
 
-if b then
-		for e in ac do
-			d[e] = true
+if e then
+		for g in ac do
+			f[g] = true
 		end
 	end
 
-aD.Status(nil, "Doing", aA)
-	const e=os.clock()
-	ag.Button("Toys", false, al, aF)
+aF.Status(nil, "Doing", aC)
+	const g=os.clock()
+	ag.Button("Toys", false, al, d)
 
-const f = ao(function()
+local h = false
+	const i = ao(function()
 		if ae.Cancelled then
 			return false
 		end
-local
-f, g =ag.Button("Toys", true, al, aF)
-		return g ~= "Red"
+
+if aC == "Night Memory Match" and aA() then
+			h = true
+			return false
+		end
+local i, j =ag.Button("Toys", true, al, d)
+		return j ~= "Red"
 	end, 5)
 
 if ae.Cancelled then
 		return false
 	end
 
-if not f then
-		if aA == "Glue Dispenser" or aA == "Honey Wreath" then return false end
+if aC == "Night Memory Match" then
+
+if i and not h then
+			ao(function()
+				return not ae.Cancelled and not aA()
+			end, 2)
+		end
+		return false, not ae.Cancelled and (h or aA())
+	end
+
+if not i then
+		if aC == "Glue Dispenser" or aC == "Honey Wreath" then return false end
 
 return true
 	end
 
-if aA=="Honey Wreath" then
-		return a.dH().Drops(ae,"wreath",aB.Position,e)
+if aC=="Honey Wreath" then
+		return a.dH().Drops(ae,"wreath",aD.Position,g)
 	end
-	if as[aA] then
-		ay(aA)
-		return not ae.Cancelled and aw(aA)
-	elseif aA == "Snow Machine" or aA == "Honeystorm" then
-		return aw(aA)
-	elseif aA:find("Memory Match", 1, true) then
+	if as[aC] then
+		az(aC)
+		return not ae.Cancelled and ay(aC)
+	elseif aC == "Snow Machine" or aC == "Honeystorm" then
+		return ay(aC)
+	elseif aC:find("Memory Match", 1, true) then
 		ao(function()
 			return not ae.Cancelled
 		end, 2)
 
 return false
-	elseif b then
-		const g = ao(function()
+	elseif e then
+		const j = ao(function()
 			if ae.Cancelled then
 				return false
 			end
 
-for g in ac do
-				if not d[g] then
+for j in ac do
+				if not f[j] then
 					return false
 				end
 			end
@@ -63071,35 +63106,36 @@ for g in ac do
 return true
 		end, 2)
 
-return g and not ae.Cancelled
+return j and not ae.Cancelled
 	end
 
 return true
 end
 
-local aA=0
-local function aB(aC)
-if os.clock()<aA or not af.autofarm or not af.toys_enabled or not af.honey_wreath
+local aC=0
+local function aD(aE)
+if os.clock()<aC or not af.autofarm or not af.toys_enabled or not af.honey_wreath
 		or ae.Cancelled or ae.Cancelled2 or ae.Loot or ae.Puff
 		or not ad.FieldName or ai.Find(ad.Root.Position)~=ad.FieldName then return false end
-	local aD="Honey Wreath"
-	local aE=workspace.Toys:FindFirstChild(aD)
-	local aF=aE and aE:FindFirstChild"Platform"
-if not aF or not aF:IsA"BasePart"or av(aD,aE,ag.Cache())>0 then
-		aA=os.clock()+2
+	local aF="Honey Wreath"
+	local b=workspace.Toys:FindFirstChild(aF)
+	local d=b and b:FindFirstChild"Platform"
+if not d or not d:IsA"BasePart"or aw(aF,b,ag.Cache())>0 then
+		aC=os.clock()+2
 		return false
 	end
 
-if aC<100 then return true end
-	local b=az(aD,{Instance=aE,Position=aF.Position})
-	aA=os.clock()+(if b then 5 else 30)
+if aE<100 then return true end
+	local e=aB(aF,{Instance=b,Position=d.Position})
+	aC=os.clock()+(if e then 5 else 30)
 	return true
 end
 
 return {
-	FieldWreath = aB,
-	DoToy = az,
-	GetCooldown = av,
+	NightOpen = at,
+	FieldWreath = aD,
+	DoToy = aB,
+	GetCooldown = aw,
 }
 end a.dI=function()local ab=a.cache.dI if not ab then ab={c=aa()}a.cache.dI=ab end return ab.c end end do local function aa()a.e()
 
@@ -67394,18 +67430,20 @@ const aj = a.p()
 const ak = a.dI()
 
 local al, am = 0, 0
-local an
+local an = false
+local ao
 
-const ao= {}
 const ap= {}
+const aq= {}
 
-const function aq(as)
-	const at = (ao[as] or 0) + 1
-	ao[as] = at
-	ap[as] = os.clock() + math.min(60 * 2 ^ (at - 1), 1800)
+const function as(at)
+	const au = (ap[at] or 0) + 1
+	ap[at] = au
+	const av = if at == "Night Memory Match" then math.min(5 * au, 20) else math.min(60 * 2 ^ (au - 1), 1800)
+	aq[at] = os.clock() + av
 end
 
-const as= {
+const at= {
 	["Wealth Clock"] = "wealth_clock",
 	Honeystorm = "honeystorm",
 	["Sprout Summoner"] = "sprout_summoner",
@@ -67441,182 +67479,196 @@ const as= {
 
 }
 
-const at = {
-	["Wealth Clock"] = as["Wealth Clock"],
+const au = {
+	["Wealth Clock"] = at["Wealth Clock"],
 }
 
-const function au(av, aw)
-const ay = {}
-	local az = 300
-	const aA = if aw then at else as
+const function av(aw, ay)
+const az = {}
+	local aA = 300
+	const aB = if ay then au else at
 
-for aB, aC in aA do
+for aC, aD in aB do
 
-if aB=="Honey Wreath" then continue end
-		if not ae.Values[aC] or aB=="Gummy Beacon" and not af.gummy_beacon then
+if ad.Night and aC ~= "Night Memory Match" then continue end
+		if aC=="Honey Wreath" then continue end
+		if not ae.Values[aD] or aC=="Gummy Beacon" and not af.gummy_beacon then
 			continue
 		end
 
-const aD = workspace.Toys:FindFirstChild(aB)
-		const aE = if aD then aD:FindFirstChild"Platform"else nil
-		const aF = if aE and aE:IsA"BasePart"then aE else nil
+const aE = workspace.Toys:FindFirstChild(aC)
+		const aF = if aE then aE:FindFirstChild"Platform"else nil
+		const aG = if aF and aF:IsA"BasePart"then aF else nil
 
-if aD and aF then
-			const aG = (ap[aB] or 0) - os.clock()
-			const aH = math.max(ak.GetCooldown(aB, aD, av), aG)
+if aE and aG then
+			const aH = (aq[aC] or 0) - os.clock()
+			const aI = math.max(ak.GetCooldown(aC, aE, aw), aH)
 
-if aH > 0 then
-				az = math.min(az, aH)
+if aI > 0 then
+				aA = math.min(aA, aI)
 			else
-				ay[aB] = {
-					Instance = aD,
-					Position = aF.Position,
+				az[aC] = {
+					Instance = aE,
+					Position = aG.Position,
 				}
 			end
 		end
 	end
 
-return ay, az
+return az, aA
 end
 
-const function av(aw)
-const ay = ad.Root.Position
-	local az
-local aA = math.huge
+const function aw(ay)
+const az = ad.Root.Position
+	local aA
+local aB = math.huge
 
-for aB, aC in aw do
-		const aD = aB == "Glue Dispenser"
-		const aE = aD and (ay - aC.Position).Magnitude > 500
+for aC, aD in ay do
+		const aE = aC == "Glue Dispenser"
+		const aF = aE and (az - aD.Position).Magnitude > 500
 
-if aE and not an then
-			const aF = workspace.Toys:FindFirstChild"Gummy Bee Claimer"
-const aG = if aF then aF:FindFirstChild"Platform"else nil
+if aF and not ao then
+			const aG = workspace.Toys:FindFirstChild"Gummy Bee Claimer"
+const aH = if aG then aG:FindFirstChild"Platform"else nil
 
-if aG and aG:IsA"BasePart"then
-				an = aG
+if aH and aH:IsA"BasePart"then
+				ao = aH
 			else
 				continue
 			end
 		end
 
-const aF = if aE and an then assert(an).Position else aC.Position
-		const aG = (ay - aF).Magnitude
+const aG = if aF and ao then assert(ao).Position else aD.Position
+		const aH = (az - aG).Magnitude
 
-local aH
-local aI = aG
+local aI
+local aJ = aH
 
-if not af.route_tween and aG > 9 and not (aD and aF == aC.Position) then
-			aH = ah(ay, aF, af.cannon, af.jump_shortcuts)
+if not af.route_tween and aH > 9 and not (aE and aG == aD.Position) then
+			aI = ah(az, aG, af.cannon, af.jump_shortcuts)
 
-if not aH then
-				aq(aB)
-				aw[aB] = nil
+if not aI then
+				as(aC)
+				ay[aC] = nil
 				continue
 			end
 
-aI = 0
-			local aJ = ay
+aJ = 0
+			local aK = az
 
-for aK, aL in aH do
-				aI += (aL.Position - aJ).Magnitude
-				aJ = aL.Position
+for aL, aM in aI do
+				aJ += (aM.Position - aK).Magnitude
+				aK = aM.Position
 			end
 		end
 
-if aB == "Night Memory Match" then
+if aC == "Night Memory Match" then
 			return {
-				Name = aB,
-				Waypoints = aH,
+				Name = aC,
+				Waypoints = aI,
 			}
 		end
 
-if aI < aA then
-			const aJ= {
-				Name = aB,
-				Waypoints = if aD then nil else aH,
+if aJ < aB then
+			const aK= {
+				Name = aC,
+				Waypoints = if aE then nil else aI,
 			}
 
-aA = aI
-			az = aJ
+aB = aJ
+			aA = aK
 		end
 	end
 
-return az
+return aA
 end
 
-ac.Add("toys", function(aw, ay)
-	const az = ay == true
-	const aA = if az then am else al
+ac.Add("toys", function(ay, az)
+	const aA = az == true
+	if not aA then
+		local aB = af.memorymatch_night and ak.NightOpen()
+		if aB and not an then al = 0 end
+		an = aB
+	end
+	const aB = if aA then am else al
 
-if os.clock() < aA then
+if os.clock() < aB then
 		return true
 	end
 
-const aB = aj.Cache()
-	const aC, aD = au(aB, az)
+const aC = aj.Cache()
+	const aD, aE = av(aC, aA)
 
-while next(aC) and not aw.Cancelled do
-		const aE = (ad.Root.Position - ai.GummyBearShop).Magnitude < 500
-		if aE and not aC["Glue Dispenser"] and not ag.GummyLeave() then
+while next(aD) and not ay.Cancelled do
+		const aF = (ad.Root.Position - ai.GummyBearShop).Magnitude < 500
+		if aF and not aD["Glue Dispenser"] and not ag.GummyLeave() then
 			return false
 		end
 
-const aF= if aE and aC["Glue Dispenser"]
+const aG= if aF and aD["Glue Dispenser"]
 			then { Name = "Glue Dispenser" }
-			else av(aC)
+			else aw(aD)
 
-if not aF then
+if not aG then
 			break
 		end
 
-const aG = aC[aF.Name]
-		const aH = aF.Name
-		aC[aH] = nil
+const aH = aD[aG.Name]
+		const aI = aG.Name
+		aD[aI] = nil
 
-const aI = ak.DoToy(aH, aG, aF.Waypoints)
-		if aH == "Glue Dispenser" and not aw.Cancelled and not ag.GummyLeave() then
+const aJ, aK = ak.DoToy(aI, aH, aG.Waypoints)
+		if aK then
+			ap[aI] = nil
+			aq[aI] = os.clock() + 10
 			return false
 		end
-		if not aI then
-			if not aw.Cancelled then
-				aq(aH)
+		if aI == "Glue Dispenser" and not ay.Cancelled and not ag.GummyLeave() then
+			return false
+		end
+		if not aJ then
+			if not ay.Cancelled then
+				as(aI)
 			end
 			return false
 		end
-		ao[aH] = nil
+		ap[aI] = nil
 	end
 
-if aw.Cancelled then
+if ay.Cancelled then
 		return false
 	end
 
-if az then
-		am = os.clock() + aD
+if aA then
+		am = os.clock() + aE
 	else
-		al = os.clock() + aD
+		al = os.clock() + aE
+
+local aF = aq["Night Memory Match"]
+		if aF and aF > os.clock() then al = math.min(al, aF) end
 	end
 
 return true
 end, nil, { "Passive" })
 
-const function aw(ay, az, aA)
-	if ay == true and not aA then
+const function ay(az, aA, aB)
+	if az == true and not aB then
 		ae.Set("toys_enabled", true, true)
 	end
 
-table.clear(ao)
-	table.clear(ap)
+table.clear(ap)
+	table.clear(aq)
 
 al, am = 0, 0
 	ac.Cancel("toys", af.toys_enabled, ad.Task1, "Cancelled", true)
 end
 
-aw()
+ay()
 ae.OnChange("check_gingerbread_house", a.ec())
-ae.OnChange("toys_enabled", aw)
+ae.OnChange("toys_enabled", ay)
 
-for ay, az in as do
-	ae.OnChange(az, aw)
+for az, aA in at do
+	ae.OnChange(aA, ay)
 end
 
 ae.OnChange("printer_eggs", function()

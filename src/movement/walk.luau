@@ -52,7 +52,7 @@ const function WaitUntilLanded(character: Model, humanoid: Humanoid): boolean
 	return false
 end
 
-const function MoveTowardFor(humanoid: Humanoid, root: BasePart, target: Vector3, duration: number): boolean
+const function MoveTowardFor(humanoid: Humanoid, root: BasePart, target: Vector3, duration: number, maxSpeed: number?): boolean
 	const x, z = target.X, target.Z
 
 	while not Stopped(humanoid) do
@@ -63,7 +63,8 @@ const function MoveTowardFor(humanoid: Humanoid, root: BasePart, target: Vector3
 			return true
 		end
 
-		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
+		local scale = if maxSpeed then math.min(1, maxSpeed / math.max(1, humanoid.WalkSpeed)) else 1
+		humanoid:Move(Vector3.new(dx, 0, dz).Unit * scale, false)
 		duration -= PreRender:Wait()
 	end
 

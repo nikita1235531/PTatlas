@@ -27,7 +27,9 @@ const function Night(target: Vector3): boolean
 	end
 
 	Jump()
-	return MoveTowardFor(humanoid, root, target, 1) and WaitUntilLanded(character, humanoid)
+	local reached = MoveTowardFor(humanoid, root, target, 1, 50)
+	if reached then humanoid:Move(Vector3.zero, false) end
+	return reached and WaitUntilLanded(character, humanoid)
 end
 
 return {

@@ -13,6 +13,7 @@ const Remotes = require("@s/remotes")
 const Toys = require("@s/features/toys")
 
 local next_wake, next_wealth_wake = 0, 0
+local wasNight = false
 local gummy_platform: BasePart?
 
 const failures: { [string]: number } = {}
@@ -21,7 +22,8 @@ const retry_at: { [string]: number } = {}
 const function toy_failed(name: string)
 	const times = (failures[name] or 0) + 1
 	failures[name] = times
-	retry_at[name] = os.clock() + math.min(60 * 2 ^ (times - 1), 1800)
+	const delay = if name == "Night Memory Match" then math.min(5 * times, 20) else math.min(60 * 2 ^ (times - 1), 1800)
+	retry_at[name] = os.clock() + delay
 end
 
 type Route = {
@@ -78,6 +80,7 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 
 	for name, config_key in configs do
 		-- Reserved for a full backpack in the field.
+		if State.Night and name ~= "Night Memory Match" then continue end
 		if name=="Honey Wreath" then continue end
 		if not Config.Values[config_key] or name=="Gummy Beacon" and not StateConfig.gummy_beacon then
 			continue
@@ -172,6 +175,11 @@ end
 
 Manager.Add("toys", function(context, rbc)
 	const wealth_only = rbc == true
+	if not wealth_only then
+		local night = StateConfig.memorymatch_night and Toys.NightOpen()
+		if night and not wasNight then next_wake = 0 end
+		wasNight = night
+	end
 	const wake = if wealth_only then next_wealth_wake else next_wake
 
 	if os.clock() < wake then
@@ -199,7 +207,12 @@ Manager.Add("toys", function(context, rbc)
 		const name = route.Name
 		ready[name] = nil
 
-		const done = Toys.DoToy(name, toy, route.Waypoints)
+		const done, opened = Toys.DoToy(name, toy, route.Waypoints)
+		if opened then
+			failures[name] = nil
+			retry_at[name] = os.clock() + 10
+			return false
+		end
 		if name == "Glue Dispenser" and not context.Cancelled and not Movement.GummyLeave() then
 			return false
 		end
@@ -220,6 +233,9 @@ Manager.Add("toys", function(context, rbc)
 		next_wealth_wake = os.clock() + cooldown
 	else
 		next_wake = os.clock() + cooldown
+		-- A missing path is discovered after get_ready computed the next scan.
+		local retry = retry_at["Night Memory Match"]
+		if retry and retry > os.clock() then next_wake = math.min(next_wake, retry) end
 	end
 
 	return true

@@ -58,6 +58,10 @@ const toy_loot: { [string]: boolean? } = {
 	["Onett's Lid Art"] = true,
 }
 
+const function nightOpen(): boolean
+	return Lighting.ClockTime >= 19 or Lighting.ClockTime <= 5
+end
+
 const function checks(name: string, data: Types.ClientStatCache): boolean
 	const bee_req = bee_reqs[name]
 	if bee_req and State.Bees < bee_req then
@@ -66,7 +70,7 @@ const function checks(name: string, data: Types.ClientStatCache): boolean
 		return false
 	elseif
 		name == "Night Memory Match"
-		and (Lighting.ClockTime < 19 and Lighting.ClockTime > 5 or State.Humanoid.WalkSpeed > 50)
+		and not nightOpen()
 	then
 		return false
 	elseif
@@ -248,7 +252,19 @@ const function wait_for_loot(name: string)
 	end
 end
 
-const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
+const function matchVisible(): boolean
+	const layer = Player.PlayerGui.ScreenGui.MinigameLayer
+	if layer.Visible then
+		for _, gui in layer:GetChildren() do
+			if gui:IsA("ImageLabel") and gui.Visible and gui:FindFirstChild("GuiGrid") and gui:FindFirstChild("ChancesFrame") then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): (boolean, boolean?)
 	const console = assert(State.Console)
 	console.Status(true, "Doing", name)
 
@@ -300,17 +316,32 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	const sent=os.clock()
 	Remotes.Button("Toys", false, Player, instance)
 
+	local matchOpened = false
 	const activated = WaitWhile(function()
 		if Context.Cancelled then
 			return false
 		end
 
+		if name == "Night Memory Match" and matchVisible() then
+			matchOpened = true
+			return false
+		end
 		const _, color = Remotes.Button("Toys", true, Player, instance)
 		return color ~= "Red"
 	end, 5)
 
 	if Context.Cancelled then
 		return false
+	end
+
+	if name == "Night Memory Match" then
+		-- Hand control to menus without counting a successful launch as a failed route.
+		if activated and not matchOpened then
+			WaitWhile(function()
+				return not Context.Cancelled and not matchVisible()
+			end, 2)
+		end
+		return false, not Context.Cancelled and (matchOpened or matchVisible())
 	end
 
 	if not activated then
@@ -380,6 +411,7 @@ local function fieldWreath(percent: number): boolean
 end
 
 return {
+	NightOpen = nightOpen,
 	FieldWreath = fieldWreath,
 	DoToy = DoToy,
 	GetCooldown = GetCooldown,
