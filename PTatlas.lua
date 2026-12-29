@@ -135,87 +135,192 @@ local function g(h)
 end
 
 return function(h)
-	local i = Instance.new"ScreenGui"
-i.Name = "UniverseAccess"
-	i.ResetOnSpawn = false
-	i.DisplayOrder = 10000
-	local j = Instance.new"Frame"
-j.AnchorPoint = Vector2.new(0.5, 0.5)
-	j.Position = UDim2.fromScale(0.5, 0.5)
-	j.Size = UDim2.new(0.94, 0, 0, 224)
-	Instance.new("UISizeConstraint", j).MaxSize = Vector2.new(392, 224)
-	j.BackgroundColor3 = Color3.fromRGB(15, 19, 34)
-	j.Parent = i
-	Instance.new("UICorner", j).CornerRadius = UDim.new(0, 16)
-	Instance.new("UIStroke", j).Color = Color3.fromRGB(65, 77, 122)
-	local function k(l, m, n, o, p, q)
-		local r = Instance.new(l)
-		r.Position = UDim2.fromOffset(18, m)
-		r.Size = UDim2.new(1, -36, 0, n)
-		r.Text = o
-		r.TextSize = p
-		r.Font = Enum.Font.GothamMedium
-		r.TextColor3 = Color3.fromRGB(237, 241, 255)
-		r.BackgroundTransparency = q and 0 or 1
-		r.BackgroundColor3 = q or j.BackgroundColor3
-		Instance.new("UICorner", r)
-		r.Parent = j
-		return r
+	local i = game:GetService"TweenService"
+local j = Color3.fromRGB
+	local k, l, m = j(245, 247, 255), j(167, 178, 205), j(151, 165, 255)
+	local function n(o, p, q)
+		i
+			:Create(o, TweenInfo.new(q or 0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), p)
+			:Play()
 	end
-	k("TextLabel", 12, 32, "Universe", 21)
-	local l = k("TextLabel", 44, 36, "Введи ключ доступа", 13)
-	l.TextWrapped = true
-	local m = k("TextBox", 86, 42, "", 12, Color3.fromRGB(32, 40, 65))
-	m.PlaceholderText = "UNI-…"
-	m.ClearTextOnFocus = false
-	m.ClipsDescendants = true
-	local n = k("TextButton", 140, 40, "Активировать", 15, Color3.fromRGB(83, 83, 205))
-	local o = k("TextButton", 182, 36, "Закрыть", 13)
-	local p = Instance.new"BindableEvent"
-local q, r = false, false
-	local function s(t)
-		if q then
-			return
+	local function o(p, q, r, s, t, u, v, w, x)
+		local y = Instance.new(q)
+		y.Name = r
+		y.Position = UDim2.fromOffset(s, t)
+		y.Size = UDim2.fromOffset(u, v)
+		y.BorderSizePixel = 0
+		y.BackgroundTransparency = w and 0 or 1
+		if w then
+			y.BackgroundColor3 = w
 		end
-		q = true
-		p:Fire(t)
+		if x then
+			Instance.new("UICorner", y).CornerRadius = UDim.new(0, x)
+		end
+		y.Parent = p
+		return y
 	end
-	local function t()
-		if q or r then
-			return
+	local function p(q, r, s, t, u, v, w, x, y, z, A)
+		local B = o(q, r, s, t, u, v, w, A, A and 11)
+		B.Text = x
+		B.TextColor3 = z
+		B.TextSize = y
+		B.Font = Enum.Font.GothamMedium
+		if r ~= "TextButton" then
+			B.TextXAlignment = Enum.TextXAlignment.Left
 		end
-		r = true
-		local u = m.Text
-		m.Text = ""
-		l.Text = "Проверка…"
-		local v, w = pcall(g, u)
-		if q then
-			return
-		end
-		if v and w == "ok" then
-			s(true)
-			return
-		end
-		l.Text = (v and e[w]) or e.network
-		r = false
+		return B
 	end
-	n.Activated:Connect(t)
-	m.FocusLost:Connect(function(u)
-		if u then
-			t()
+	local function q(r, s, t, u)
+		local v = Instance.new("UIGradient", r)
+		v.Color = ColorSequence.new(s, t)
+		v.Rotation = u
+	end
+	local r = Instance.new"ScreenGui"
+r.Name = "UniverseAccess"
+	r.ResetOnSpawn = false
+	r.DisplayOrder = 10000
+	r.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	local s = o(r, "Frame", "Backdrop", 0, 0, 0, 0, j(4, 7, 18))
+	s.Size = UDim2.fromScale(1, 1)
+	s.BackgroundTransparency = 1
+	s.Active = true
+	local t = o(s, "Frame", "Card", 0, 0, 420, 294, k, 22)
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.Position = UDim2.new(0.5, 0, 0.5, 16)
+	local u = Instance.new("UIScale", t)
+	q(t, j(33, 39, 70), j(12, 16, 30), 65)
+	Instance.new("UIStroke", t).Color = j(74, 83, 128)
+	local v = o(t, "Frame", "Logo", 24, 22, 40, 40, k, 11)
+	local w = p(v, "TextLabel", "Letter", 0, 0, 40, 40, "U", 24, k)
+	w.TextXAlignment = Enum.TextXAlignment.Center
+	w.Font = Enum.Font.GothamBold
+	q(v, j(126, 149, 255), j(103, 64, 234), 45)
+	local x = o(v, "Frame", "Star", 31, 4, 6, 6, k, 1)
+	x.Rotation = 45
+	local y = p(t, "TextLabel", "Title", 76, 21, 230, 42, "Universe", 23, k)
+	y.Font = Enum.Font.GothamBold
+	local z = p(t, "TextButton", "Close", 356, 22, 40, 40, "×", 25, l, j(42, 49, 78))
+	p(t, "TextLabel", "Label", 24, 80, 360, 22, "Ключ доступа", 15, k)
+	local A = o(t, "Frame", "Key", 24, 110, 372, 48, j(12, 16, 31), 12)
+	local B = Instance.new("UIStroke", A)
+	local C = j(61, 72, 109)
+	B.Color = C
+	local D = p(A, "TextBox", "Input", 14, 0, 258, 48, "", 14, k)
+	D.ClearTextOnFocus = false
+	D.ClipsDescendants = true
+	D.TextTransparency = 1
+	local E = p(A, "TextLabel", "Mask", 14, 0, 258, 48, "UNI-…", 14, l)
+	E.Active = false
+	local F = p(A, "TextButton", "Reveal", 276, 0, 96, 48, "Показать", 14, m)
+	local G = "Вставь ключ целиком, включая UNI-"
+	local H = p(t, "TextLabel", "Status", 25, 162, 370, 42, G, 13, l)
+	H.TextWrapped = true
+	local I = o(t, "Frame", "Action", 24, 218, 372, 50, k, 11)
+	local J = p(I, "TextButton", "Submit", 0, 0, 372, 50, "Активировать", 16, k)
+	J.Font = Enum.Font.GothamBold
+	q(I, j(77, 110, 241), j(115, 76, 237), 15)
+	local K = Instance.new"BindableEvent"
+local L, M, N = false, false, false
+	local O = 0
+	local function P(Q)
+		if L then
+			return
+		end
+		L = true
+		D.Text = ""
+		K:Fire(Q)
+	end
+	local function Q()
+		D.TextTransparency = N and 0 or 1
+		E.Visible = not N or D.Text == ""
+		E.Text = D.Text == "" and "UNI-…" or string.rep("•", math.min(22, #D.Text))
+		F.Text = N and "Скрыть" or "Показать"
+	end
+	D:GetPropertyChangedSignal"Text":Connect(function()
+		Q()
+		if not M then
+			H.Text, H.TextColor3 = G, l
 		end
 	end)
-	o.Activated:Connect(function()
-		s(false)
+	F.Activated:Connect(function()
+		if M then
+			return
+		end
+		N = not N
+		Q()
 	end)
-	i.Destroying:Connect(function()
-		s(false)
+	D.Focused:Connect(function()
+		n(B, { Color = m })
 	end)
-	i.Parent = h:WaitForChild"PlayerGui"
-local u = p.Event:Wait()
-	i:Destroy()
-	p:Destroy()
-	return u
+	local function R()
+		if L or M then
+			return
+		end
+		local S = D.Text
+		if not c.parse(S) then
+			H.Text, H.TextColor3 =
+				"Проверь формат ключа. Он должен начинаться с UNI-.",
+				j(255, 154, 165)
+			return
+		end
+		M = true
+		N = false
+		Q()
+		D.TextEditable = false
+		J.Text = "Проверка…"
+		H.Text, H.TextColor3 = "Проверяем срок действия ключа", m
+		O += 1
+		local T = O
+		local function U(V)
+			if L or T ~= O then
+				return
+			end
+			O += 1
+			if V == "ok" then
+				H.Text, H.TextColor3 = "Доступ открыт", j(124, 239, 196)
+				J.Text = "Запускаем Universe…"
+				task.delay(0.4, function()
+					P(true)
+				end)
+				return
+			end
+			H.Text, H.TextColor3 = e[V] or e.network, j(255, 154, 165)
+			J.Text = "Повторить"
+			D.TextEditable = true
+			M = false
+		end
+		task.delay(12, function()
+			U"network"
+end)
+		local V, W = pcall(g, S)
+		U(V and W or "network")
+	end
+	J.Activated:Connect(R)
+	D.FocusLost:Connect(function(S)
+		n(B, { Color = C })
+		if S then
+			R()
+		end
+	end)
+	z.Activated:Connect(function()
+		P(false)
+	end)
+	r.Destroying:Connect(function()
+		P(false)
+	end)
+	local function S()
+		local T = s.AbsoluteSize
+		u.Scale = math.max(0.01, math.min(1, (T.X - 20) / 420, (T.Y - 16) / 294))
+	end
+	s:GetPropertyChangedSignal"AbsoluteSize":Connect(S)
+	r.Parent = h:WaitForChild"PlayerGui"
+S()
+	n(s, { BackgroundTransparency = 0.38 }, 0.3)
+	n(t, { Position = UDim2.fromScale(0.5, 0.5) }, 0.34)
+	local T = K.Event:Wait()
+	r:Destroy()
+	K:Destroy()
+	return T
 end
 end a.c=function()local c=a.cache.c if not c then c={c=b()}a.cache.c=c end return c.c end end do local function b()
 

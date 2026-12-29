@@ -1,0 +1,120 @@
+local fs = require("@lune/fs")
+local policy = require("../../src/checks/key_policy")
+local function signal()
+	return {
+		Connect = function(self, f)
+			self.fire = f
+		end,
+	}
+end
+local function run(cancel)
+	local ui, timers = {}, {}
+	local requests = 0
+	local function new(class)
+		local item = {
+			AbsoluteSize = { X = 320, Y = 300 },
+			Activated = signal(),
+			Focused = signal(),
+			FocusLost = signal(),
+			Destroying = signal(),
+			GetPropertyChangedSignal = function()
+				return signal()
+			end,
+			Destroy = function() end,
+			Event = { Wait = coroutine.yield },
+			Fire = function(self, value)
+				self.result = value
+			end,
+		}
+		ui[class] = item
+		return setmetatable(item, {
+			__newindex = function(self, k, v)
+				if k == "Name" then
+					ui[v] = self
+				end
+				rawset(self, k, v)
+			end,
+		})
+	end
+	local function noop() end
+	local service = {
+		Create = function()
+			return { Play = noop }
+		end,
+		JSONDecode = function()
+			return { abcdef123456 = { digest = string.rep("a", 64), expires = 0 } }
+		end,
+	}
+	local gate = assert(loadstring(fs.readFile("src/checks/key_gate.luau")))
+	setfenv(
+		gate,
+		setmetatable({
+			require = function()
+				return policy
+			end,
+			game = {
+				GetService = function()
+					return service
+				end,
+				HttpGet = function()
+					requests += 1
+					if requests == 1 then
+						coroutine.yield()
+					end
+					return "{}"
+				end,
+			},
+			task = {
+				delay = function(_, f)
+					table.insert(timers, f)
+				end,
+			},
+			crypt = {
+				hash = function()
+					return string.rep("a", 64)
+				end,
+			},
+			Instance = { new = new },
+			Color3 = { fromRGB = noop },
+			ColorSequence = { new = noop },
+			TweenInfo = { new = noop },
+			UDim2 = { new = noop, fromOffset = noop, fromScale = noop },
+			UDim = { new = noop },
+			Vector2 = { new = noop },
+			Enum = setmetatable({}, {
+				__index = function()
+					return {}
+				end,
+			}),
+		}, { __index = getfenv() })
+	)
+	local main = coroutine.create(gate())
+	assert(coroutine.resume(main, { WaitForChild = noop }))
+	assert(ui.UIScale.Scale < 1 and ui.Input.TextTransparency == 1)
+	ui.Submit.Activated.fire()
+	assert(requests == 0)
+	ui.Input.Text = "UNI-abcdef123456-" .. string.rep("1", 32)
+	ui.Reveal.Activated.fire()
+	assert(ui.Input.TextTransparency == 0)
+	local pending = coroutine.create(ui.Submit.Activated.fire)
+	assert(coroutine.resume(pending))
+	assert(ui.Input.TextTransparency == 1 and not ui.Input.TextEditable)
+	ui.Submit.Activated.fire()
+	assert(requests == 1)
+	timers[1]()
+	assert(ui.Input.TextEditable and ui.Input.Text ~= "")
+	if cancel then
+		ui.Close.Activated.fire()
+	else
+		ui.Input.FocusLost.fire(true)
+	end
+	assert(coroutine.resume(pending))
+	assert(#timers == (cancel and 1 or 3))
+	if not cancel then
+		timers[3]()
+	end
+	assert(ui.BindableEvent.result == not cancel and ui.Input.Text == "")
+	assert(coroutine.resume(main, ui.BindableEvent.result))
+end
+run(true)
+run(false)
