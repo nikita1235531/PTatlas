@@ -149,6 +149,7 @@ const function Harvest(planter: Types.Planter): boolean
 		return false
 	end
 
+	if State.DiscordEvent then State.DiscordEvent("pot",name.." · "..field) end
 	PlantersState.LastFields[name] = field
 	const nectar = Planters.GetNectar(field)
 
@@ -183,7 +184,6 @@ const function Harvest(planter: Types.Planter): boolean
 		Heartbeat:Wait()
 	end
 
-	--todo webhook.stats["Total Planters"] += 1
 	return true
 end
 

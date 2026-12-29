@@ -91,7 +91,7 @@ const status_keys: { [string]: { string } } = {
 	Planters = { "planters_enabled" },
 	Toys = { "toys_enabled" },
 	RBC = { "rbc_enabled" },
-	Webhook = { "webhook", "dashboard", "webhook_graph" },
+	Webhook = { "universe_discord" },
 }
 
 const function bind_status(tab: Types.Tab, title: string)

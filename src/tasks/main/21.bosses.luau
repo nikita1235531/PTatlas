@@ -534,6 +534,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	cooldown[model]=os.clock()+(if won then 60 else 5)
 	if not State.Active or not cfg.autofarm or State.Root~=root or hum.Health<=0 then return end
 	if not won then status(key,"Boss lost") return end
+	if State.DiscordEvent then State.DiscordEvent("boss",names[key] or key) end
 	handled[key]=os.clock()+2
 	if key=="windy" then wins+=1 end
 	visits[key]=os.clock()+60

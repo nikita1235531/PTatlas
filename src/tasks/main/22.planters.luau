@@ -280,6 +280,7 @@ local function complete(context,job)
 	if cfg.planters_enabled and not job.quest and cfg.pot_repeat and cfg.planters_method=="Manual" then cursor.replant[potKey(pot.name)]=pot.field end
 	retry[id], seen[id], samples[id] = nil, nil, nil
 	job.confirmed=true
+	if State.DiscordEvent then State.DiscordEvent("pot",tostring(pot.name or "Planter").." · "..tostring(pot.field)) end
 	if cfg.planters_rewards_enabled and cfg.reward_recipes then
 		require("@s/features/reward_recipes").Harvest(pot)
 	end

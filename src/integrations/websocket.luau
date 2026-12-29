@@ -5,7 +5,6 @@ const Tasks = require("@s/core/tasks")
 const FieldNames = require("@s/movement/field").FieldNames
 
 const Integrations = require("@s/integrations")
-const HttpRequest = Integrations.Req
 const GetUrl = Integrations.GetUrl
 
 const State = require("@s/state")
@@ -98,37 +97,6 @@ const function connect()
 					type = "ack",
 				}))
 			end
-		elseif char == "g" then
-			const json = HttpService:JSONEncode({
-				username = "Atlas BSS",
-				avatar_url = GetUrl("icon.png"),
-				embeds = {
-					{
-						author = {
-							name = `{if string.sub(message, 2, 2) == "t" then "Webhook Test" else "Atlas BSS"} - {identifyexecutor()}`,
-							icon_url = GetUrl("icon.png"),
-						},
-						image = {
-							url = "attachment://image.png",
-						},
-					},
-				},
-			})
-
-			const formData = '--boundary\nContent-Disposition: form-data; name="payload_json"\n\n'
-				.. json
-				.. "\n"
-				.. '--boundary\nContent-Disposition: form-data; name="file[0]"; filename="image.png"\n'
-				.. "Content-Type: image/png\n\n"
-				.. string.sub(message, 3)
-				.. "\n--boundary--"
-
-			HttpRequest({
-				Method = "POST",
-				Url = StateConfig.webhook_graph_url,
-				Headers = { ["Content-Type"] = "multipart/form-data; boundary=boundary" },
-				Body = formData,
-			}, "Failed to send graph:")
 		end
 	end)
 

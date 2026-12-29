@@ -8,6 +8,8 @@ const OnChange = Config.OnChange
 return function(library: Types.UI)
 	require("@s/features/ai/controller").Start(library.Screen)
 	require("@s/features/ai/graphics")(library.Screen)
+	local setupDiscord=require("@s/ui_config_actions/8.webhook")
+	setupDiscord(library)
 	require("@s/features/recovery")(library.Screen)
 	require("@s/features/extra_actions")(library)
 	local function preloadStorm()

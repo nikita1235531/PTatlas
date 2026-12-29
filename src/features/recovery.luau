@@ -47,11 +47,17 @@ return function(screen)
 			end
 		end)
 	end
+	local lastAlert=-math.huge
 	local function checkNetwork()
-		if not Config.State.auto_rejoin then return end
 		local ok,code=pcall(function() return gui:GetErrorCode().Value end)
 		if not ok then Log.Record("Rejoin",code) return end
-		if code==266 or code==277 or code==279 then retry() end
+		if code==266 or code==277 or code==279 then
+			if State.DiscordEvent and os.clock()-lastAlert>60 then
+				lastAlert=os.clock()
+				State.DiscordEvent("network","Roblox · "..code)
+			end
+			if Config.State.auto_rejoin then retry() end
+		end
 	end
 	State.CheckNightNetwork=checkNetwork
 	State.ResetNightNetwork=reset

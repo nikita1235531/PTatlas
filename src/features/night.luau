@@ -51,16 +51,7 @@ local function report(s)
 end
 
 local function notify(s,msg)
-	local url=cfg.webhook_url or ""
-	if not (s.alerts and cfg.night_alerts and cfg.webhook and url:match("^https://discord%.com/api/webhooks/%d+/[%w_%-%.]+$")) then return end
-	task.spawn(function()
-		local send=request or http_request
-		local ok,res=pcall(send,{Url=url,Method="POST",Headers={["Content-Type"]="application/json"},
-			Body=Http:JSONEncode({content="Universe · "..msg,allowed_mentions={parse={}}})})
-		if not ok or not res or not (res.StatusCode==204 or res.StatusCode==200) then
-			Log.Record("Night","Discord delivery failed")
-		end
-	end)
+	if s.alerts and State.DiscordEvent then State.DiscordEvent("night",msg) end
 end
 
 return function(library)
