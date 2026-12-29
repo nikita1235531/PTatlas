@@ -35,6 +35,7 @@ const function refresh()
 		return
 	end
 	const page = selected.Name
+	if page == "Planters" and State.RefreshPlanterTimers then State.RefreshPlanterTimers() end
 	if page == "Home" then
 		const stats = Player.CoreStats
 		const capacity = stats.Capacity.Value

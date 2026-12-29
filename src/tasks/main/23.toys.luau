@@ -231,6 +231,7 @@ const function refresh(value: Types.ConfigValue?, _old: Types.ConfigValue?, load
 end
 
 refresh()
+Config.OnChange("check_gingerbread_house", require("@s/features/gingerbread_house"))
 Config.OnChange("toys_enabled", refresh)
 
 for _, key in toy_configs do

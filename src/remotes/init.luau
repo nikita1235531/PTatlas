@@ -14,6 +14,12 @@ const StatTools2 = require(ReplicatedStorage.StatTools)
 
 const BuffTile = require(ReplicatedStorage.Gui.TileDisplay.BuffTile)
 const ClientMonsterTools = require(ReplicatedStorage.ClientMonsterTools)
+local PlanterTypes = {}
+pcall(function()
+	const api = require(ReplicatedStorage.PlanterTypes)
+	const data = if api.GetTypes then debug.getupvalue(api.GetTypes, 1) else nil
+	if type(data) == "table" then PlanterTypes = data end
+end)
 const PlanterClient = require(ReplicatedStorage.LocalPlanters)
 const LocalPlanters = PlanterClient.CheckForNearbyHarvestablePlanters
 const function InRoboRound()
@@ -181,6 +187,7 @@ return {
 	FlyingEntitiesByID = debug.getupvalue(require(ReplicatedStorage.LocalFlyingEntity).new, 1),
 
 	--for planters upvalue
+	PlanterTypes = PlanterTypes,
 	LocalPlanters = LocalPlanters,
 	PromptCollect = PlanterClient.PromptCollect,
 	InRoboRound = InRoboRound,

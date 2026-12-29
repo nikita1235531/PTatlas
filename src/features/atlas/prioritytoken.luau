@@ -30,6 +30,7 @@ return function(context, loot: boolean?)
 
 	local id_bucket
 	local id, nearest, nearestd
+	local rare=false
 
 	const bucket_loot = bucket.PriorityTokenLoot
 	for i, pos in bucket_loot do
@@ -42,25 +43,29 @@ return function(context, loot: boolean?)
 		const dz = pos.Z - start_pos.Z
 		const distance = dx * dx + dz * dz
 
+		const token = TokensIdMap[i]
+		const candidateRare = token ~= nil and token.Rare == true
 		if
-			nearestd and distance >= nearestd
+			rare and not candidateRare
+			or rare == candidateRare and nearestd and distance >= nearestd
 			or (context.CenterFarm or context.XFlame) and not CheckRange(pos, context.Origin, context.Range)
 			or context.Avoid and Hit(context.Avoid, start_pos, pos)
 		then
 			continue
 		end
 
-		const token = TokensIdMap[i]
 		if not Walk.Reachable(token, math.sqrt(distance), speed, now) then
 			continue
 		end
 
+		rare = candidateRare
 		id_bucket = bucket_loot
 		id = i
 		nearest = pos
 		nearestd = distance
 	end
 
+	if rare and id then return Walk.Collect(context,nearest,id_bucket,id) end
 	if not loot then
 		const bucket_token = bucket.PriorityToken
 		for i, pos in bucket_token do

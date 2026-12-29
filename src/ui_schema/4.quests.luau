@@ -67,6 +67,7 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 		UI.Switch("Use Tools", "quest_tools", false),
 
 		UI.Switch("Plant Planters", "quest_planters", false),
+		UI.Switch("Skip smoking quest planters", "quest_planters_ignore_smoking", true),
 		UI.Dropdown("Allowed Planters", "quest_allowed_planters", {
 			"Paper Planter",
 			"Plastic Planter",

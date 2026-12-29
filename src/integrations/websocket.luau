@@ -19,6 +19,23 @@ const HttpService = Services.HttpService
 local closing: boolean?
 local socket: typeof(WebSocket.connect(nil :: any))?
 
+const function Follow()
+	if not socket then return end
+	const saved = StateConfig.follow
+	const player = if saved ~= "None" then Players:FindFirstChild(saved) else nil
+
+	const msg = HttpService:JSONEncode({
+		type = "follow",
+		data = if saved ~= "None" and player and player:IsA("Player") then player.UserId else nil,
+	})
+
+	if _G.dev then
+		assert(State.Console).Log("Sending", msg)
+	end
+
+	pcall(socket.Send, socket, msg)
+end
+
 const function connect()
 	const start = os.clock()
 	const s, r = pcall(WebSocket.connect, GetUrl(tostring(Player.UserId), "websocket"))
@@ -55,6 +72,7 @@ const function connect()
 			end
 
 			if content.type == "farm_field" then
+				if StateConfig.follow == "None" then return end
 				StateFollow.Following = true
 
 				const t1 = State.Task1
@@ -66,6 +84,7 @@ const function connect()
 					StateFollow.Field = content.field
 				end
 			elseif content.type == "follow_stop" then
+				StateFollow.Field = nil
 				StateFollow.Following = nil
 			elseif content.type == "followed" then
 				StateFollow.Followed = content.value
@@ -140,19 +159,7 @@ const function connect()
 		end)
 	end)
 
-	const saved = StateConfig.follow
-	const player = if saved ~= "None" then Players:FindFirstChild(saved) else nil
-
-	const msg = HttpService:JSONEncode({
-		type = "follow",
-		data = if saved ~= "None" and player and player:IsA("Player") then player.UserId else nil,
-	})
-
-	if _G.dev then
-		console.Log("Sending", msg)
-	end
-
-	socket:Send(msg)
+	Follow()
 	return true
 end
 
@@ -176,4 +183,5 @@ end
 return {
 	Close = Close,
 	Connect = Refresh,
+	Follow = Follow,
 }

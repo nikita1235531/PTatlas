@@ -48,6 +48,7 @@ Config.OnChange("follow", function()
 	StateFollow.Field = nil
 	StateFollow.Following = nil
 	refresh()
+	require("@s/integrations/websocket").Follow()
 end)
 
 return nil

@@ -14,6 +14,8 @@ const FindField = require("@s/movement/field").Find
 
 const Mobs = Items.Mob
 const tracked_bosses: { [Instance]: BossKey? } = {}
+const watches: { [Instance]: string? } = {}
+local nextWatch = 0
 type BossKey = "CocoCrab" | "KingBeetle" | "StumpSnail" | "TunnelBear"
 
 const boss_keys: { read [string]: BossKey? } = {
@@ -72,17 +74,45 @@ const function added(instance: Instance)
 
 	const key = boss_keys[name]
 	if key then
-		const target = instance:WaitForChild("Target", 2)
-		if not target or not target:IsA("ObjectValue") or not instance.Parent or not State.Active then
-			return
+		if watches[instance] or not instance.Parent or not State.Active then return end
+		nextWatch += 1
+		const watch = "bossTarget" .. nextWatch
+		watches[instance] = watch
+		local bound: ObjectValue? = nil
+		const function clear()
+			if Items[key] == instance then set_boss(key, nil) end
+			if Items.NewBoss == instance then Items.NewBoss = nil end
 		end
-
-		if target.Value and (target.Value == Player or target.Value == State.Character) then
-			tracked_bosses[instance] = key
-			set_boss(key, instance)
-			spawned(instance)
+		const function bind(target)
+			if not target:IsA("ObjectValue") then return end
+			bound = target
+			const function refresh()
+				if target ~= bound then return end
+				if not State.Active or not instance.Parent or watches[instance] ~= watch then return end
+				const value = target.Value
+				if value and (value == Player or value == State.Character) then
+					if Items[key] == instance then return end
+					tracked_bosses[instance] = key
+					set_boss(key, instance)
+					spawned(instance)
+				else
+					clear()
+				end
+			end
+			Listeners.Add(watch, target:GetPropertyChangedSignal("Value"):Connect(refresh))
+			refresh()
 		end
-
+		Listeners.Add(watch .. "Child", instance.ChildAdded:Connect(function(child)
+			if child.Name == "Target" then bind(child) end
+		end))
+		Listeners.Add(watch .. "Removed", instance.ChildRemoved:Connect(function(child)
+			if child ~= bound then return end
+			bound = nil
+			Listeners.Disconnect(watch)
+			clear()
+		end))
+		const target = instance:FindFirstChild("Target")
+		if target then bind(target) end
 		return
 	end
 
@@ -159,6 +189,13 @@ const function added(instance: Instance)
 end
 
 const function removed(instance: Instance)
+	const watch = watches[instance]
+	if watch then
+		Listeners.Disconnect(watch)
+		Listeners.Disconnect(watch .. "Child")
+		Listeners.Disconnect(watch .. "Removed")
+		watches[instance] = nil
+	end
 	if Items.NewBoss == instance then Items.NewBoss = nil end
 	const key = tracked_bosses[instance]
 	const vicious = Items.Vicious

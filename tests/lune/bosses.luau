@@ -6,6 +6,7 @@ setfenv(script,setmetatable({Vector3=V},{__index=getfenv()}))
 local battle=script()
 local zone={Position=V.zero,Size=V.new(110,1,100)}
 local field="Coconut Field"
+local wall=86400*100+1000
 local now,run,ticks,pickups=100,nil,0,0
 local items={CrabCoconut={},Avoid={},LastKill={},WindyMob={},TokensIdMap={}}
 local start=V.new(30,0,0)
@@ -61,8 +62,8 @@ local function load(path)
 	local fn=assert(loadstring(fs.readFile("src/"..path..".luau")))
 	setfenv(fn,setmetatable({Vector3=V,Enum=r.Enum,TweenInfo={new=function() end},
 		workspace={FindFirstChild=function() return folder end,FlowerZones={FindFirstChild=function() return zone end}},
-		require=function(key) return assert(mods[key],key) end,os={clock=function() return now end,time=os.time},
-		task={wait=function(dt) now+=dt assert(now<800) onWait() end}},{__index=getfenv()}))
+		require=function(key) return assert(mods[key],key) end,os={clock=function() return now end,time=function() return wall end},
+		task={wait=function(dt) now+=dt assert(now<1000) onWait() end}},{__index=getfenv()}))
 	return fn()
 end
 mods["@s/features/rewards"]=load("features/rewards")
@@ -107,6 +108,17 @@ for index,row in {{"snail","StumpSnail"},{"king_beetle","KingBeetle"},{"tunnel_b
 	now+=2
 	onWait=function() hp.Health=0 end
 	assert(run({})==false,row[1])
+	if row[1]=="king_beetle" then
+		items.KingBeetle=nil
+		now+=1
+		items.LastKill["King Beetle Cave"]=now
+		local after=now
+		local count=pickups
+		spawn(99,0)
+		items.TokensIdMap[99].Position=root.Position
+		assert(run({})==true and now==after and pickups==count,"Duplicate rewards after HP-only kill")
+		items.TokensIdMap[99]=nil
+	end
 	cfg[row[1]]=false
 end
 print("Six additional live boss targets and HP completion passed")
@@ -238,7 +250,7 @@ heartbeat()
 items.Mondo=nil
 assert(rush(state.Context)==true and flights==1)
 print("Urgent live boss dispatch, toggles, cancellation, safe arrival and despawn passed")
--- An active crab fight must release movement to a new Mondo without bouncing back.
+-- A fresh spawn waits until combat and loot have finished.
 now+=10
 field="Coconut Field"
 cfg.crab=true
@@ -248,12 +260,21 @@ items.CocoCrab,items.NewBoss=crab,crab
 items.BossRevision+=1
 root.Position=start
 root.CFrame=r.CFrame.new(start)
+local queued=false
 onWait=function()
-	items.Mondo,items.NewBoss=mondo,mondo
-	items.BossRevision+=1
+	if not queued then
+		items.Mondo,items.NewBoss=mondo,mondo
+		items.BossRevision+=1
+		queued=true
+		items.LastKill.CoconutCrab=now
+	end
 	heartbeat()
+	assert(not state.Context.Cancelled and not state.Context.Cancelled2,"active fight interrupted")
 end
-assert(rush(state.Context)==false and state.Context.Cancelled)
+cfg.field="Rose Field"
+mods["@s/movement/pathfinding/route_tween"].ToField=function() error("unnecessary field detour") end
+assert(rush(state.Context)==false and queued and not state.Context.Cancelled)
+cfg.field=nil
 table.clear(state.Context)
 field="Mountain Top Field"
 root.Position=V.new(100,0,0)
@@ -263,10 +284,10 @@ onWait=function()
 	hp.Health=0
 end
 assert(rush(state.Context)==false and flights==2)
-print("A fresh boss can interrupt combat without switching back during approach")
+print("Boss queue finishes combat and loot without a field detour")
 
 -- A ready crab appears during the lower airborne pass. Stay locked for >5s.
-now+=10
+now+=65
 field="Coconut Field"
 cfg.boss_rush,cfg.mondo,cfg.baby_love=false,false,false
 cfg.field="Rose Field"
@@ -412,6 +433,16 @@ for _,kind in {"Vicious Bee","Gifted Vicious Bee"} do
 	end
 	assert(run({})=="farm" and now==death and field==cfg.field)
 	assert(pickups==before and items.TokensIdMap[90])
+	if kind=="Vicious Bee" then
+		cfg.vicious_daily,cfg.boss_rush=true,true
+		state.Task1={Name="setfield"}
+		table.clear(state.Context)
+		items.Vicious={Instance=table.clone(model),Field=field,Lvl=5,Gifted=true}
+		now+=1
+		heartbeat()
+		assert(not state.Context.Cancelled,"HP-only victory did not count")
+		cfg.vicious_daily,cfg.boss_rush=false,false
+	end
 	items.Vicious=nil
 	now+=1
 	items.LastKill[kind]=now
@@ -422,3 +453,128 @@ now+=10
 items.LastKill["Gifted Vicious Bee"]=now
 assert(run({})=="farm" and returns==2 and pickups==before)
 print("Vicious and Gifted Vicious return immediately, including same-field and delayed kills")
+
+-- Continuous Ready without a replicated target must never cause a shuttle loop.
+cfg.vicious,cfg.boss_rush,cfg.tunnel_bear,cfg.king_beetle=false,true,true,true
+cfg.baby_love=true
+items.KingBeetle,items.TunnelBear=nil,nil
+now+=80
+state.Task1={Name="boss_spawn"}
+table.clear(state.Context)
+local arrivals=0
+route.ToBoss=function(target,valid)
+	assert(valid() and target==point)
+	arrivals+=1
+	root.Position=point
+	return true
+end
+onWait=function() heartbeat() end
+local succeed=route.ToBoss
+local failures=0
+cfg.king_beetle=false
+route.ToBoss=function(_,valid) assert(valid()) failures+=1 return false end
+root.Position=V.new(100,0,0)
+now+=1
+assert(rush(state.Context)==false and failures==1)
+now+=3
+assert(rush(state.Context)==true and failures==1)
+now+=4
+route.ToBoss=succeed
+assert(rush(state.Context)==false and arrivals==1)
+root.Position=V.new(100,0,0)
+label.Visible=true
+now+=1
+heartbeat()
+label.Visible=false
+now+=2
+assert(rush(state.Context)==true and arrivals==1)
+now+=15
+assert(rush(state.Context)==false and arrivals==2,"Countdown lost during backoff")
+cfg.king_beetle=true
+root.Position=V.new(100,0,0)
+now+=1
+assert(rush(state.Context)==false and arrivals==3)
+for i=1,5 do
+	root.Position=V.new(100,0,0)
+	now+=20
+	state.Task1={Name="setfield"}
+	heartbeat()
+	assert(not state.Context.Cancelled)
+	state.Task1={Name="boss_spawn"}
+	assert(rush(state.Context)==true and run(state.Context)==true)
+end
+assert(arrivals==3)
+label.Visible=true
+now+=1
+heartbeat()
+label.Visible=false
+now+=1
+assert(rush(state.Context)==false and arrivals==4)
+print("Two Ready timers are consumed once and rearmed by a real countdown")
+
+cfg.king_beetle,cfg.tunnel_bear,cfg.baby_love=false,false,false
+cfg.vicious,cfg.vicious_daily,cfg.vicious_ignore=true,true,false
+state.Task1={Name="setfield"}
+field="Rose Field"
+local function wakes()
+	table.clear(state.Context)
+	now+=1
+	heartbeat()
+	return state.Context.Cancelled==true
+end
+wall=86400*102-10
+items.LastKill["Vicious Bee"]=nil
+items.LastKill["Gifted Vicious Bee"]=now
+items.Vicious={Instance=table.clone(model),Field=field,Lvl=5,Gifted=false}
+assert(not wakes(),"Gifted kill must count toward daily reward")
+items.Vicious.Gifted=true
+for _,first in {true,false} do
+	cfg.gifted_first=first
+	cfg.vicious_ignore=false
+	assert(not wakes())
+	cfg.vicious_ignore=true
+	assert(wakes())
+end
+cfg.vicious_ignore=false
+now+=11
+wall+=11
+assert(wakes(),"Daily reward must reset at UTC midnight")
+items.LastKill["Vicious Bee"]=now
+wall+=2
+assert(not wakes())
+cfg.vicious=false
+cfg.snowbear=true
+local group={[table.clone(model)]=true,[table.clone(model)]=true}
+items.Snowbear=group
+local first=next(group)
+first.PrimaryPart=nil
+assert(wakes(),"Incomplete first model hides a live boss")
+first.PrimaryPart=body
+first.FindFirstChildOfClass=function() return {Health=0} end
+assert(wakes(),"Defeated first model hides a live boss")
+print("Daily Vicious limits and simultaneous models passed")
+
+cfg.boss_rush,cfg.snowbear=false,false
+cfg.field="Rose Field"
+label.Visible=true
+onWait=function() end
+route.ToField=function(target,valid)
+	assert(valid() and target==zone.Position)
+	root.Position=target
+	field=cfg.field
+	return true
+end
+for key,arena in {king_beetle="King Beetle Cave",tunnel_bear="TunnelBear",commando="Commando Chick"} do
+	cfg[key]=true
+	now+=2
+	root.Position=V.new(100,0,0)
+	assert(not fields.Find(root.Position))
+	items.LastKill[arena]=now
+	local old=pickups
+	spawn(91,0)
+	items.TokensIdMap[91].Position=root.Position
+	items.TokensIdMap[91].Field="None"
+	assert(run({})=="farm" and pickups==old+1,"Missed delayed arena kill: "..arena)
+	cfg[key]=false
+end
+print("Delayed arena kills collect local rewards and return to field")

@@ -1,5 +1,16 @@
 -- Only translate display strings. Keep IDs, game values and tab names stable.
 const labels: { [string]: string } = {
+	["Skip smoking quest planters"] = "Не собирать дымящиеся плантеры квестов",
+	["Choose allowed quest planters"] = "Выберите разрешённые плантеры в квестах",
+	["Choose a field for each active planter"] = "Укажите поле для каждого активного плантера",
+	["Choose at least one nectar"] = "Выберите хотя бы один нектар",
+	["Check cycle fields and duplicate planters"] = "Проверьте поля и повторы плантеров в цикле",
+	["Configure a planter cycle"] = "Настройте хотя бы один цикл посадки",
+	["Could not be checked"] = "Не удалось проверить домик",
+	["It is not built yet"] = "Домик ещё не построен",
+	["Ready in"] = "До готовности",
+	["Gingerbread Bears ready"] = "Пряничных медведей готово",
+	["Next one in"] = "До следующего",
 	["Draw Pathfinding Routes"] = "Показывать маршруты",
 	["Additional targets"] = "Дополнительные цели",
 	["Prefer Gifted Vicious"] = "Сначала одарённая Vicious",

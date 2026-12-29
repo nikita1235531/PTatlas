@@ -34,6 +34,7 @@ local cfg = {
 }
 local hasZone=true
 local modules = {
+	["@s/features/atlas/inside"]=require("../../src/features/atlas/inside"),
 	["@s/features/ai/route"] = require("../../src/features/ai/route"),
 	["@s/features/ai/session"] = require("../../src/features/ai/session"),
 	["@s/features/ai/zones"] = function()
@@ -124,6 +125,11 @@ assert(humanoid.Jump)
 assert(modules["@s/features/ai/session"].Stats.Detours == 2)
 trial("unconfirmed", 30, 24, 3)
 trial("cancel", 30, 24, 8)
+assert(movement==V.zero)
+state.FarmArea={field="Test",center=V.zero,size=V.new(20,0,8)}
+trial("stuck",30,24,8)
+assert(modules["@s/features/ai/session"].Stats.Detours==2)
+state.FarmArea=nil
 cfg.route_tween, cfg.route_tween_speed = true, 55
 trial("pickup", 60, 16, 15)
 assert(now > 0.8 and root.Position.X >= 13.9)

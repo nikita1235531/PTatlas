@@ -19,6 +19,8 @@ const function reachable(token: Types.Token?, distance: number, speed: number, n
 	return token.End - now > math.max(0, distance - radius) / speed + 0.12
 end
 
+const Inside = require("@s/features/atlas/inside")
+
 const function detour(context: Types.Context, pos: Vector3, target: Vector3, side: number)
 	const center, size = State.FieldPosition, State.FieldSize
 	if not center or not size or context.IgnoreField then
@@ -34,6 +36,7 @@ const function detour(context: Types.Context, pos: Vector3, target: Vector3, sid
 		if
 			math.abs(point.X - center.X) > size.X / 2
 			or math.abs(point.Z - center.Z) > size.Z / 2
+			or not Inside(context, State, point)
 			or not CheckRange(point, context.Origin, context.Range)
 			or context.Avoid and (Hit(context.Avoid, pos, point) or Hit(context.Avoid, point, target))
 		then
@@ -114,6 +117,7 @@ const function collect(
 			or humanoid.Health <= 0
 			or (not context.IgnoreField and State.FieldName ~= field)
 		then
+			if State.Humanoid == humanoid then humanoid:Move(Vector3.zero, false) end
 			return false
 		end
 		if Records[id] ~= token or not bucket[id] or now >= token.End then

@@ -146,3 +146,19 @@ records[3] = { End = math.huge }
 field.PriorityTokenLoot[3] = r.Vector3.new(6, 0, 0)
 expect(3)
 print("Token priority checks passed")
+local total=0
+for name,icon in catalog.Always do
+	assert(catalog.Discover(icon)==name)
+	total+=1
+end
+assert(total==8)
+records[8]={End=math.huge,Rare=true,PriorityName="Mythic Egg"}
+field.PriorityTokenLoot[8]=r.Vector3.new(12,0,0)
+expect(8)
+expect(8,true)
+records[8].End=0
+expect(3)
+local legacy={priority_tokens={["#4520739302"]=true},token_order="Focus|#4520739302"}
+catalog.Migrate(legacy)
+assert(legacy.priority_tokens["Mythic Egg"] and not legacy.priority_tokens["#4520739302"])
+assert(legacy.token_order=="Focus|Mythic Egg")

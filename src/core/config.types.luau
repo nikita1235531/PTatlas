@@ -295,6 +295,7 @@ export type StateConfig = {
 	quest_toys: boolean,
 	quest_tools: boolean,
 	quest_planters: boolean,
+	quest_planters_ignore_smoking: boolean,
 	quest_allowed_planters: { [string]: boolean? },
 	quest_bear_priority: boolean,
 	quest_preferred: "Bee Bear" | "Black Bear" | "Brown Bear" | "Bucko Bee" | "Dapper Bear" | "Honey Bee" | "Mother Bear" | "Onett" | "Panda Bear" | "Polar Bear" | "Riley Bee" | "Science Bear" | "Spirit Bear",

@@ -52,7 +52,7 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 		const record = TokensIdMap[i]
 		const name = record and record.PriorityName
 		if not loot and StateConfig.ai_enabled and StateConfig.smart_link and source == bucket.TokenLink then return end
-		local rank = if name and StateConfig.priority_tokens[name] then ranks[name] or 10000 else math.huge
+		local rank = if record and record.Rare then -math.huge elseif name and StateConfig.priority_tokens[name] then ranks[name] or 10000 else math.huge
 		if not loot and StateConfig.smart_bear and name == "Bear Morph" then
 			if not require("@s/features/ai/timing").BearDue(server_time+math.sqrt(distance)/math.max(speed,1),StateConfig.bear_lead) then return end
 			rank = -100

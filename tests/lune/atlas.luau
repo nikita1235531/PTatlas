@@ -73,3 +73,9 @@ for _,k in {"token","prioritytoken","tokenlink"} do
 end
 assert(#calls==10)
 print("Six original Atlas handlers, AI selection, expiry and map bounds passed")
+state.FarmArea=nil
+field.PriorityTokenLoot[10]=V.new(11,0,0)
+field.PriorityTokenLoot[11]=V.new(1,0,0)
+items.TokensIdMap[10]={End=math.huge,Rare=true}
+items.TokensIdMap[11]={End=math.huge}
+assert(run("prioritytoken") and calls[#calls].id==10)

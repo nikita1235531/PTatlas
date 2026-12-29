@@ -5,6 +5,8 @@ const State = require("@s/state")
 const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
 
+const Inside = require("@s/features/atlas/inside")
+const CheckRange = require("@s/tasks/farm/check_range")
 const FindField = require("@s/movement/field").Find
 
 const StateHooks = require("@s/listeners/state")
@@ -15,7 +17,7 @@ const Fields = Items.Field
 const TokensIdMap = Items.TokensIdMap
 
 const clock = os.clock
-const Identify = require("@s/utils/constants/priority_tokens").Discover
+const Catalog = require("@s/utils/constants/priority_tokens")
 
 const buff_tokens: { read [string]: string? } = {
 	["rbxassetid://1629649299"] = "Focus",
@@ -32,6 +34,15 @@ const Events = require("@s/remotes").Events
 const func = getconnections(Events.CollectibleEvent.OnClientEvent)[1].Function
 local original: (...unknown) -> ...unknown
 
+const function removeToken(id)
+	const token = TokensIdMap[id]
+	if not token then return end
+	TokensIdMap[id] = nil
+	token.Bucket1[id] = nil
+	const secondary = token.Bucket2
+	if secondary then secondary[id] = nil end
+end
+
 const function on_event(name: string, t: unknown): ...unknown
 	if name == "Spawn" then
 		const data = t :: Types.TokenSpawnData
@@ -45,7 +56,11 @@ const function on_event(name: string, t: unknown): ...unknown
 		const field = FindField(pos) or "None"
 		const field_bucket = Fields[field]
 
+		-- An ID can be reused before Collect, even in the same bucket.
+		removeToken(id)
 		if field_bucket then
+			const kind = Catalog.Discover(icon)
+			const rare = kind and Catalog.Always[kind] ~= nil
 			local bucket1: Types.TokenBucket
 			local bucket2: Types.TokenBucket?
 
@@ -64,7 +79,7 @@ const function on_event(name: string, t: unknown): ...unknown
 					target_bucket[id] = { Pos = pos, Name = buff_name }
 					bucket1 = target_bucket
 				else
-					if rainbow then
+					if rainbow or rare then
 						const prio_bucket = field_bucket.PriorityToken
 						const loot_bucket = field_bucket.PriorityTokenLoot
 						prio_bucket[id] = pos
@@ -88,12 +103,17 @@ const function on_event(name: string, t: unknown): ...unknown
 				Position = pos,
 				Icon = icon,
 				End = clock() + dur,
-				PriorityName = Identify(icon),
+				PriorityName = kind,
+				Rare = rare,
 				Bucket1 = bucket1,
 				Bucket2 = bucket2,
 			}
 			-- Interrupt only an idle field walk, never an active pickup or boss route.
+			const context = State.Context
 			if State.Task2 and State.Task2.Name == "flower" and State.FieldName == field
+				and Inside(context, State, pos)
+				and (context.IgnoreHeight or State.Root and math.abs(State.Root.Position.Y - pos.Y) <= 6)
+				and (not (context.CenterFarm or context.XFlame) or CheckRange(pos, context.Origin, context.Range))
 				and (bucket1 ~= field_bucket.TreatToken or StateConfig.honey_tokens or State.Context.Loot2) then
 				Manager.CancelTask2("token")
 			end
@@ -115,13 +135,7 @@ const function on_event(name: string, t: unknown): ...unknown
 			if StateConfig.autofarm and token.Field and token.Field == State.FieldName then
 				Analytics.Token(os.time(), token.Field, true)
 			end
-			TokensIdMap[id] = nil
-			token.Bucket1[id] = nil
-
-			const bucket2 = token.Bucket2
-			if bucket2 then
-				bucket2[id] = nil
-			end
+			removeToken(id)
 		end
 	end
 

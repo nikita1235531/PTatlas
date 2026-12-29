@@ -9,7 +9,33 @@ local Records = require("@s/listeners/state").Items.TokensIdMap
 local Remotes = require("@s/remotes")
 local Services = require("@s/services")
 local pressHarvest = require("@s/features/planter_input")
-local Ready = require("@s/features/planters").Ready
+local Rules = require("@s/features/planters")
+local Policy = require("@s/features/planter_policy")
+local prefs = require("@s/library/preferences")
+local function questMode()
+	return cfg.quest_enabled and cfg.quest_planters
+end
+local function enabled()
+	return cfg.planters_enabled or questMode()
+end
+local function quests()
+	if not questMode() or not next(cfg.quest_allowed_planters or {}) then return nil end
+	local q=require("@s/features/quests")
+	q.Refresh()
+	return q.State.Planters
+end
+local function protected(p,active)
+	local wax=cfg.planters_enabled and cfg.planters_rewards_enabled and p.field and require("@s/features/wax").Matches(cfg,p.name,p.field)
+	local quest=Policy.Wanted(active,p,cfg.quest_allowed_planters)
+	return wax,quest
+end
+local function ready(p,active)
+	local wax,quest=protected(p,active)
+	if wax or quest then
+		return p.percent>=100 and not (p.smoking and (wax or cfg.quest_planters_ignore_smoking))
+	end
+	return Rules.Ready(cfg,p)
+end
 local Text = require("@s/library/preferences").Text
 local nextCheck, retry, seen = 0, {}, {}
 local lastStatus, keepUntil = "", 0
@@ -34,42 +60,53 @@ local function labelInfo(bulb)
 	end
 	return nil
 end
+local cursor, samples, nextPlant = {replant={},harvested={},planted={}}, {}, 0
 local function read()
 	local data = debug.getupvalue(Remotes.LocalPlanters,1)
 	if type(data) ~= "table" then return nil end
-	local result, actors = {}, {}
+	local result, actors, incomplete = {}, {}, false
 	for _, entry in data do
 		if type(entry) ~= "table" or not entry.ActorID then continue end
 		local id = entry.ActorID
+		if entry.IsMine ~= true then continue end
 		actors[id] = true
-		if entry.IsMine ~= true or entry.Active==false then continue end
+		if entry.Active==false then continue end
 		local model = entry.PotModel
 		local bulb = entry.BulbPart or entry.Bulb
 		local part = if model and model:IsA("Model") then model.PrimaryPart else model
 		if not part or not part:IsA("BasePart") then part = bulb end
-		if not part or not part.Parent or not part:IsA("BasePart") then continue end
+		if not part or not part.Parent or not part:IsA("BasePart") then
+			incomplete=true
+			continue
+		end
 		local pos = entry.Pos or part.Position
 		local field = Field.Find(pos) or Field.Find(part.Position)
+		if not field then incomplete=true end
 		local fraction = tonumber(entry.GrowthPercent)
+		if fraction and fraction<0 then fraction=nil end
 		local name, displayPercent = labelInfo(bulb)
 		local percent = if fraction then (if fraction <= 1 then fraction*100 else fraction) else displayPercent or 0
 		local started = tonumber(entry.PlantedAt)
 		seen[id] = seen[id] or os.clock()
 		local age = os.clock()-seen[id]
+		local planting=cursor.planted[tostring(id)]
+		if type(planting)=="table" and type(planting.at)=="number" and planting.field==field and planting.name==Policy.Key(name or entry.Type or entry.PlanterType) then
+			age=math.max(0,os.time()-planting.at)
+		end
 		if started and started > 0 then
 			local elapsed = workspace:GetServerTimeNow()-started
 			if elapsed >= 0 and elapsed < 7*86400 then age = elapsed end
 		end
 		local smoke = bulb and bulb:FindFirstChildWhichIsA("Smoke",true)
-		result[id] = { mine=true, id=id, pos=pos, field=field, part=part, source=entry,
+		result[id] = { cycle=cursor.active, mine=true, id=id, pos=pos, field=field, part=part, source=entry,
 			name=name or entry.Type or entry.PlanterType or (model and model.Name), age=age,
 			smoking=entry.Puffshroom or entry.IsSmoking or entry.Smoking or (smoke and smoke.Enabled),
-			percent=math.max(percent,displayPercent or 0) }
+			percent=math.clamp(percent,0,100) }
 	end
-	return result, actors
+	return result, actors, incomplete
 end
 local function stopped(context)
-	return not cfg.autofarm or not cfg.planters_enabled or context.Cancelled or context.Cancelled2 or State.Humanoid.Health <= 0
+	return not cfg.autofarm or not enabled() or (Remotes.InRoboRound and Remotes.InRoboRound()) or context.Cancelled or context.Cancelled2 or State.Humanoid.Health <= 0
 end
 local function loot(context, pot)
 	local start = os.clock()
@@ -92,24 +129,48 @@ local function loot(context, pot)
 	end
 end
 
-local cursor, samples, nextPlant = {replant={},harvested={}}, {}, 0
-local function potKey(name)
-	return (tostring(name):lower():gsub("[^a-z]",""):gsub("planter$",""))
+local potKey=Policy.Key
+local cycleKey=Services.LocalPlayer and "cycle_"..Services.LocalPlayer.UserId
+local saved=cycleKey and prefs.Extra and prefs.Extra[cycleKey]
+if type(saved)=="table" and type(saved.cycle)=="number" and saved.cycle>=1 and saved.cycle<=5 then
+	cursor.cycle=saved.cycle
+	cursor.started=tonumber(saved.started)
+	cursor.active=tonumber(saved.active)
+	if type(saved.planted)=="table" then cursor.planted=saved.planted end
 end
-local function forecast(list,now)
-	if cfg.planters_rewards_enabled then waxTimers() end
-	local rows={}
-	for id,p in list do
-		local s=samples[id]
-		if not s or p.percent<s.value then s={value=p.percent,time=now} samples[id]=s end
-		local left
-		if p.percent>=100 then left=0
-		elseif p.percent>s.value then left=(100-p.percent)*(now-s.time)/(p.percent-s.value)
-		elseif p.age>60 and p.percent>0 then left=(100-p.percent)*p.age/p.percent end
-		table.insert(rows,tostring(p.field).." "..(if left then math.ceil(left/60).."m" else "…"))
+local function saveCycle()
+	if cycleKey and prefs.Extra then
+		prefs.Extra[cycleKey]={cycle=cursor.cycle,started=cursor.started,active=cursor.active,planted=cursor.planted}
+		prefs.Save()
 	end
+end
+
+local function forecast(list,now,active)
+	local rows={}
+	for id in samples do if not list[id] then samples[id]=nil end end
+	for id,p in list do
+		local sample=samples[id]
+		if not sample or p.percent<sample.value then sample={value=p.percent,time=now} samples[id]=sample end
+		local data=Policy.Metadata(Remotes.PlanterTypes,p.name)
+		local rate
+		if p.percent>sample.value and now>sample.time then rate=(p.percent-sample.value)/(now-sample.time)
+		elseif data and data.MaxGrowth and data.MaxGrowth>0 then rate=100*Policy.Growth(data,p.field,Field.FieldColors)/data.MaxGrowth
+		elseif p.age>60 and p.percent>0 then rate=p.percent/p.age end
+		local wax,quest=protected(p,active)
+		local left=Rules.ETA(cfg,p,rate,wax or quest)
+		local eta=if left then string.format("%02d:%02d:%02d",left//3600,left//60%60,math.floor(left)%60) else "..."
+		table.insert(rows,tostring(p.name or "Planter").." / "..tostring(p.field).." "..eta)
+	end
+	table.sort(rows)
 	local fn=Config.GetUpdateEvent("pot_eta")
 	if fn then fn(table.concat(rows,"\n")) end
+end
+-- Keep the display live even when combat or travel owns the farm thread.
+State.RefreshPlanterTimers=function()
+	local list=read()
+	if not list then return end
+	local active=if questMode() then require("@s/features/quests").State.Planters else nil
+	forecast(list,os.clock(),active)
 end
 local function ledger()
 	local pref=require("@s/library/preferences")
@@ -133,13 +194,26 @@ local function plant(context,list,now)
 	end
 	local choose=require("@s/features/planting")
 	local function pick(records)
+		local active=quests()
+		local eggs=Remotes.Cache().Eggs or {}
+		if active then
+			local name,field=Policy.ChooseQuest(active,cfg.quest_allowed_planters,records,eggs,Field.FieldNames,Remotes.PlanterTypes,Field.FieldColors)
+			if name then return name,field,"quest" end
+		end
+		if not cfg.planters_enabled then return end
 		if cfg.planters_rewards_enabled then
 			local name,field=require("@s/features/wax").Choose(cfg,ledger(),records,Remotes.Cache().Eggs or {},Field.FieldNames,os.time())
 			if name then return name,field end
 		end
-		return choose(cfg,records,Remotes.Cache().Eggs or {},Field.FieldNames,remaining,cursor,os.clock())
+		if cfg.planters_method=="Cycles" and Policy.Validate(cfg,true) then return end
+		local function bonus(name,zone,nectar)
+			return Policy.Score(Policy.Metadata(Remotes.PlanterTypes,name),zone,Field.FieldColors,nectar)
+		end
+		local name,zone,key,index,cycle=choose(cfg,records,eggs,Field.FieldNames,remaining,cursor,os.clock(),bonus)
+		if cycle and cursor.active and (cursor.active~=cycle or cursor.cycle~=cursor.active) then return end
+		return name,zone,key,index,cycle
 	end
-	local name,field,key,index=pick(list)
+	local name,field,key,index,cycle=pick(list)
 	if not name or not field then return false end
 	local zone=workspace.FlowerZones:FindFirstChild(field)
 	if not zone then return false end
@@ -149,10 +223,10 @@ local function plant(context,list,now)
 	if stopped(context) then return true end
 	task.wait(0.45)
 	if (Remotes.InRoboRound and Remotes.InRoboRound()) or stopped(context) or Field.Find(State.Root.Position)~=field then return true end
-	local fresh=read()
-	if not fresh then return true end
-	local again,where=pick(fresh)
-	if again~=name or where~=field then return true end
+	local fresh,_,incomplete=read()
+	if not fresh or incomplete then return true end
+	local again,where,method,slot,round=pick(fresh)
+	if again~=name or where~=field or method~=key or slot~=index or round~=cycle then return true end
 	nextPlant=os.clock()+25
 	Remotes.Event.PlayerActivesCommand({Name=name})
 	local untilTime=os.clock()+5
@@ -161,7 +235,15 @@ local function plant(context,list,now)
 		local after=read()
 		for id,p in after or {} do
 			if not fresh[id] and p.field==field and (not p.name or potKey(p.name)==potKey(name)) then
-				if key then cursor[key]=index end
+				if key=="cycle" then
+					if cursor.active~=cycle then
+						cursor.started=os.time()
+						cursor.planted={}
+					end
+					cursor.planted[tostring(id)]={at=os.time(),field=field,name=potKey(name)}
+					cursor.active,cursor.cycle=cycle,index
+					saveCycle()
+				elseif type(key)=="number" then cursor[key]=index end
 				cursor.replant[potKey(name)]=nil
 				status("Planter planted")
 				nextPlant=os.clock()+2
@@ -173,34 +255,112 @@ local function plant(context,list,now)
 	return true
 end
 
+-- Keep the in-flight request across scheduler cancellations, including the loot pass.
+local harvest
+local function complete(context,job)
+	local pot,before=job.pot,job.before
+	local id=pot.id
+	status("Planter harvested",4)
+	cursor.harvested[pot.field]=os.clock()
+	if cfg.planters_enabled and not job.quest and cfg.pot_repeat and cfg.planters_method=="Manual" then cursor.replant[potKey(pot.name)]=pot.field end
+	retry[id], seen[id], samples[id] = nil, nil, nil
+	job.confirmed=true
+	-- Never walk across the map for stale drops after a long interruption.
+	if os.clock()-job.sent<45 then
+		if (State.Root.Position-pot.pos).Magnitude>40 then
+			for _,token in Records do
+				if token.Field==pot.field and token.End>os.clock() and (token.Position-pot.pos).Magnitude<=28
+					and (not token.Born or token.Born>=job.sent-1) then
+					Movement.Move(pot.pos,pot.field)
+					break
+				end
+			end
+		end
+		if stopped(context) then return false end
+		if (State.Root.Position-pot.pos).Magnitude<=40 then
+			local previous=context.Loot
+			context.Loot=true
+			local ok,err=pcall(loot,context,pot)
+			context.Loot=previous
+			if not ok then error(err) end
+			if stopped(context) then return false end
+		end
+	end
+	harvest=nil
+	if before and cfg.planters_rewards_enabled then
+		local drops=require("@s/features/wax").Record(cfg,ledger(),pot.name,pot.field,before,Remotes.Cache().Eggs or {},os.time())
+		require("@s/library/preferences").Save()
+		waxTimers()
+		local update=Config.GetUpdateEvent("wax_drop")
+		if update and drops~="" then update(drops.." · "..pot.field) end
+	end
+	-- Re-evaluate the next pot or replant before allowing setfield to run.
+	nextCheck, nextPlant = 0, 0
+	return false
+end
+
+local function resume(context,list,actors,now)
+	local job=harvest
+	if not job then return nil end
+	if job.confirmed then return complete(context,job) end
+	local id=job.pot.id
+	if not actors[id] then
+		job.missing=job.missing or now
+		if now-job.missing>=0.45 then return complete(context,job) end
+		return true
+	end
+	job.missing=nil
+	local p=list[id]
+	local busy=p and (p.source.Collecting or p.source.Collected)
+	if now-job.sent<(if busy then 25 else 5) then return true end
+	harvest=nil
+	return nil
+end
+
 Manager.Add("planters", function(context)
 	local now = os.clock()
-	if not cfg.autofarm or not cfg.planters_enabled or now < nextCheck then return true end
-	nextCheck = now + 1.5
-	local list, actors = read()
+	if not cfg.autofarm or not enabled() or now < nextCheck then return true end
+	nextCheck = now + 1
+	local list, actors, incomplete = read()
 	if not list then State.MapPots={} status("No local planters found") return true end
 	for id in seen do
 		if not actors[id] then seen[id], retry[id], samples[id] = nil, nil, nil end
 	end
 	State.MapPots=list
-	forecast(list,now)
-	if cfg.planters_rewards_enabled then waxTimers() end
+	local active=quests()
+	if cfg.planters_method=="Cycles" and cursor.active and cursor.started then
+		local found=false
+		for _,p in list do
+			if Rules.Rule(cfg,p)=="planters_cycles_cycle"..cursor.active.."_" then
+				found=true
+			end
+		end
+		local streaming=false
+		for id in actors do if not list[id] then streaming=true break end end
+		if not found and not streaming then
+			cursor.active,cursor.started,cursor.planted=nil,nil,{}
+			saveCycle()
+		end
+	end
+	if not State.SelectedTab then forecast(list,now,active) end
+	if cfg.planters_enabled and cfg.planters_rewards_enabled then waxTimers() end
 	if Remotes.InRoboRound and Remotes.InRoboRound() then
 		status("Harvest blocked during Robo Bear",5)
 		return true
 	end
+	if stopped(context) then return false end
+	local resumed=resume(context,list,actors,now)
+	if resumed~=nil then return resumed end
 	local pot
 	for id, candidate in list do
-		local ready=Ready(cfg,candidate)
-		if cfg.planters_rewards_enabled and candidate.field and require("@s/features/wax").Matches(cfg,candidate.name,candidate.field) then
-			ready=candidate.percent>=100 and not candidate.smoking
-		end
-		if now >= (retry[id] or 0) and ready and (not pot or candidate.percent > pot.percent) then
+		if now >= (retry[id] or 0) and ready(candidate,active) and (not pot or candidate.percent > pot.percent) then
 			pot = candidate
 		end
 	end
 	if not pot then
-		if plant(context,list,now) then return false end
+		if not incomplete and plant(context,list,now) then return false end
+		local warning=Policy.Validate(cfg)
+		if warning then status(warning) return true end
 		status(if next(list) then "Waiting for growth" else "No local planters found")
 		return true
 	end
@@ -228,24 +388,8 @@ Manager.Add("planters", function(context)
 		status("Waiting at planter")
 		task.wait(0.55)
 	end
-	local before=if cfg.planters_rewards_enabled then table.clone(Remotes.Cache().Eggs or {}) else nil
-	local function complete()
-		status("Planter harvested",4)
-		cursor.harvested[pot.field]=os.clock()
-		if cfg.pot_repeat and cfg.planters_method=="Manual" then cursor.replant[potKey(pot.name)]=pot.field end
-		retry[id], seen[id], samples[id] = nil, nil, nil
-		loot(context,pot)
-		if before and cfg.planters_rewards_enabled then
-			local drops=require("@s/features/wax").Record(cfg,ledger(),pot.name,pot.field,before,Remotes.Cache().Eggs or {},os.time())
-			require("@s/library/preferences").Save()
-			waxTimers()
-			local update=Config.GetUpdateEvent("wax_drop")
-			if update and drops~="" then update(drops.." · "..pot.field) end
-		end
-		-- Re-evaluate the next pot or replant before allowing setfield to run.
-		nextCheck, nextPlant = 0, 0
-		return false
-	end
+	local questPot=Policy.Wanted(active,pot,cfg.quest_allowed_planters)
+	local before=if cfg.planters_enabled and cfg.planters_rewards_enabled then table.clone(Remotes.Cache().Eggs or {}) else nil
 	local sent,missingSince=false,nil
 	local function pending(p) return p and (p.source.Collecting or p.source.Collected) end
 	local usedKey, keyUnavailable=false,false
@@ -263,9 +407,10 @@ Manager.Add("planters", function(context)
 		local current
 		repeat
 			local records,active=read()
-			if confirmed(active) then return complete() end
+			if confirmed(active) then return complete(context,harvest) end
 			local p=records and records[id]
-			if p and p.field==pot.field and Ready(cfg,p) then
+			if p and p.field==pot.field and potKey(p.name)==potKey(pot.name) then
+				if not ready(p,quests()) then return false end
 				pot=p
 				if pending(p) or (root.Position-p.pos).Magnitude<=8 then current=p break end
 			end
@@ -289,6 +434,7 @@ Manager.Add("planters", function(context)
 				end
 			end
 			if not ok then
+				if cancelled() then return false end
 				status(if keyUnavailable then "Planter E unavailable" else "Requesting planter collection")
 				if current.percent < 100 and Remotes.PromptCollect then
 					-- An early harvest asks the player. Never accept or repeat that dialog automatically.
@@ -303,6 +449,9 @@ Manager.Add("planters", function(context)
 					ok=pcall(Remotes.Event.PlanterModelCollect,id)
 				end
 			end
+			if ok and not sent then
+				harvest={pot=pot,before=before,sent=os.clock(),quest=questPot}
+			end
 			sent=sent or ok
 			local started=os.clock()
 			local deadline=started+(if ok then 5 else 0.6)
@@ -311,7 +460,7 @@ Manager.Add("planters", function(context)
 				task.wait(0.15)
 				if cancelled() then return false end
 				local records,active=read()
-				if confirmed(active) then return complete() end
+				if confirmed(active) then return complete(context,harvest) end
 				local latest=records and records[id]
 				if latest then
 					pot=latest
@@ -330,6 +479,7 @@ Manager.Add("planters", function(context)
 		end
 	end
 	if not cancelled() then
+		if not missingSince and not pending(pot) then harvest=nil end
 		status(if usedKey then "Planter E unconfirmed" elseif keyUnavailable then "Planter input failed"
 			elseif sent then "Harvest unconfirmed" else "Planter not ready nearby",10)
 		retry[id]=os.clock()+12
@@ -337,10 +487,14 @@ Manager.Add("planters", function(context)
 	return false
 end)
 local function refresh()
-	nextCheck = 0
-	Manager.Cancel("planters",cfg.planters_enabled,State.Task1,"Cancelled",true)
-	if not cfg.planters_enabled then status("Auto harvest off") end
+	nextCheck, nextPlant = 0, 0
+	Manager.Cancel("planters",enabled(),State.Task1,"Cancelled",true)
+	if not enabled() then status("Auto harvest off") end
 end
-Config.OnChange("planters_enabled",refresh)
+Policy.Bind(Config,refresh)
+for _,id in {"planters_enabled","planters_method","quest_allowed_planters","quest_planters_ignore_smoking","quest_planters"} do
+	Config.OnChange(id,refresh)
+end
+if Config.Subscribe then Config.Subscribe("quest_enabled",refresh) end
 refresh()
 return nil

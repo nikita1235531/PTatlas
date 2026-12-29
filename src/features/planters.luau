@@ -1,6 +1,7 @@
 -- Match the planter itself, not the changing order of the three UI rows.
 local function normalize(value)
-	return (tostring(value or ""):lower():gsub("[^a-z]",""):gsub("planter$",""))
+	local key=tostring(value or ""):lower():gsub("[^a-z]",""):gsub("planter$","")
+	return if key=="theplanterofplenty" then "plenty" else key
 end
 local function matches(cfg, prefix, name, field)
 	if cfg[prefix.."harvest"] ~= true or normalize(cfg[prefix.."planter"]) ~= name then return false end
@@ -17,7 +18,8 @@ local function rule(cfg, pot)
 		if not next(allowed) then return "planters_nectar_" end
 		for item in allowed do if normalize(item)==name then return "planters_nectar_" end end
 	elseif cfg.planters_method == "Cycles" then
-		for i=1,5 do
+		for offset=0,4 do
+			local i=((pot.cycle or 1)-1+offset)%5+1
 			local key = "planters_cycles_cycle"..i.."_"
 			for j=1,3 do
 				if cfg[key.."field"..j] == pot.field and normalize(cfg[key.."planter"..j]) == name then return key end
@@ -43,4 +45,15 @@ local function ready(cfg, pot)
 		or (byTime and pot.age >= cfg[key.."time_to_harvest"]*3600)
 		or (not byPercent and not byTime and pot.percent >= 100)
 end
-return { Ready=ready }
+local function eta(cfg,pot,rate,fullOnly)
+	local prefix=not fullOnly and rule(cfg,pot)
+	local byPercent=prefix and (cfg[prefix.."harvest_at_percentage"] or cfg[prefix.."harvest_atpercentage"])
+	local timedOnly=prefix and cfg[prefix.."harvest_after_time"] and not byPercent and not cfg.planters_full
+	local target=if byPercent then cfg[prefix.."harvest_at"] or 100 else 100
+	local left=if timedOnly then nil elseif pot.percent>=target then 0 elseif rate and rate>0 then (target-pot.percent)/rate else nil
+	if prefix and cfg[prefix.."harvest_after_time"] then
+		left=math.min(left or math.huge,math.max(0,cfg[prefix.."time_to_harvest"]*3600-pot.age))
+	end
+	return left
+end
+return { Ready=ready, ETA=eta, Rule=rule }

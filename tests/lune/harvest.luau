@@ -53,7 +53,9 @@ local modules={
 		requests+=1
 		if confirm then list[1]=nil else part.Parent=nil end
 	end}},
-	["@s/features/planters"]={Ready=ready},["@s/library/preferences"]={Text=function(v) return v end},
+	["@s/features/wax"]=require("../../src/features/wax"),
+	["@s/features/planter_policy"]=require("../../src/features/planter_policy"),
+	["@s/features/planters"]=require("../../src/features/planters"),["@s/library/preferences"]={Text=function(v) return v end},
 }
 local code=assert(loadstring(fs.readFile("src/tasks/main/22.planters.luau")))
 setfenv(code,setmetatable({
@@ -104,6 +106,21 @@ assert(plants==1 and status=="Planter planted")
 elapsed=140
 run({})
 assert(plants==1)
+cfg[prefix.."plant"]=true
+list[1].Pos=part.Position
+list[1].PotModel=nil
+elapsed+=10
+run({})
+assert(plants==1,"Unloaded pot allowed a duplicate planting request")
+list[1]=nil
+elapsed+=10
+getfenv(code).task.wait=function(dt)
+	elapsed+=dt
+	list[1]={IsMine=true,Active=true,Type="BlueClay",Pos=part.Position,ActorID=73}
+end
+run({})
+assert(plants==1,"Actor streamed in during approach")
+cfg[prefix.."plant"]=false
 print("Confirmed full harvest followed by one reusable replant passed")
 -- Simulate streamed replacement, a dropped request, temporary disappearance and delayed loot.
 cfg.pot_repeat=false
@@ -198,3 +215,141 @@ local asked=0
 remote.PromptCollect=function(id) assert(id==77) asked+=1 end
 assert(run({})==false and asked==1 and starts==1)
 print("Game record layout, guarded early harvest, Robo Bear and nine-second collection passed")
+
+cfg.planters_rewards_enabled=true
+modules["@s/library/preferences"].Extra={}
+modules["@s/services"].LocalPlayer={UserId=1}
+env.os.time=function() return 500 end
+remote.InRoboRound=function() return true end
+elapsed=700
+assert(run({})==true)
+print("Monthly reward forecast does not abort planter task")
+local saves=0
+modules["@s/library/preferences"].Save=function() saves+=1 end
+cfg.planters_full=false
+cfg[prefix.."harvest"]=false
+cfg.planters_rewards_caustic=true
+cfg.planters_rewards_caustic_fields={X=true}
+cfg.planters_rewards_caustic_p={["Blue Clay Planter"]=true}
+label.Text="Blue Clay Planter (100.0%)"
+list[1]=newPot()
+list[1].ActorID=85
+local sent,robo=0,false
+elapsed=800
+remote.InRoboRound=function() return robo end
+env.task.wait=function(dt) elapsed+=dt end
+remote.Event.PlanterModelCollect=function() error("Unexpected fallback") end
+press=function() sent+=1 list[1]=nil return true end
+remote.LocalPlanters=function() return {ActorID=85} end
+assert(run({})==false and sent==1 and saves==1)
+do
+	local previousCache,previousPress=remote.Cache,press
+	local cancel,wax={},0
+	cfg.wax_interval=30
+	remote.Cache=function() return {Eggs={CausticWax=wax}} end
+	list[1]=newPot()
+	list[1].ActorID=85
+	list[1].GrowthPercent=0.90
+	elapsed+=8
+	assert(run({})==true and sent==1,"Stale 100% label overrode actual growth")
+	list[1].GrowthPercent=1
+	press=function()
+		wax+=1
+		items[51]={Position=part.Position,Field="X",Born=elapsed,End=elapsed+30}
+		list[1]=nil
+		return true
+	end
+	env.task.wait=function(dt) elapsed+=dt if wax>0 then cancel.Cancelled=true end end
+	elapsed+=8
+	assert(run(cancel)==false and wax==1 and saves==1)
+	root.Position=V.new(300,0,0)
+	local previousCollect=walker.Collect
+	walker.Collect=function(c,pos,b,id)
+		assert(c.Loot and (root.Position-pos).Magnitude<=40)
+		previousCollect(c,pos,b,id)
+	end
+	env.task.wait=function(dt) elapsed+=dt end
+	for i=1,3 do elapsed+=2 run({}) end
+	assert(saves==2 and wax==1 and not items[51])
+	assert(modules["@s/library/preferences"].Extra.wax_1.caustic==500+30*86400)
+	walker.Collect=previousCollect
+	remote.Cache,press=previousCache,previousPress
+end
+cfg.planters_rewards_enabled=false
+cfg.planters_full=true
+list[1]=newPot()
+list[1].ActorID=85
+elapsed=900
+env.task.wait=function(dt) elapsed+=dt robo=true end
+assert(run({})==false and sent==1 and list[1])
+print("Monthly-only harvest and Robo transition passed")
+robo=false
+cfg.quest_enabled,cfg.quest_planters,cfg.planters_enabled=true,true,false
+cfg.quest_allowed_planters={["Blue Clay Planter"]=true}
+cfg.quest_planters_ignore_smoking=true
+local goals={{Type="Planter Tokens",Field="X"}}
+modules["@s/features/quests"]={State={Planters=goals},Refresh=function() end}
+env.task.wait=function(dt) elapsed+=dt end
+list[1].Smoking=true
+elapsed=950
+assert(run({})==true and sent==1)
+list[1].Smoking=false
+elapsed+=2
+assert(run({})==false and sent==2)
+goals[1]={Type="Planter Nectar",NectarType="Comforting"}
+local field=modules["@s/movement/field"]
+field.FieldNames={["Bamboo Field"]=true}
+field.Find=function() return "Bamboo Field" end
+elapsed+=5
+assert(run({})==false and list[1] and plants==2)
+print("Standalone quest harvest, smoke protection and planting passed")
+-- Reload the scheduler with the same persisted per-player settings.
+cfg.planters_method,cfg.pot_repeat,cfg.planters_enabled="Cycles",true,true
+cfg.quest_enabled=false
+cfg.planters_full=false
+local prefix1="planters_cycles_cycle1_"
+cfg[prefix1.."planter1"]="Blue Clay Planter"
+cfg[prefix1.."field1"]="Bamboo Field"
+cfg[prefix1.."harvest_after_time"]=true
+cfg[prefix1.."time_to_harvest"]=1
+cfg.planters_cycles_cycle2_field1="X"
+local wall=20000
+env.os.time=function() return wall end
+local function reload()
+	local f=assert(loadstring(fs.readFile("src/tasks/main/22.planters.luau")))
+	setfenv(f,env)
+	f()
+end
+list[1]=nil
+reload()
+elapsed+=10
+assert(run({})==false and plants==3)
+local book=modules["@s/library/preferences"].Extra.cycle_1
+assert(book.cycle==2 and book.active==1 and book.started==wall)
+wall+=3590
+elapsed+=10
+reload()
+assert(run({})==true and plants==3)
+local timer
+modules["@s/core/config"].GetUpdateEvent=function(id)
+	if id=="pot_eta" then return function(value) timer=value end end
+end
+modules["@s/state"].RefreshPlanterTimers()
+assert(timer:find("00:00:10",1,true),timer)
+wall+=11
+elapsed+=5
+local prompts=0
+remote.PromptCollect=function() prompts+=1 end
+assert(run({})==false and prompts==1)
+print("Cycle resume, timed threshold and live forecast passed")
+local old=prompts
+list[1].ActorID=992
+list[1].GrowthPercent=0.01
+list[1].PlantedAt=wall-71
+env.workspace.GetServerTimeNow=function() return wall end
+reload()
+elapsed+=10
+assert(run({}) and prompts==old)
+modules["@s/state"].RefreshPlanterTimers()
+assert(timer:find("00:58:49",1,true),timer)
+print("Replacement cycle pot keeps its own age")

@@ -115,7 +115,7 @@ Tasks.Add("home", function()
 		Metrics.Update(elapsed, delta, rate, FormatNum(gained), bag)
 		honey_last_hour(FormatNum(math.max(0, last_hour_honey)))
 		Overview.Refresh()
-		task.wait(if cfg.perf_slow and (not State.SelectedTab or State.SelectedTab.Name ~= "Home") then 2 else 1)
+		task.wait(if cfg.perf_slow and (not State.SelectedTab or State.SelectedTab.Name ~= "Home" and State.SelectedTab.Name ~= "Planters") then 2 else 1)
 	end
 end)
 

@@ -1,6 +1,6 @@
 local fs=require("@lune/fs")
 local V=require("@lune/roblox").Vector3
-local state={Context={},FieldName="Rose",Task2={Name="flower",Priority=20}}
+local state={Root={Position=V.zero},Context={},FieldName="Rose",Task2={Name="flower",Priority=20}}
 local function bucket()
 	return {Token={},TreatToken={},TokenLink={},BuffToken={},PriorityToken={},PriorityTokenLoot={}}
 end
@@ -8,10 +8,12 @@ local items={Field={Rose=bucket(),Pine=bucket()},TokensIdMap={}}
 local modules={
 	["@s/state"]=state,["@s/types"]={},["@s/core/config"]={State={}},
 	["@s/listeners/state"]={Items=items,List={}},
-	["@s/features/ai/session"]={},["@s/features/ai/analytics"]={},
+	["@s/features/atlas/inside"]=require("../../src/features/atlas/inside"),
+	["@s/tasks/farm/check_range"]=require("../../src/tasks/farm/check_range"),
+	["@s/features/ai/session"]={Stats={}},["@s/features/ai/analytics"]={},
 	["@s/remotes"]={Events={CollectibleEvent={}}},
 	["@s/movement/field"]={Find=function(pos) return if pos.X>50 then "Pine" else "Rose" end},
-	["@s/utils/constants/priority_tokens"]={Discover=function() return "Test" end},
+	["@s/utils/constants/priority_tokens"]={Always={Rare=true},Discover=function(icon) return if icon=="rare" then "Rare" else "Test" end},
 }
 local spawn
 local function load(path)
@@ -28,8 +30,8 @@ local manager=load("core/manager")
 modules["@s/core/manager"]=manager
 manager.Priorities.token=10
 load("listeners/functions/tokens")
-local function emit(id,x,icon)
-	spawn("Spawn",{ID=id,Dur=10,Pos=V.new(x,0,0),Icon=icon or "test"})
+local function emit(id,x,icon,rainbow)
+	spawn("Spawn",{ID=id,Rainbow=rainbow,Dur=10,Pos=V.new(x,0,0),Icon=icon or "test"})
 	assert(items.TokensIdMap[id])
 end
 emit(1,80)
@@ -48,3 +50,33 @@ state.Context.Avoid={}
 emit(4,5)
 assert(not state.Context.Cancelled2)
 print("Local token interrupts idle walking only")
+
+table.clear(state.Context)
+state.FarmArea={field="Rose",center=V.zero,size=V.new(10,1,10)}
+emit(5,25)
+assert(not state.Context.Cancelled2,"outside farm area")
+state.Context.CenterFarm=true
+state.Context.Origin,state.Context.Range=V.zero,3
+emit(6,5)
+assert(not state.Context.Cancelled2,"outside radius")
+state.Root.Position=V.new(0,7,0)
+emit(7,3)
+assert(not state.Context.Cancelled2,"outside height")
+state.Context.IgnoreHeight=true
+emit(8,3)
+assert(state.Context.Cancelled2,"valid boundary pickup")
+emit(9,3,nil,true)
+emit(9,80)
+local rose,pine=items.Field.Rose,items.Field.Pine
+assert(not rose.PriorityToken[9] and not rose.PriorityTokenLoot[9])
+emit(9,90)
+assert(pine.Token[9].X==90)
+emit(9,3,nil,true)
+assert(not pine.Token[9] and rose.PriorityTokenLoot[9])
+spawn("Collect",{ID=9})
+assert(not items.TokensIdMap[9] and not rose.PriorityToken[9] and not rose.PriorityTokenLoot[9])
+print("Farm bounds, token replacement and collection passed")
+emit(10,3,"rare")
+assert(rose.PriorityTokenLoot[10] and rose.PriorityToken[10] and items.TokensIdMap[10].Rare)
+spawn("Collect",{ID=10})
+assert(not rose.PriorityTokenLoot[10] and not rose.PriorityToken[10])

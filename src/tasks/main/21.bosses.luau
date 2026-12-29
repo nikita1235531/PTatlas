@@ -20,6 +20,7 @@ local groups = {snowbear="Snowbear",commando="Commando",stick_bug="StickBug"}
 names.king_beetle,names.tunnel_bear,names.snail="King Beetle","Tunnel Bear","Stump Snail"
 names.commando,names.snowbear,names.stick_bug="Commando Chick","Snowbear","Stick Bug"
 local visits,results,used = {},{},{}
+local dispatched={}
 local function report(key,count)
 	local row=results[key] or {wins=0,loot=0}
 	results[key]=row
@@ -32,10 +33,14 @@ local function report(key,count)
 	table.sort(lines)
 	update(table.concat(lines,"\n"))
 end
-local function active(key,only)
-	if singles[key] then return items[singles[key]] end
+local function active(key,accept)
+	if singles[key] then
+		local model=items[singles[key]]
+		if not accept or accept(model) then return model end
+		return
+	end
 	for model in items[groups[key]] or {} do
-		if only and model~=only then continue end
+		if accept and not accept(model) then continue end
 		local target=model:FindFirstChild("Target")
 		if model.Parent and (not target or not target.Value or target.Value==Services.LocalPlayer or target.Value==State.Character) then return model end
 	end
@@ -78,7 +83,10 @@ end
 local function timedBoss(now,only)
 	local folder=workspace:FindFirstChild("MonsterSpawners")
 	for _,key in {"crab","tunnel_bear","commando","king_beetle","snail"} do
-		if (only and key~=only) or not cfg[key] or now<(visits[key] or 0) then continue end
+		if not cfg[key] then dispatched[key]=nil continue end
+		if only and key~=only then continue end
+		local waiting=now<(visits[key] or 0)
+		if waiting and not dispatched[key] then continue end
 		local existing=if key=="crab" then items.CocoCrab else active(key)
 		if existing and existing.Parent then continue end
 		local field=if key=="crab" then "Coconut Field" elseif key=="snail" then "Stump Field" else nil
@@ -87,11 +95,21 @@ local function timedBoss(now,only)
 		local node=folder and folder:FindFirstChild(spawn)
 		if not node and not field then continue end
 		local ready=readTimer(node)
+		-- Observe a real countdown even during backoff, without polling remotes.
+		if waiting then
+			if ready==false then dispatched[key]=nil end
+			continue
+		end
 		if ready==nil then
 			local ok,value=pcall(Remotes.IsMobReady,spawn)
-			ready=ok and value
+			if not ok or value==nil then continue end
+			ready=value
 		end
-		if not ready then continue end
+		if not ready then
+			if node or field then dispatched[key]=nil end
+			continue
+		end
+		if dispatched[key] then continue end
 		local ref=node and node:FindFirstChild("Territory")
 		local area=ref and ref:IsA("ObjectValue") and ref.Value or node
 		local anchor
@@ -106,21 +124,33 @@ local function timedBoss(now,only)
 	end
 end
 
+local viciousDay
+local function killDay(at,now)
+	return math.floor((os.time()-math.max(0,now-at))/86400)
+end
+
+local function dailyAllowed(v,now)
+	if not cfg.vicious_daily or (cfg.vicious_ignore and v.Gifted) then return true end
+	local today=math.floor(os.time()/86400)
+	local last=killTime("vicious")
+	return viciousDay~=today and (last<=0 or killDay(last,now)~=today)
+end
+
 local function choose(now,liveOnly,only)
 	local function available(model)
-		return (not only or model==only) and body(model) and now>=(cooldown[model] or 0)
+		if (only and model~=only) or not body(model) or now<(cooldown[model] or 0) then return false end
+		local hp=model:FindFirstChildOfClass("Humanoid")
+		return not hp or hp.Health>0
 	end
-	if cfg.vicious and cfg.gifted_first and items.Vicious and items.Vicious.Gifted then
-		local v=items.Vicious
-		if available(v.Instance) and v.Lvl>=cfg.vicious_min and v.Lvl<=cfg.vicious_max
-			and (not cfg.vicious_daily or cfg.vicious_ignore or not items.LastKill["Vicious Bee"]) then
-			return "vicious",v.Instance,v.Field
-		end
-	end
+	local v=items.Vicious
+	local eligible=cfg.vicious and v and available(v.Instance)
+		and (not cfg.vicious_gifted or v.Gifted) and v.Lvl>=cfg.vicious_min and v.Lvl<=cfg.vicious_max
+		and dailyAllowed(v,now)
+	if eligible and cfg.gifted_first and v.Gifted then return "vicious",v.Instance,v.Field end
 	for _,key in {"snowbear","stick_bug","commando","king_beetle","tunnel_bear"} do
 		if not cfg[key] then continue end
-		local model=active(key,only)
-		if available(model) then
+		local model=active(key,available)
+		if model then
 			return key,model,if arenas[key] and key~="snail" then nil else zoneFor(model)
 		end
 	end
@@ -136,12 +166,7 @@ local function choose(now,liveOnly,only)
 			end
 		end
 	end
-	local v=items.Vicious
-	if cfg.vicious and v and available(v.Instance)
-		and (not cfg.vicious_gifted or v.Gifted) and v.Lvl>=cfg.vicious_min and v.Lvl<=cfg.vicious_max
-		and (not cfg.vicious_daily or cfg.vicious_ignore and v.Gifted or not items.LastKill["Vicious Bee"]) then
-		return "vicious",v.Instance,v.Field
-	end
+	if eligible then return "vicious",v.Instance,v.Field end
 	if cfg.mondo and available(items.Mondo) and os.time()%3600<(cfg.mondo_time or 15)*60 then
 		return "mondo",items.Mondo,"Mountain Top Field"
 	end
@@ -171,17 +196,18 @@ local function step(root,hum,goal,tween)
 	tween:Cancel()
 end
 
-local function collectAndReturn(ctx,key,origin,field,since)
+local function collectAndReturn(ctx,key,origin,field,since,hpOnly)
 	local root,hum=State.Root,State.Humanoid
 	local count=0
 	if key=="vicious" then
+		viciousDay=killDay(since,os.clock())
 		-- Skip field tokens and deduplicate a delayed Kill event after HP reached zero.
 		handled[key]=os.clock()+7
 		status(key,"Boss defeated")
 	else
 		status(key,"Collecting boss rewards")
 		count=rewards(ctx,origin,field,true,since,cfg.boss_loot_time)
-		handled[key]=os.clock()
+		handled[key]=if hpOnly and killTime(key)<=since then math.max(os.clock(),since+7) else os.clock()
 		status(key,"Rewards collected",count)
 	end
 	report(key,count)
@@ -193,6 +219,8 @@ local function collectAndReturn(ctx,key,origin,field,since)
 			and State.Root==root and root.Parent~=nil and hum.Health>0
 	end
 	if not zone or not valid() or Remotes.InRoboRound() then return false end
+	-- Let the urgent queue take the next boss directly after loot.
+	if cfg.boss_rush and choose(os.clock()) then return false end
 	if Field.Find(root.Position)~=name or math.abs(root.Position.Y-zone.Position.Y)>6 then
 		status(key,"Returning to farm")
 		local point=zone.Position
@@ -220,6 +248,12 @@ end
 local function hunt(ctx,key,model,field,anchor,rush)
 	local root,hum=State.Root,State.Humanoid
 	local function running()
+		if model and model.Parent and (singles[key] or key=="crab") then
+			if items[singles[key] or "CocoCrab"]~=model then return false end
+			local target=model:FindFirstChild("Target")
+			if target and target:IsA("ObjectValue") and target.Value
+				and target.Value~=State.Character and target.Value~=Services.LocalPlayer then return false end
+		end
 		return State.Active and cfg.autofarm and cfg[key] and not ctx.Cancelled and not ctx.Cancelled2
 			and State.Root==root and hum.Health>0 and root.Parent~=nil
 	end
@@ -275,9 +309,11 @@ local function hunt(ctx,key,model,field,anchor,rush)
 		return
 	end
 	if not model then
+		-- Consume Ready only after arrival. A failed flight has not visited the arena.
+		dispatched[key]=true
 		local deadline=os.clock()+6
 		repeat
-			model=if key=="crab" then items.CocoCrab else active(key)
+			model=if key=="crab" then items.CocoCrab else active(key,body)
 			if body(model) then break end
 			local remaining=deadline-os.clock()
 			if hover and remaining>2 then
@@ -395,15 +431,21 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	if key=="windy" then wins+=1 end
 	visits[key]=os.clock()+60
 	-- Releasing the hover lets the player drop while the first rewards appear.
-	return collectAndReturn(ctx,key,origin,field,os.clock())
+	return collectAndReturn(ctx,key,origin,field,os.clock(),killTime(key)<=started)
 end
 
-local fighting,startedRevision
+local fighting
+local revision,nextCheck,pending=nil,0,false
 local function engage(ctx,key,model,field,anchor,rush)
-	fighting,startedRevision=key,items.BossRevision
-	if not model then visits[key]=os.clock()+15 end
+	fighting=key
+	pending=false
 	local ok,reason=pcall(hunt,ctx,key,model,field,anchor,rush)
 	fighting=nil
+	nextCheck=0
+	if not model and not dispatched[key] then visits[key]=os.clock()+6 end
+	if not model and (not ok or ctx.Cancelled or ctx.Cancelled2 or not cfg.autofarm or not cfg[key]) then
+		dispatched[key]=nil
+	end
 	if State.Humanoid then State.Humanoid:Move(Vector3.zero,false) end
 	if not ok then
 		nextScan=os.clock()+5
@@ -414,7 +456,6 @@ local function engage(ctx,key,model,field,anchor,rush)
 end
 
 -- A spawn wakes the scheduler. Only the farm thread is allowed to move the avatar.
-local revision,nextCheck,pending=nil,0,false
 local function ready(now,only)
 	if not cfg.boss_rush or not cfg.autofarm or not State.Active or not State.Root
 		or not State.Root.Parent or State.Humanoid.Health<=0 then return end
@@ -428,8 +469,6 @@ local function ready(now,only)
 		return
 	end
 	if not key or (field and not Field.FieldNames[field]) or Remotes.InRoboRound() then return end
-	local hp=model:FindFirstChildOfClass("Humanoid")
-	if hp and hp.Health<=0 then cooldown[model]=now+5 return end
 	return key,model,field
 end
 local function checkSpawn()
@@ -440,16 +479,12 @@ local function checkSpawn()
 	revision,nextCheck=items.BossRevision,now+0.15
 	local task1=State.Task1
 	if task1 and (task1.Name=="menus" or task1.Name=="challenges") then return end
-	-- A fresh spawn can interrupt a long fight. Older models cannot steal it back.
-	local only
-	if fighting and not State.Context.Loot then
-		if startedRevision==revision or not items.NewBoss then return end
-		only=items.NewBoss
-	end
-	local key,model=ready(now,only)
-	if not key or key==fighting then return end
+	-- No spawn may steal movement from an approach, fight or reward collection.
+	if fighting or State.Context.Loot then return end
+	local key,model=ready(now)
+	if not key then return end
 	pending=model or key
-	if task1 and (task1.Name~="boss_spawn" or fighting or State.Task2) then
+	if task1 and (task1.Name~="boss_spawn" or State.Task2) then
 		State.Context.Cancelled=true
 		State.Context.Cancelled2=true
 	end
@@ -477,10 +512,12 @@ Manager.Add("bosses",function(ctx)
 	for key in names do
 		local at=killTime(key)
 		if (cfg[key] or key=="mondo" and cfg.mondo_loot) and at>(handled[key] or 0) and now-at<7 then
-			handled[key]=now+2
 			local origin=State.Root.Position
-			local field=Field.Find(origin)
-			if not field and key~="vicious" then continue end
+			-- Cave and tunnel rewards are local to the arena, outside FlowerZones.
+			local arena=arenas[key] and key~="snail"
+			local field=if arena then nil else Field.Find(origin)
+			if not field and not arena and key~="vicious" then continue end
+			handled[key]=now+2
 			if key=="windy" then wins+=1 end
 			return collectAndReturn(ctx,key,origin,field,at)
 		end

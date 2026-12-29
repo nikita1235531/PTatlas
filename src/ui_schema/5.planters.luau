@@ -143,7 +143,7 @@ return UI.Tab("Planters", "rbxassetid://10747362748", {
 				UI.Switch("Ignore Field Degradation", "planters_nectar_ignore_field_degradation", true),
 				UI.Slider("Field rest (minutes)", "pot_rest", 1, 240, 60, {ShowIf={Id="planters_nectar_ignore_field_degradation", Value=false}}),
 				UI.Switch("Use nectar targets (%)", "pot_targets", false),
-				UI.Dropdown("Preset", "planters_nectar_preset", { "Blue", "Red", "White", "Custom" }, "Red", {
+				UI.Dropdown("Preset", "planters_nectar_preset", { "Blue", "Red", "White", "Custom" }, "Custom", {
 					Width = 250,
 				}),
 				UI.Dropdown("Allowed Planters", "planters_nectar_allowed_planters", PLANTER_NAMES, nil, {

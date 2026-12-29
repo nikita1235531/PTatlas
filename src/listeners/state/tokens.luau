@@ -22,6 +22,7 @@ export type Token = {
 	read Position: Vector3,
 	read Icon: string,
 	read PriorityName: string?,
+	read Rare: boolean?,
 	read End: number,
 	read Bucket1: TokenBucket,
 	read Bucket2: TokenBucket?,
