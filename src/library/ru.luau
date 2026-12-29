@@ -136,6 +136,7 @@ const labels: { [string]: string } = {
 	["Seen"] = "Замечено",
     ["Avoid walls during combat"]="Обходить стены в бою",
     ["Avoid nearby enemies"]="Уклоняться от соседних врагов",
+    ["Mob loot time (s)"]="Время сбора с мобов (с)",
     ["Collect nearby Vicious drops"]="Собирать награды Vicious рядом",
     ["Reacquire Windy (s)"]="Повторный поиск Windy (с)",
 	["Workshop"] = "Мастерская",

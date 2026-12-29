@@ -276,20 +276,22 @@ local function dodge(start, enemy, velocity, zone, key, items, now, speed, side,
 	end
 	return best
 end
-local function reward(records, origin, field, scatter, since, now, position, speed, reachable, retry)
-	local selected, best = nil, math.huge
+local function reward(records, origin, field, scatter, since, now, position, speed, reachable, retry, arena)
+	local selected, best, priority = nil, math.huge, false
 	for id, t in records do
-		if retry and (retry[id] or 0) > now then
+		if retry and (retry[t] or retry[id] or 0) > now then
 			continue
 		end
 		if t.Born and t.Born < since - 2 then
 			continue
 		end
-		if not t.Bucket1[id] or t.End <= now then
+		if t.Collected or (not t.Bucket1[id] and not (t.Bucket2 and t.Bucket2[id])) or t.End <= now then
 			continue
 		end
 		local gap = distance(t.Position, origin)
-		if not (scatter and field and t.Field == field) and gap > (if scatter then 45 else 28) then
+		if arena=="tunnel_bear" then
+			if gap>75 or (t.Field and t.Field~="None" and t.Field~=field) then continue end
+		elseif not (scatter and field and t.Field == field) and gap > (if scatter then 45 else 28) then
 			continue
 		end
 		if math.abs(t.Position.Y - position.Y) > 6 then
@@ -300,8 +302,9 @@ local function reward(records, origin, field, scatter, since, now, position, spe
 			continue
 		end
 		local cost = d + math.min(6, t.End - now) * 1.5
-		if cost < best then
-			best, selected = cost, id
+		local rare = t.Rare==true or (t.Bucket2~=nil and t.Bucket2[id]~=nil)
+		if (rare and not priority) or (rare==priority and cost<best) then
+			best, selected, priority = cost, id, rare
 		end
 	end
 	return selected

@@ -136,7 +136,7 @@ const function collect(
 			return false
 		end
 		if Records[id] ~= token or not bucket[id] or now >= token.End then
-			return finish(not Records[id] and now < token.End)
+			return finish(token.Collected == true)
 		end
 		const pos = root.Position
 		const speed = humanoid.WalkSpeed
@@ -156,7 +156,7 @@ const function collect(
 			if not flow(true) then humanoid:Move(Vector3.zero, false) end
 			arrived = arrived or now
 			if now - arrived >= confirm then
-				if not ai or not Config.ai_correct or corrected or distance <= 0.35 then
+				if (not context.Loot and (not ai or not Config.ai_correct)) or corrected or distance <= 0.35 then
 					break
 				end
 				corrected, radius, arrived, best, progress = true, 0.35, nil, math.huge, now

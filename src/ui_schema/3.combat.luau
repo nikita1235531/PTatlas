@@ -71,7 +71,7 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 
 		UI.Folder("Vicious Bee", {
 			UI.Switch("Auto Kill Vicious Bee", "vicious", false),
-            UI.Switch("Collect nearby Vicious drops","vicious_loot",false),
+            UI.Switch("Collect nearby Vicious drops","vicious_loot",true),
 			UI.Switch("Daily Reward Only", "vicious_daily", false, { Indent = true }),
 			UI.Switch("Gifted Vicious Only", "vicious_gifted", false, { Indent = true }),
 			UI.Switch("Ignore Daily If Gifted", "vicious_ignore", false, { Indent = true }),
@@ -101,6 +101,7 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 	UI.NavBar("Monsters", {
 		UI.Folder("Monsters", {
 			UI.Switch("Auto Avoid Mobs", "avoid_mobs", true),
+			UI.Slider("Mob loot time (s)", "mob_loot_time", 4, 30, 10),
 			UI.Switch("Auto Kill Aphid", "aphid", true),
 			UI.Switch("Auto Kill Ladybug", "ladybug", false),
 			UI.Switch("Auto Kill Rhino Beetle", "beetle", false),

@@ -3445,6 +3445,7 @@ Missed="Пропущено",
 Seen="Замечено",
     ["Avoid walls during combat"]="Обходить стены в бою",
     ["Avoid nearby enemies"]="Уклоняться от соседних врагов",
+    ["Mob loot time (s)"]="Время сбора с мобов (с)",
     ["Collect nearby Vicious drops"]="Собирать награды Vicious рядом",
     ["Reacquire Windy (s)"]="Повторный поиск Windy (с)",
 Workshop="Мастерская",
@@ -16067,35 +16068,38 @@ if k and (not G or (d ~= "tunnel_bear" and ab(am, G) < 0.25)) and not j then
 	end
 	return G
 end
-local function am(an, ao, b, d, e, f, g, h, i, j)
-	local l ,k= math.huge
-	for m, n in an do
-		if j and (j[m] or 0) > f then
+local function am(an, ao, b, d, e, f, g, h, i, j, k)
+	local m, n ,l= math.huge, false
+	for o, p in an do
+		if j and (j[p] or j[o] or 0) > f then
 			continue
 		end
-		if n.Born and n.Born < e - 2 then
+		if p.Born and p.Born < e - 2 then
 			continue
 		end
-		if not n.Bucket1[m] or n.End <= f then
+		if p.Collected or (not p.Bucket1[o] and not (p.Bucket2 and p.Bucket2[o])) or p.End <= f then
 			continue
 		end
-		local o = ab(n.Position, ao)
-		if not (d and b and n.Field == b) and o > (if d then 45 else 28) then
+		local q = ab(p.Position, ao)
+		if k=="tunnel_bear" then
+			if q>75 or (p.Field and p.Field~="None" and p.Field~=b) then continue end
+		elseif not (d and b and p.Field == b) and q > (if d then 45 else 28) then
 			continue
 		end
-		if math.abs(n.Position.Y - g.Y) > 6 then
+		if math.abs(p.Position.Y - g.Y) > 6 then
 			continue
 		end
-		local p = ab(n.Position, g)
-		if not i(n, p, h, f) then
+		local r = ab(p.Position, g)
+		if not i(p, r, h, f) then
 			continue
 		end
-		local q = p + math.min(6, n.End - f) * 1.5
-		if q < l then
-			l, k = q, m
+		local s = r + math.min(6, p.End - f) * 1.5
+		local t = p.Rare==true or (p.Bucket2~=nil and p.Bucket2[o]~=nil)
+		if (t and not n) or (t==n and s<m) then
+			m, l, n = s, o, t
 		end
 	end
-	return k
+	return l
 end
 
 local function an(ao,b,d,e,f,g,h,i,j,k,l)
@@ -16218,7 +16222,7 @@ ab.Folder("Boss Timers", {
 
 ab.Folder("Vicious Bee", {
 			ab.Switch("Auto Kill Vicious Bee", "vicious", false),
-            ab.Switch("Collect nearby Vicious drops","vicious_loot",false),
+            ab.Switch("Collect nearby Vicious drops","vicious_loot",true),
 			ab.Switch("Daily Reward Only", "vicious_daily", false, { Indent = true }),
 			ab.Switch("Gifted Vicious Only", "vicious_gifted", false, { Indent = true }),
 			ab.Switch("Ignore Daily If Gifted", "vicious_ignore", false, { Indent = true }),
@@ -16248,6 +16252,7 @@ ab.Folder("Windy Bee", {
 ab.NavBar("Monsters", {
 		ab.Folder("Monsters", {
 			ab.Switch("Auto Avoid Mobs", "avoid_mobs", true),
+			ab.Slider("Mob loot time (s)", "mob_loot_time", 4, 30, 10),
 			ab.Switch("Auto Kill Aphid", "aphid", true),
 			ab.Switch("Auto Kill Ladybug", "ladybug", false),
 			ab.Switch("Auto Kill Rhino Beetle", "beetle", false),
@@ -60021,6 +60026,7 @@ const aC = aB.ID
 		const aD = ao[aC]
 
 if aD then
+			aD.Collected = true
 			local aE=ac.Stats.Loot or {}
 			ac.Stats.Loot=aE
 			local aF=aD.PriorityName or "Token"
@@ -62827,7 +62833,7 @@ while true do
 			return false
 		end
 		if ag[as] ~= au or not ar[as] or l >= au.End then
-			return k(not ag[as] and l < au.End)
+			return k(au.Collected == true)
 		end
 		const m = av.Position
 		const n = aw.WalkSpeed
@@ -62847,7 +62853,7 @@ while true do
 if not j(true) then aw:Move(Vector3.zero, false) end
 			d = d or l
 			if l - d >= aB then
-				if not az or not ad.ai_correct or g or r <= 0.35 then
+				if (not ap.Loot and (not az or not ad.ai_correct)) or g or r <= 0.35 then
 					break
 				end
 				g, aA, d, aE, aF = true, 0.35, nil, math.huge, l
@@ -63644,59 +63650,69 @@ local ac = a.i()
 .State
 local ad = a.E().Items
 local ae = a.dH()
-local af = a.bM()return function(ag, ah, ai, aj, ak, al)
-	local am = ab.Root
-	local an = os.clock()
-	local ao = an
-	local ap = 0
-	local aq = {}
-	local ar = ad.TokensIdMap
-	local as = ag.Loot
+local af = a.bM()return function(ag, ah, ai, aj, ak, al, am)
+	local an = ab.Root
+	local ao = os.clock()
+	local ap = ao
+	local aq = 0
+	local ar = {}
+	local as = ao
+	local at = ad.TokensIdMap
+	local au = ag.Loot
 	ag.Loot = true
-	local at, au = pcall(function()
+	local av, aw = pcall(function()
 		while
 			ab.Active
 			and ac.autofarm
 			and not ag.Cancelled
 			and not ag.Cancelled2
-			and ab.Root == am
+			and ab.Root == an
 			and ab.Humanoid.Health > 0
-			and os.clock() - an < al
+			and os.clock() - ao < al
 		do
-			local at = os.clock()
-			local au = af.Reward(
-				ar,
+			local av = os.clock()
+			local aw = af.Reward(
+				at,
 				ah,
 				ai,
 				aj,
 				ak,
-				at,
-				am.Position,
+				av,
+				an.Position,
 				ab.Humanoid.WalkSpeed,
 				ae.Reachable,
-				aq
+				ar,
+				am
 			)
-			local av = au and ar[au]
-			if av then
-				if ae.Collect(ag, av.Position, av.Bucket1, au) then
-					ap += 1
-					ao = os.clock()
-					aq[au] = math.huge
+			local ay = aw and at[aw]
+			if ay then
+				local az = if ay.Bucket1[aw] then ay.Bucket1 else ay.Bucket2
+				if ae.Collect(ag, ay.Position, az, aw) then
+					aq += 1
+					ap = os.clock()
+					ar[ay] = math.huge
 				else
 
-aq[au] = os.clock() + 1.25
+ar[ay] = os.clock() + 1.25
+					if at[aw] == ay then
+						as = ar[ay] + 0.3
+					end
 				end
-			elseif at - an >= (if aj then 4 else 1.5) and at - ao >= (if aj then 2 else 1) then
+			elseif
+				av >= as
+				and av - ao >= (if aj then 4 else 3)
+				and av - ap >= (if aj then 2 else 1.5)
+			then
 				break
 			end
 			task.wait(0.06)
 		end
 	end)
-	ag.Loot = as
-	if not at then
-		error(au, 0)
+	ag.Loot = au
+	if not av then
+		error(aw, 0)
 	end
-	return ap
+	return aq
 end
 end a.dM=function()local ab=a.cache.dM if not ab then ab={c=aa()}a.cache.dM=ab end return ab.c end end do local function aa()
 local ab=a.q()
@@ -65041,7 +65057,7 @@ aE[n]=os.clock()+7
 		b(n,"Boss defeated")
 	else
 		b(n,"Collecting boss rewards")
-		u=al(m,o,p,n~="vicious",q,ad.boss_loot_time)
+		u=al(m,o,p,n~="vicious",q,ad.boss_loot_time,n)
 		aE[n]=if r and aF(n)<=q then math.max(os.clock(),q+7) else os.clock()
 		b(n,"Rewards collected",u)
 	end
@@ -65386,6 +65402,17 @@ break
 		end
 	end
 	y:Move(Vector3.zero,false)
+
+if not W and (as[s] or s=="crab") then
+		local aI=os.clock()+(if s=="tunnel_bear" and aj.TunnelBear~=t then 1.5 else 0)
+		repeat
+			if not ae.Active or not ad.autofarm or not ad[s] or r.Cancelled or r.Cancelled2
+				or ae.Root~=x or y.Health<=0 then break end
+			if aF(s)>G or (aG and aG.Health<=0) then W=true break end
+			if os.clock()>=aI then break end
+			task.wait(0.06)
+		until false
+	end
 	ap[t]=os.clock()+(if W then 60 else 5)
 	if not ae.Active or not ad.autofarm or ae.Root~=x or y.Health<=0 then return end
 	if not W then b(s,"Boss lost") return end
@@ -68062,6 +68089,14 @@ local aE,aF,aG,aH
 		local aM=(aL-ac.Root.Position).Magnitude
 		if aM<80 and (not aH or aM<aH) then aE,aF,aG,aH=aI,aJ,aL,aM end
 	end
+	if ad.aphid then
+		for aI,aJ in ah.Aphid or {} do
+			if aJ.Field~=ac.FieldName or aB<(an[aI] or 0) or aw(aI) then continue end
+			local aK=aJ.Root.Position
+			local aL=(aK-ac.Root.Position).Magnitude
+			if aL<80 and (not aH or aL<aH) then aE,aF,aG,aH=aI,"aphid",aK,aL end
+		end
+	end
 	local aI=aE~=nil
 	for aJ,aK in if not aI and aD then aD:GetChildren() else {} do
 		local aL=aK:FindFirstChild"MonsterType"
@@ -68096,47 +68131,48 @@ local aM=am(if aL then tostring(aL.Value) else aK.Name)
 local aP=aG
 	local aQ=false
 	local b=if aI then aE else nil
-	local function d()
+	local d=if aF=="aphid" then ah.Aphid else ai
+	local function e()
 		if b and aw(b) then return true end
 		if not aI and (ah.LastKill[aE.Name] or -1)>=aM then return true end
-		if b and not ai[b] then
-			local e=b.Name:gsub("%s*%(Lvl.*$", "")
-			return (ah.LastKill[e] or -1)>=aM
+		if b and not d[b] then
+			local f=b.Name:gsub("%s*%(Lvl.*$", "")
+			return (ah.LastKill[f] or -1)>=aM or aF=="aphid" and (ah.LastKill.Aphid or -1)>=aM
 		end
 		return false
 	end
 	aK:Move(Vector3.zero,false)
 	while aL() do
-		local e=os.clock()
+		local f=os.clock()
 		b=b or az(aF,aG)
-		if d() then aQ=true break end
-		local f=b and ai[b] and ay(b)
-		if not f then
+		if e() then aQ=true break end
+		local g=b and d[b] and (if aF=="aphid" then d[b].Root else ay(b))
+		if not g then
 			if aN then
 				aK:Move(Vector3.zero,false)
-				if e-aO>=as then break end
-			elseif e-aM>=ap then
+				if f-aO>=as then break end
+			elseif f-aM>=ap then
 
-at[aE.Name]=e+90
+at[aE.Name]=f+90
 				break
 			end
 		else
-			aN=aN or e
-			if e-aN>=aq then break end
-			aO=e
-			aP=f.Position
-			local g=(ac.Root.Position-f.Position)*Vector3.new(1,0,1)
-			if ad.ai_predict and f.AssemblyLinearVelocity then
-				local h=f.AssemblyLinearVelocity*Vector3.new(1,0,1)*((ad.ai_horizon or 350)/1000)
-				if h.Magnitude>6 then h=h.Unit*6 end
-				if g.Magnitude>7 then g-=h end
+			aN=aN or f
+			if f-aN>=aq then break end
+			aO=f
+			aP=g.Position
+			local h=(ac.Root.Position-g.Position)*Vector3.new(1,0,1)
+			if ad.ai_predict and g.AssemblyLinearVelocity then
+				local i=g.AssemblyLinearVelocity*Vector3.new(1,0,1)*((ad.ai_horizon or 350)/1000)
+				if i.Magnitude>6 then i=i.Unit*6 end
+				if h.Magnitude>7 then h-=i end
 			end
-			local h=if g.Magnitude>0.1 then g.Unit else Vector3.xAxis
-			local i=Vector3.new(-h.Z,0,h.X)+h*math.clamp((11-g.Magnitude)/4,-2,2)
+			local i=if h.Magnitude>0.1 then h.Unit else Vector3.xAxis
+			local j=Vector3.new(-i.Z,0,i.X)+i*math.clamp(((if aF=="aphid" then 22 else 11)-h.Magnitude)/4,-2,2)
 
-if g.Magnitude>80 then break end
-			if g.Magnitude>24 then i=-h end
-			ac.Humanoid:Move(if i.Magnitude>0.01 then i.Unit else h,false)
+if h.Magnitude>80 then break end
+			if h.Magnitude>24 then j=-i end
+			ac.Humanoid:Move(if j.Magnitude>0.01 then j.Unit else i,false)
 		end
 		task.wait(0.1)
 	end
@@ -68144,7 +68180,7 @@ if g.Magnitude>80 then break end
 	if aL() and (aN or aQ) then
 		an[aE]=os.clock()+(if aQ then 45 else 5)
 		if aQ then
-			aj(aA,aP,ae.Find(aP),false,aO or aM,6)
+			aj(aA,aP,ae.Find(aP),false,aO or aM,ad.mob_loot_time or 10,aF)
 		end
 	end
 	return false

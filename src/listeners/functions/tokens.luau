@@ -135,6 +135,7 @@ const function on_event(name: string, t: unknown): ...unknown
 		const token = TokensIdMap[id]
 
 		if token then
+			token.Collected = true
 			local loot=Session.Stats.Loot or {}
 			Session.Stats.Loot=loot
 			local kind=token.PriorityName or "Token"

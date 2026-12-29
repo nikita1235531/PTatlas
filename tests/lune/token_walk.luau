@@ -100,6 +100,7 @@ local function trial(mode, fps, speed, distance)
 			root.Position += movement * (speed * dt)
 		end
 		if mode == "pickup" and (root.Position - pos).Magnitude <= 1.1 then
+			rec.Collected=true
 			field.Token[1], records[1] = nil, nil
 		end
 		return dt
@@ -195,6 +196,7 @@ function step:Wait()
 	assert(now<2)
 	root.Position+=movement*(humanoid.WalkSpeed*dt)
 	if (root.Position-field.Token[2]).Magnitude<=1.1 then
+		records[2].Collected=true
 		field.Token[2],records[2]=nil,nil
 	end
 	return dt
@@ -337,6 +339,7 @@ local function handoff(expired)
 	function step:Wait()
 		assert((movement.Magnitude>0)==not expired)
 		now+=1/60
+		records[41].Collected=true
 		source[41],records[41]=nil,nil
 		return 1/60
 	end

@@ -294,6 +294,7 @@ export type StateConfig = {
 	vials_donate: boolean,
 	vials_min: number,
 	avoid_mobs: boolean,
+	mob_loot_time: number,
 	aphid: boolean,
 	ladybug: boolean,
 	beetle: boolean,

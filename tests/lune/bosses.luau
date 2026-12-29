@@ -106,8 +106,19 @@ for index,row in {{"snail","StumpSnail"},{"king_beetle","KingBeetle"},{"tunnel_b
 	items[row[2]]=if index<4 then boss else {[boss]=true}
 	cfg[row[1]]=true
 	now+=2
-	onWait=function() hp.Health=0 end
+	local before=pickups
+	onWait=function()
+		if hp.Health==0 then return end
+		hp.Health=0
+		spawn(100+index,0)
+		items.TokensIdMap[100+index].Field="None"
+		if row[1]=="tunnel_bear" then
+			items.TunnelBear=nil -- Target clears on the same frame as the kill.
+			items.TokensIdMap[100+index].Position=V.new(58,0,0)
+		end
+	end
 	assert(run({})==false,row[1])
+	assert(pickups==before+1,row[1].." missed reward")
 	if row[1]=="king_beetle" then
 		items.KingBeetle=nil
 		now+=1
@@ -160,6 +171,7 @@ print("Boss clearance steps",checks)
 local fields=mods["@s/movement/field"]
 fields.Find=function(pos) return if math.abs(pos.X)<=55 then field else nil end
 cfg.vicious_min,cfg.vicious_max,cfg.mondo_time=1,25,60
+cfg.vicious_loot=true
 for _,key in {"mondo","vicious"} do
 	field=if key=="mondo" then "Mountain Top Field" else "Rose Field"
 	fields.FieldNames[field]=true
@@ -189,13 +201,16 @@ for _,key in {"mondo","vicious"} do
 			if mode=="Walk" then root.Position+=direction*0.09*state.Humanoid.WalkSpeed end
 			assert(root.Position.Magnitude>=limit-0.01,key.." "..mode)
 			steps+=1
-			if steps==12 then hp.Health=0 end
+			if steps==12 then hp.Health=0 spawn(75,0) items.TokensIdMap[75].Position=V.zero end
 		end
 		now+=2
+		local before=pickups
 		assert(run({})==false and entered and steps==12,key.." "..mode)
+		assert(pickups==before+1,key.." missed reward")
 	end
 	cfg[key]=false
 end
+cfg.vicious_loot=false
 print("Mondo and Vicious field entry and combat passed in Walk and Tween")
 do
 	field="Mountain Top Field"

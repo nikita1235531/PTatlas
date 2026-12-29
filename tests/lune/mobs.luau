@@ -114,3 +114,21 @@ assert(not run({}) and drops==6 and ticks==3)
 now+=5
 assert(not run({Cancelled=true}) and drops==6)
 print("Unconfirmed despawn, target lock, zero HP and pre-cancel passed")
+local items=mods["@s/listeners/state"].Items
+state.Humanoid.Move=function() end
+state.FieldName="X"
+expected=pos
+for key,name in {ladybug="Ladybug",beetle="Rhino Beetle",spider="Spider",mantis="Mantis",scorpion="Scorpion",werewolf="Werewolf",aphid="Armored Aphid"} do
+	table.clear(mobs)
+	local hp={Health=50}
+	local enemy=make(0,hp)
+	enemy.Name=name.." (Lvl 5)"
+	cfg[key]=true
+	if key=="aphid" then items.Aphid={[enemy]={Root={Position=pos},Field="X"}} else mobs[enemy]=true end
+	now+=10
+	local before=drops
+	onWait=function() hp.Health=0 end
+	assert(not run({}) and drops==before+1,name.." missed loot")
+	cfg[key]=false
+end
+print("Loot dispatch after confirmed kills for all seven monster switches passed")

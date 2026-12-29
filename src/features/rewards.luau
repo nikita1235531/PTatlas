@@ -3,12 +3,13 @@ local cfg = require("@s/core/config").State
 local items = require("@s/listeners/state").Items
 local Walk = require("@s/movement/token_walk")
 local Battle = require("@s/features/battle")
-return function(ctx, origin, field, scatter, since, seconds)
+return function(ctx, origin, field, scatter, since, seconds, arena)
 	local root = State.Root
 	local start = os.clock()
 	local last = start
 	local count = 0
 	local retry = {}
+	local retryUntil = start
 	local records = items.TokensIdMap
 	local previous = ctx.Loot
 	ctx.Loot = true
@@ -33,19 +34,28 @@ return function(ctx, origin, field, scatter, since, seconds)
 				root.Position,
 				State.Humanoid.WalkSpeed,
 				Walk.Reachable,
-				retry
+				retry,
+				arena
 			)
 			local token = id and records[id]
 			if token then
-				if Walk.Collect(ctx, token.Position, token.Bucket1, id) then
+				local bucket = if token.Bucket1[id] then token.Bucket1 else token.Bucket2
+				if Walk.Collect(ctx, token.Position, bucket, id) then
 					count += 1
 					last = os.clock()
-					retry[id] = math.huge
+					retry[token] = math.huge
 				else
 					-- Let other drops take priority before retrying an inaccessible token.
-					retry[id] = os.clock() + 1.25
+					retry[token] = os.clock() + 1.25
+					if records[id] == token then
+						retryUntil = retry[token] + 0.3
+					end
 				end
-			elseif now - start >= (if scatter then 4 else 1.5) and now - last >= (if scatter then 2 else 1) then
+			elseif
+				now >= retryUntil
+				and now - start >= (if scatter then 4 else 3)
+				and now - last >= (if scatter then 2 else 1.5)
+			then
 				break
 			end
 			task.wait(0.06)

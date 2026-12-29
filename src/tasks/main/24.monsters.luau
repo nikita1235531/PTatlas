@@ -82,6 +82,14 @@ Manager.Add("monsters",function(ctx)
 		local d=(p-State.Root.Position).Magnitude
 		if d<80 and (not dist or d<dist) then chosen,key,origin,dist=model,k,p,d end
 	end
+	if cfg.aphid then
+		for model,data in items.Aphid or {} do
+			if data.Field~=State.FieldName or now<(retry[model] or 0) or dead(model) then continue end
+			local p=data.Root.Position
+			local d=(p-State.Root.Position).Magnitude
+			if d<80 and (not dist or d<dist) then chosen,key,origin,dist=model,"aphid",p,d end
+		end
+	end
 	local fighting=chosen~=nil
 	for _,spawn in if not fighting and folder then folder:GetChildren() else {} do
 		local typ=spawn:FindFirstChild("MonsterType")
@@ -116,12 +124,13 @@ Manager.Add("monsters",function(ctx)
 	local lastPos=origin
 	local defeated=false
 	local target=if fighting then chosen else nil
+	local bucket=if key=="aphid" then items.Aphid else mobs
 	local function confirmed()
 		if target and dead(target) then return true end
 		if not fighting and (items.LastKill[chosen.Name] or -1)>=start then return true end
-		if target and not mobs[target] then
+		if target and not bucket[target] then
 			local name=target.Name:gsub("%s*%(Lvl.*$", "")
-			return (items.LastKill[name] or -1)>=start
+			return (items.LastKill[name] or -1)>=start or key=="aphid" and (items.LastKill.Aphid or -1)>=start
 		end
 		return false
 	end
@@ -130,7 +139,7 @@ Manager.Add("monsters",function(ctx)
 		local t=os.clock()
 		target=target or live(key,origin)
 		if confirmed() then defeated=true break end
-		local body=target and mobs[target] and targetRoot(target)
+		local body=target and bucket[target] and (if key=="aphid" then bucket[target].Root else targetRoot(target))
 		if not body then
 			if engaged then
 				hum:Move(Vector3.zero,false)
@@ -152,7 +161,7 @@ Manager.Add("monsters",function(ctx)
 				if diff.Magnitude>7 then diff-=lead end
 			end
 			local away=if diff.Magnitude>0.1 then diff.Unit else Vector3.xAxis
-			local heading=Vector3.new(-away.Z,0,away.X)+away*math.clamp((11-diff.Magnitude)/4,-2,2)
+			local heading=Vector3.new(-away.Z,0,away.X)+away*math.clamp(((if key=="aphid" then 22 else 11)-diff.Magnitude)/4,-2,2)
 			-- Never steer through a pursuing mob to get back to the spawner.
 			if diff.Magnitude>80 then break end
 			if diff.Magnitude>24 then heading=-away end
@@ -164,7 +173,7 @@ Manager.Add("monsters",function(ctx)
 	if active() and (engaged or defeated) then
 		retry[chosen]=os.clock()+(if defeated then 45 else 5)
 		if defeated then
-			rewards(ctx,lastPos,Field.Find(lastPos),false,lastSeen or start,6)
+			rewards(ctx,lastPos,Field.Find(lastPos),false,lastSeen or start,cfg.mob_loot_time or 10,key)
 		end
 	end
 	return false

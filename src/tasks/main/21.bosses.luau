@@ -218,7 +218,7 @@ local function collectAndReturn(ctx,key,origin,field,since,hpOnly)
 		status(key,"Boss defeated")
 	else
 		status(key,"Collecting boss rewards")
-		count=rewards(ctx,origin,field,key~="vicious",since,cfg.boss_loot_time)
+		count=rewards(ctx,origin,field,key~="vicious",since,cfg.boss_loot_time,key)
 		handled[key]=if hpOnly and killTime(key)<=since then math.max(os.clock(),since+7) else os.clock()
 		status(key,"Rewards collected",count)
 	end
@@ -566,6 +566,18 @@ local function hunt(ctx,key,model,field,anchor,rush)
 		end
 	end
 	hum:Move(Vector3.zero,false)
+	-- Target may clear before the replicated death or Kill event. Hold
+	-- position briefly in the tunnel so a field trip cannot steal the loot.
+	if not won and (singles[key] or key=="crab") then
+		local deadline=os.clock()+(if key=="tunnel_bear" and items.TunnelBear~=model then 1.5 else 0)
+		repeat
+			if not State.Active or not cfg.autofarm or not cfg[key] or ctx.Cancelled or ctx.Cancelled2
+				or State.Root~=root or hum.Health<=0 then break end
+			if killTime(key)>started or (bossHum and bossHum.Health<=0) then won=true break end
+			if os.clock()>=deadline then break end
+			task.wait(0.06)
+		until false
+	end
 	cooldown[model]=os.clock()+(if won then 60 else 5)
 	if not State.Active or not cfg.autofarm or State.Root~=root or hum.Health<=0 then return end
 	if not won then status(key,"Boss lost") return end
