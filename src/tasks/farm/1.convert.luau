@@ -267,6 +267,14 @@ Manager.Add("convert", function(context, rbc: boolean?)
 		hive = Player.Honeycomb.Value
 	end
 
+	if not rbc and hive and hive.Phase.Value=="Idle" and StateConfig.honey_wreath and StateConfig.toys_enabled then
+		local percent=get_bag_percentage()
+		if percent>0 and (percent>=100 or StateConfig.convert_honey and percent>=limit(percent))
+			and require("@s/features/toys").FieldWreath(percent) then
+			return percent<100
+		end
+	end
+
 	if not hive or (not rbc and not StateConfig.convert_honey and not StateConfig.convert_balloon) then
 		return true
 	end

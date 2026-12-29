@@ -297,6 +297,7 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	end
 
 	console.Status(nil, "Doing", name)
+	const sent=os.clock()
 	Remotes.Button("Toys", false, Player, instance)
 
 	const activated = WaitWhile(function()
@@ -318,6 +319,9 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 		return true
 	end
 
+	if name=="Honey Wreath" then
+		return require("@s/features/planter_loot").Drops(Context,"wreath",toy.Position,sent)
+	end
 	if toy_loot[name] then
 		wait_for_loot(name)
 		return not Context.Cancelled and collect_loot(name)
@@ -356,7 +360,27 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	return true
 end
 
+local retryWreath=0
+local function fieldWreath(percent: number): boolean
+	if os.clock()<retryWreath or not StateConfig.autofarm or not StateConfig.toys_enabled or not StateConfig.honey_wreath
+		or Context.Cancelled or Context.Cancelled2 or Context.Loot or Context.Puff
+		or not State.FieldName or Field.Find(State.Root.Position)~=State.FieldName then return false end
+	local name="Honey Wreath"
+	local toy=workspace.Toys:FindFirstChild(name)
+	local platform=toy and toy:FindFirstChild("Platform")
+	if not platform or not platform:IsA("BasePart") or GetCooldown(name,toy,Remotes.Cache())>0 then
+		retryWreath=os.clock()+2
+		return false
+	end
+	-- Keep farming past a lower conversion threshold until the bag is full.
+	if percent<100 then return true end
+	local done=DoToy(name,{Instance=toy,Position=platform.Position})
+	retryWreath=os.clock()+(if done then 5 else 30)
+	return true
+end
+
 return {
+	FieldWreath = fieldWreath,
 	DoToy = DoToy,
 	GetCooldown = GetCooldown,
 }

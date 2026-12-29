@@ -16,7 +16,15 @@ local folder={GetChildren=function()
 	for _,obj in {far,near} do if obj.Parent then table.insert(list,obj) end end
 	return list
 end}
+local swept=0
 local modules={
+	["@s/features/planter_loot"]={Drops=function(ctx,kind,pos,sent)
+		assert(kind=="puff" and pos.X==35 and sent<=now)
+		watch()
+		assert(not ctx.Cancelled)
+		swept+=1
+		return true
+	end},
 	["@s/core/manager"]={EnabledTasks={},Add=function(_,fn) run=fn end,Priorities={combo=10}},
 	["@s/core/config"]={State=cfg,Subscribe=function() end},
 	["@s/state"]=state,["@s/listeners/state"]={Items={}},
@@ -53,9 +61,17 @@ assert(tick()=="farm" and c.Origin.X==35)
 near.Parent=nil
 watch()
 assert(c.Cancelled)
-assert(tick()=="farm" and c.Loot and c.IgnoreFlower and c.Origin.X==35)
-now+=3.1
-assert(tick()=="farm" and not c.Loot and c.Origin.X==100)
+assert(tick()=="farm" and not c.Loot and c.Origin.X==100 and swept==1)
 far.Parent=nil
-assert(tick()==true and not c.Loot)
+assert(tick()==true and not c.Loot and swept==1)
 print("Nearest stem, independent center walk, finish under threshold, local drops and retarget passed")
+-- The final local pop can grant the last blessing stack in the same frame.
+now+=1
+near.Parent=true
+near.Name="Lv. 8 Rare Puffshroom 1:15"
+assert(tick()=="farm" and c.Origin.X==35)
+near.Parent=nil
+modules["@s/remotes"].GetBuffTile=function() return {Combo=100} end
+watch()
+assert(c.Cancelled)
+assert(tick()==true and swept==2)

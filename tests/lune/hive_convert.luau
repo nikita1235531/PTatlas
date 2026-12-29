@@ -57,3 +57,18 @@ check(1,0,true)
 displaced=true
 check(1,1,false)
 print("Hive conversion: one arrival, no repeat flights for honey or balloon, recovery after displacement")
+cfg.toys_enabled,cfg.honey_wreath=true,true
+local ready=true
+modules["@s/features/toys"]={FieldWreath=function(pct)
+	assert(pct==pollen.Value)
+	return ready
+end}
+phase.Value="Idle"
+pollen.Value=95
+presses,trips=0,0
+assert(convert(state.Context) and presses==0 and trips==0)
+pollen.Value=100
+assert(not convert(state.Context) and presses==0 and trips==0)
+ready=false
+displaced=false
+check(60,1,false)

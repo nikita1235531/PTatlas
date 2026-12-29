@@ -77,6 +77,8 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 	const configs = if wealth_only then wealth_config else toy_configs
 
 	for name, config_key in configs do
+		-- Reserved for a full backpack in the field.
+		if name=="Honey Wreath" then continue end
 		if not Config.Values[config_key] or name=="Gummy Beacon" and not StateConfig.gummy_beacon then
 			continue
 		end
