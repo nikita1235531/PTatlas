@@ -31,6 +31,8 @@ const buff_tokens: { read [string]: string? } = {
 }
 
 const Events = require("@s/remotes").Events
+const Watch = require("@s/features/token_watch")
+const Recorder = require("@s/features/recorder")
 const func = getconnections(Events.CollectibleEvent.OnClientEvent)[1].Function
 local original: (...unknown) -> ...unknown
 
@@ -54,6 +56,8 @@ const function on_event(name: string, t: unknown): ...unknown
 		end
 
 		const field = FindField(pos) or "None"
+		Watch.Spawned(id,pos,dur)
+		if field == State.FieldName then Recorder.TokenSpawned(id,icon,pos) end
 		const field_bucket = Fields[field]
 
 		-- An ID can be reused before Collect, even in the same bucket.
@@ -125,6 +129,8 @@ const function on_event(name: string, t: unknown): ...unknown
 	elseif name == "Collect" then
 		const data = t :: Types.TokenCollectData
 		const id = data.ID
+		Watch.Removed(id,true)
+		if State.Root then Recorder.TokenGone(id,true,State.Root.Position) end
 		const token = TokensIdMap[id]
 
 		if token then
@@ -137,6 +143,10 @@ const function on_event(name: string, t: unknown): ...unknown
 			end
 			removeToken(id)
 		end
+	elseif name == "Destroy" and type(t)=="number" then
+		Watch.Removed(t,false)
+		if State.Root then Recorder.TokenGone(t,false,State.Root.Position) end
+		removeToken(t)
 	end
 
 	if name ~= "Spawn" then

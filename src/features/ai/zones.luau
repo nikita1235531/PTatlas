@@ -38,10 +38,11 @@ const function refresh(field: string, now: number)
 			end
 		end
 	end
-	if Config.ai_mark > 0 then
+	local weight = Session.Stats.TestMarkWeight or Config.ai_mark
+	if weight > 0 then
 		for _, data in Items.Mark do
 			if Field.Find(data.Position) == field then
-				add(data.Position, data.Radius, Config.ai_mark)
+				add(data.Position, data.Radius, weight)
 			end
 		end
 	end

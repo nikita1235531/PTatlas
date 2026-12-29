@@ -18,6 +18,11 @@ end
 
 return UI.Tab("Farming", "rbxassetid://10723407389", {
 	UI.NavBar("Farm", {
+		UI.Folder("Field rotation", {
+			UI.Switch("Rotate fields", "field_rotate", false),
+			UI.Dropdown("Rotation fields","rotation_fields",nil,{}, {Field=true,Values=Field.List,Multiple=true}),
+			UI.Slider("Seconds per field","rotation_seconds",30,3600,300),
+		}),
 		UI.Folder("Farming", {
 			UI.Dropdown("Field", "field", nil, "Dandelion Field", {
 				Field = true,

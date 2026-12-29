@@ -26,6 +26,9 @@ local function load(path)
 	},{__index=getfenv()}))
 	return code()
 end
+modules["@s/features/token_watch"]=load("features/token_watch")
+modules["@s/services"]={LocalPlayer={Name="tester",DisplayName="tester"}}
+modules["@s/features/recorder"]=load("features/recorder")
 local manager=load("core/manager")
 modules["@s/core/manager"]=manager
 manager.Priorities.token=10
@@ -80,3 +83,16 @@ emit(10,3,"rare")
 assert(rose.PriorityTokenLoot[10] and rose.PriorityToken[10] and items.TokensIdMap[10].Rare)
 spawn("Collect",{ID=10})
 assert(not rose.PriorityTokenLoot[10] and not rose.PriorityToken[10])
+local watch=modules["@s/features/token_watch"]
+local rec=modules["@s/features/recorder"].Data
+rec.On=true
+local session=watch.Begin(V.zero,10)
+emit(11,3)
+emit(12,2)
+emit(13,80)
+spawn("Collect",{ID=11})
+spawn("Destroy",12)
+assert(session.Collected==1 and session.Missed==1 and not next(session.Tokens))
+assert(rec.Tokens.test.Got==1 and rec.Tokens.test.Missed==1 and rec.Tokens.test.Seen==2)
+assert(not items.TokensIdMap[12])
+watch.Finish()

@@ -108,6 +108,15 @@ const function IsPlayerFrozen(): boolean
 	return CameraTools.PlayerFrozen
 end
 
+const function MeetsRequirements(instance: Instance, data: Types.ClientStatCache): boolean
+	--the December 2026 update renamed the module on gates from HideRequirements to Requirements
+	const module = instance:FindFirstChild("Requirements") or instance:FindFirstChild("HideRequirements")
+	if not module or not module:IsA("ModuleScript") then
+		return true
+	end
+	return StatTools.CheckReqs(data, require(module) :: { Types.StatReq })
+end
+
 const function IsGateOpen(gate_name: string, data: Types.ClientStatCache): boolean
 	local reqs = GateReqs[gate_name]
 	if not reqs then
@@ -192,6 +201,7 @@ return {
 	GetBuffTile = GetBuffTile,
 
 	IsPlayerFrozen = IsPlayerFrozen,
+	MeetsRequirements = MeetsRequirements,
 	IsGateOpen = IsGateOpen,
 	IsMobReady = IsMobReady,
 

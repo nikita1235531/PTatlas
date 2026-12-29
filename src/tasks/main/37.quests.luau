@@ -109,6 +109,8 @@ local function combined_field(q)
 	return get_quest_field(q)
 end
 
+Quests.State.ResolveField = combined_field
+
 Manager.Add("quests", function(context)
 	Quests.Refresh()
 	table.clear(QuestTasks)

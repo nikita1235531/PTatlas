@@ -9,6 +9,7 @@ return function(library: Types.UI)
 	require("@s/features/ai/controller").Start(library.Screen)
 	require("@s/features/ai/graphics")(library.Screen)
 	require("@s/features/recovery")(library.Screen)
+	require("@s/features/extra_actions")(library)
 	local function preloadStorm()
 		if StateConfig.route_tween and StateConfig.tween_storm then
 			require("@s/movement/storm_mesh").Preload()

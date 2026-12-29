@@ -7,3 +7,9 @@ The progression module adapts the field thresholds, equipment order and ownershi
 ## Combat
 
 The terrain and movement logic in src/features/battle.luau and src/tasks/main/21.bosses.luau adapts NearestField, KiteStep and territory lookup from [MadbukScripts/BSSX](https://github.com/MadbukScripts/BSSX/tree/016449142c12dd073605eef35e5f8073e55f3399/src) under AGPL v3. Universe combines those checks with its own horizontal clearance, landing prediction, target tracking and combat scheduler. Arena tactics also use behavioral references from Atlas Clean and Fiberglass.
+
+## Events, rewards and diagnostics
+
+Adapted from [MadbukScripts/BSSX at 0164491](https://github.com/MadbukScripts/BSSX/tree/016449142c12dd073605eef35e5f8073e55f3399/src) under GNU AGPL v3 (see LICENSE). The source includes contributions from [amer6767's Atlas PR 46](https://github.com/Chris12089/atlasbss/pull/46) for field rotation and planter reward tracking.
+
+The port covers the anomalies, Robo Party, Sticker-Seeker, pickups and presents tasks, the list modal, the requirements check, field rotation, quest field checks, anomaly state, steering, climbing, arena, reach, tools, collection, token watch, token state, loot, codes, recorder, planter recipes and storage. Adaptations include the Universe scheduler, movement, token format, separate local storage and an AI mark-weight comparison. Universe uses its own quest ordering and combat geometry.

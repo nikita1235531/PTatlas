@@ -6,6 +6,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 	UI.NavBar("Toys", {
 		UI.Folder("Toys", {
 			UI.Switch("Auto Toys", "toys_enabled", false),
+			UI.Switch("Open Beesmas presents","presents",false,{ShowIf={Id=IsBeesmas}}),
 			UI.Switch("Auto Honeystorm", "honeystorm", false),
 			UI.Switch("Auto Wealth Clock", "wealth_clock", false),
 			UI.Switch("Auto Sprout Summoner", "sprout_summoner", false),
@@ -175,6 +176,9 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 		}, { Right = true, Enabled_D = true }),
 
 		UI.Folder("Promo codes",{
+			UI.Button("Code catalog","codes_open"),
+			UI.Label("Code attempts are saved locally"),
+			UI.Button("Redeem material codes","codes_materials"),
             UI.TextBox("Comma separated codes","promo_list",""),
             UI.Button("Redeem codes","promo_run"),
             UI.Label("","promo_status"),

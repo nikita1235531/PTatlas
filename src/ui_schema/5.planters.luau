@@ -185,6 +185,10 @@ return UI.Tab("Planters", "rbxassetid://10747362748", {
 	UI.Folder("Monthly Rewards", {
 		UI.Label("Choose matching fields and reusable planters"),
 		UI.Switch("Auto Monthly Rewards", "planters_rewards_enabled", false),
+		UI.Switch("Use reward recipes","reward_recipes",false),
+		UI.Dropdown("Extra rewards","planters_rewards_selected",{"Loaded Dice","Stingers","Glue","Neonberries","Red Extract","Blue Extract","Enzymes","Oil","Super Smoothie"},{},{Multiple=true}),
+		UI.Button("Reward history","recipe_history"),
+		UI.Label("Estimated cooldowns from full harvests"),
 		UI.Switch("Farm Swirled Wax", "planters_rewards_swirled", false),
 		UI.Dropdown("Swirled Wax Planters", "planters_rewards_swirled_p", PLANTERS_WAX, nil, {
 			Planter = true,

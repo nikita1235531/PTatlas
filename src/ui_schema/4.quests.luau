@@ -5,6 +5,8 @@ const IsBeesmas = require("@s/remotes").IsBeesmas
 return UI.Tab("Quests", "rbxassetid://10709781824", {
 	UI.Folder("Quests", {
 		UI.Switch("Auto Complete Quests", "quest_enabled", false),
+		UI.Switch("Auto Sticker-Seeker","quest_stickerseeker",false),
+		UI.Button("Show quest plan","quest_plan_open"),
 		UI.Dropdown("Auto Claim Quests", "quest_claim", {
 			"Bee Bear",
 			"Black Bear",

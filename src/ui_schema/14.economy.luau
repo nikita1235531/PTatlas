@@ -153,6 +153,10 @@ return UI.Tab("Economy", "rbxassetid://10709790644", {
 			UI.Label("", "economy_gear"),
 		}, { Enabled = true }),
 		UI.Folder("Runes", {
+			UI.Switch("Sunflower Beams","anomaly_beams",false),
+			UI.Switch("Rose Brambles","anomaly_brambles",false),
+			UI.Switch("Bamboo Shoots","anomaly_shoots",false),
+			UI.Switch("Join other players","anomalies_others",false),
 			UI.Switch("Activate runes", "work_runes", false),
 			UI.Switch("Change rune shape", "work_shape", false),
 			UI.Dropdown(

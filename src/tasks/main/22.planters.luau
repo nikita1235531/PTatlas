@@ -25,7 +25,7 @@ local function quests()
 	return q.State.Planters
 end
 local function protected(p,active)
-	local wax=cfg.planters_enabled and cfg.planters_rewards_enabled and p.field and require("@s/features/wax").Matches(cfg,p.name,p.field)
+	local wax=cfg.planters_enabled and cfg.planters_rewards_enabled and p.field and (if cfg.reward_recipes then require("@s/features/reward_recipes").Due(cfg,p) else require("@s/features/wax").Matches(cfg,p.name,p.field))
 	local quest=Policy.Wanted(active,p,cfg.quest_allowed_planters)
 	return wax,quest
 end
@@ -202,7 +202,12 @@ local function plant(context,list,now)
 		end
 		if not cfg.planters_enabled then return end
 		if cfg.planters_rewards_enabled then
-			local name,field=require("@s/features/wax").Choose(cfg,ledger(),records,Remotes.Cache().Eggs or {},Field.FieldNames,os.time())
+			local name,field
+			if cfg.reward_recipes then
+				name,field=require("@s/features/reward_recipes").Choose(cfg,records,eggs,Field.FieldNames)
+			else
+				name,field=require("@s/features/wax").Choose(cfg,ledger(),records,eggs,Field.FieldNames,os.time())
+			end
 			if name then return name,field end
 		end
 		if cfg.planters_method=="Cycles" and Policy.Validate(cfg,true) then return end
@@ -265,6 +270,9 @@ local function complete(context,job)
 	if cfg.planters_enabled and not job.quest and cfg.pot_repeat and cfg.planters_method=="Manual" then cursor.replant[potKey(pot.name)]=pot.field end
 	retry[id], seen[id], samples[id] = nil, nil, nil
 	job.confirmed=true
+	if cfg.planters_rewards_enabled and cfg.reward_recipes then
+		require("@s/features/reward_recipes").Harvest(pot)
+	end
 	-- Never walk across the map for stale drops after a long interruption.
 	if os.clock()-job.sent<45 then
 		if (State.Root.Position-pot.pos).Magnitude>40 then
@@ -343,7 +351,7 @@ Manager.Add("planters", function(context)
 		end
 	end
 	if not State.SelectedTab then forecast(list,now,active) end
-	if cfg.planters_enabled and cfg.planters_rewards_enabled then waxTimers() end
+	if cfg.planters_enabled and cfg.planters_rewards_enabled and not cfg.reward_recipes then waxTimers() end
 	if Remotes.InRoboRound and Remotes.InRoboRound() then
 		status("Harvest blocked during Robo Bear",5)
 		return true
@@ -396,7 +404,7 @@ Manager.Add("planters", function(context)
 		task.wait(0.55)
 	end
 	local questPot=Policy.Wanted(active,pot,cfg.quest_allowed_planters)
-	local before=if cfg.planters_enabled and cfg.planters_rewards_enabled then table.clone(Remotes.Cache().Eggs or {}) else nil
+	local before=if cfg.planters_enabled and cfg.planters_rewards_enabled and not cfg.reward_recipes then table.clone(Remotes.Cache().Eggs or {}) else nil
 	local sent,missingSince=false,nil
 	local function pending(p) return p and (p.source.Collecting or p.source.Collected) end
 	local usedKey, keyUnavailable=false,false

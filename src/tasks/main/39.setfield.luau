@@ -4,10 +4,22 @@ const StateConfig = require("@s/core/config").State
 const Field = require("@s/movement/field")
 const State = require("@s/state")
 
+local rotate
 Manager.Add("setfield", function()
 	local field = (StateConfig.ai_enabled and (StateConfig.smart_boost and Stats.ActiveBoost or Stats.PlanField or StateConfig.smart_field and Stats.AutoField)) or (StateConfig.progress_fields and select(2,require("@s/features/progression").Plan(State.Bees or 0))) or StateConfig.field
     if StateConfig.progress_fields and not Field.FieldNames[field] then field=StateConfig.field end
 
+	if StateConfig.field_rotate and not (StateConfig.ai_enabled and (Stats.PlanField or (StateConfig.smart_boost and Stats.ActiveBoost))) then
+		rotate = rotate or require("@s/features/field_rotation").New()
+		local selected = {}
+		for name, enabled in StateConfig.rotation_fields or {} do
+			if enabled then table.insert(selected,name) end
+		end
+		table.sort(selected)
+		field = rotate(selected,StateConfig.rotation_seconds,require("@s/features/quest_fields").IsAvailable,os.clock()) or field
+	else
+		rotate = nil
+	end
 	local usePot=StateConfig.planters_enabled and (
 		StateConfig.planters_method=="Manual" and StateConfig.planters_manual_farm_field
 		or StateConfig.planters_method=="Nectar" and StateConfig.planters_nectar_farm_field)

@@ -67,6 +67,7 @@ const function npc_enabled(npc: string, repeatable: boolean)
 		or npc == "Bucko Bee" and StateConfig.quest_buckobee
 		or npc == "Riley Bee" and StateConfig.quest_rileybee
 		or npc == "Honey Bee" and StateConfig.quest_honeybee
+		or npc == "Sticker-Seeker" and StateConfig.quest_stickerseeker
 		or npc == "Polar Bear" and StateConfig.quest_polarbear
 		--or npc == "Stick Bug" and StateConfig.quest_stickbug
 		or string.find(npc, "Gummy Bear", 1, true) and StateConfig.quest_gummybear
@@ -78,7 +79,7 @@ const function get_quest_type(task_info: Types.QuestTask): string?
 		if task_info.Zone == "Ant Field" then
 			return StateConfig.quest_ants and "Ant" or nil
 		else
-			return if StateConfig.quest_pollen then "Farm" else nil
+			return if StateConfig.quest_pollen or task_info.Tag == "Sticker-Seeker" and StateConfig.quest_stickerseeker then "Farm" else nil
 		end
 	elseif task_info.Type == "Collect Goo" then
 		if task_info.Zone == "Ant Field" then
@@ -251,7 +252,7 @@ const function Refresh()
 					}
 
 					if quest_type == "Farm" or quest_type == "Goo" then
-						if StateConfig.quest_tools and task_info.Tag then
+						if StateConfig.quest_tools and task_info.Tag and task_info.Tag ~= "Sticker-Seeker" then
 							const collector = Remotes.Collectors[task_info.Tag]
 							if not collector or collector.Restricted then
 								continue
@@ -264,7 +265,7 @@ const function Refresh()
 						end
 
 						const is_zone = task_info.Zone and FieldNames[task_info.Zone] ~= nil
-						const color = task_info.Color
+						const color = task_info.Color or (if task_info.Tag == "Sticker-Seeker" then "Any" else nil)
 
 						if not is_zone and not color then
 							continue

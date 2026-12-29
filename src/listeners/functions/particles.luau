@@ -93,6 +93,7 @@ const function is_hidden(name: string): boolean
 end
 
 const function on_event(name: string, t: unknown): ...unknown
+	if StateConfig.recorder then require("@s/features/recorder").Effect(name) end
 	if name == "SnowballThrow" and StateConfig.snowbear then
 		TrackSnowball(Items.Snowballs, t, clock())
 	end

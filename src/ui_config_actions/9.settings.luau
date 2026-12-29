@@ -1,3 +1,4 @@
+const Config = require("@s/core/config")
 const Utils = require("@s/library/utils")
 const OnChange = require("@s/core/config").OnChange
 const Listeners = require("@s/core/listeners")
@@ -25,7 +26,7 @@ end)
 
 do -- Anti Lag
 	OnChange("hide_bees", function(value)
-		RBCMobsToggle(value)
+		RBCMobsToggle(value or Config.State.roboparty or Config.State.roboparty_spawn or Config.State.rbc_enabled)
 		const fn = Remotes.LocalBees
 
 		if value and not Listeners.Get("hide_bees") then
