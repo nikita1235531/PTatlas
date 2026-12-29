@@ -26,6 +26,7 @@ const STALL_COOLDOWN = 15
 local next_dialog, next_match = 0, 0
 
 const function DoDialog(): boolean
+	local stick=os.clock()<(State.StickDialogUntil or 0)
 	local rbc=StateConfig.rbc_enabled and os.clock()<(State.RoboDialogUntil or 0)
 	local cancel = not rbc
 	local first = rbc
@@ -51,7 +52,10 @@ const function DoDialog(): boolean
 			return false
 		end
 
-		if Options.Visible and rbc then
+		if Options.Visible and stick then
+            if not StateConfig.stick_bug or not StateConfig.work_stick or os.clock()>=State.StickDialogUntil then return false end
+            return require("@s/features/game_panel").Exact(Options,{"use free entry to start the challenge.","use free entry to start the challenge"})
+        elseif Options.Visible and rbc then
 			if not StateConfig.rbc_enabled or os.clock()>=State.RoboDialogUntil then return false end
 			if not require("@s/features/game_panel").Exact(Options,{"start challenge","start robo bear challenge","use 1 robo pass","start robo bear challenge (1 robo pass)"}) then return false end
 			State.RoboDialogUntil=0

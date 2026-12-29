@@ -20,7 +20,7 @@ local function amulet()
 	if not panel then return false end
 	local labels=table.concat(Gui.Labels(panel)," ")
 	local key
-	for name,id in {["king beetle amulet"]="kb",["shell amulet"]="snail",["ant amulet"]="ant",["cog amulet"]="cog"} do
+	for name,id in {["moon amulet"]="moon",["star amulet"]="star",["king beetle amulet"]="kb",["shell amulet"]="snail",["ant amulet"]="ant",["cog amulet"]="cog"} do
 		if labels:find(name,1,true) then key=id break end
 	end
 	if not key or not cfg["amulet_"..key] then return false end
@@ -115,7 +115,7 @@ Manager.Add("challenges",function(ctx)
 	local now=os.clock()
 	if now>=nextRead then
 		nextRead=now+1.5
-		if (cfg.amulet_kb or cfg.amulet_ant or cfg.amulet_snail or cfg.amulet_cog) and amulet() then return false end
+		if (cfg.amulet_kb or cfg.amulet_ant or cfg.amulet_snail or cfg.amulet_cog or cfg.amulet_moon or cfg.amulet_star) and amulet() then return false end
 		if cfg.rbc_enabled and robo() then return false end
 	end
 	if cfg.rbc_enabled and Remotes.InRoboRound() then

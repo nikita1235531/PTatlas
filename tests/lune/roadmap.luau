@@ -12,6 +12,8 @@ local function load(path)
 	return result
 end
 load("features/battle")
+load("features/progression")
+load("utils/constants/beequips")
 load("ui_schema/builder")
 local config=load("core/config")
 local schema={}
@@ -20,6 +22,7 @@ for _,name in {"3.combat","4.quests","5.planters","6.toys","7.rbc","12.ai","13.d
 end
 config.GenerateDefaults(schema)
 local cfg=config.State
+assert(not cfg.work_runes and not cfg.work_stick and not cfg.work_snow and not cfg.stacker_tickets and cfg.progress_budget==0 and cfg.work_limit==1)
 for _,id in {"ant_session_limit","robo_limit","boost_limit","shrine_cap","condense_cap"} do assert(cfg[id]==0,id) end
 assert(cfg.protect_eggs and cfg.amulet_replace==false and cfg.perf_preview)
 assert(cfg.rbc_choices=="" and cfg.robo_bees and cfg.quest_preferred)

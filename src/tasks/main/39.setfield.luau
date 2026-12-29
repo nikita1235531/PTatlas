@@ -5,7 +5,8 @@ const Field = require("@s/movement/field")
 const State = require("@s/state")
 
 Manager.Add("setfield", function()
-	local field = (StateConfig.ai_enabled and (StateConfig.smart_boost and Stats.ActiveBoost or Stats.PlanField or StateConfig.smart_field and Stats.AutoField)) or StateConfig.field
+	local field = (StateConfig.ai_enabled and (StateConfig.smart_boost and Stats.ActiveBoost or Stats.PlanField or StateConfig.smart_field and Stats.AutoField)) or (StateConfig.progress_fields and select(2,require("@s/features/progression").Plan(State.Bees or 0))) or StateConfig.field
+    if StateConfig.progress_fields and not Field.FieldNames[field] then field=StateConfig.field end
 
 	local usePot=StateConfig.planters_enabled and (
 		StateConfig.planters_method=="Manual" and StateConfig.planters_manual_farm_field

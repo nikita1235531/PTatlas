@@ -110,8 +110,12 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 	UI.NavBar("Items", {
 		UI.Folder("Stickers", {
 			UI.Switch("Auto Sticker Stacker", "stacker", false),
-			UI.Switch("Use Tickets If No Sticker", "stacker_tickets", true),
+			UI.Switch("Use Tickets If No Sticker", "stacker_tickets", false),
 			UI.Button("Configure Stickers", "sticker_stacker_open"),
+            UI.Slider("Stack activation limit","stack_limit",1,10,1),
+            UI.Button("Start stacker","stack_once",{Confirm="Use selected stickers or enabled tickets up to the limit?"}),
+            UI.Button("Stop stacker","stack_stop"),
+            UI.Label("","stack_status"),
 
 			UI.Switch("Auto Discard Stickers", "stacker_discard", false, {
 				Confirm = "Permanently discard unplaced stickers selected in Configure Stickers (Discard)?",
@@ -136,7 +140,11 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 		UI.Folder("Dapper Bear Shop", {
 			UI.Switch("Auto Buy Beequips", "dapper", false),
 			UI.Slider("Allowed Slots", "dapper_slots", 1, 5, 5),
-			UI.Button("Beequips To Buy", "bqs_buy_open"),
+			UI.Dropdown("Beequips To Buy","shop_targets",require("@s/utils/constants/beequips"),nil,{Multiple=true}),
+            UI.Slider("Bundle limit","shop_limit",1,5,1),
+            UI.Button("Start Dapper shop","shop_once",{Confirm="Buy matching Dapper bundles up to the limit?"}),
+            UI.Button("Stop Dapper shop","shop_stop"),
+            UI.Label("","shop_status"),
 
 			UI.Switch("Auto Delete Beequips", "bq_del", false),
 			UI.Button("Configure Delete", "bqs_del_open"),
@@ -166,7 +174,11 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			}, nil, { Multiple = true }),
 		}, { Right = true, Enabled_D = true }),
 
-		--todo auto blender
+		UI.Folder("Promo codes",{
+            UI.TextBox("Comma separated codes","promo_list",""),
+            UI.Button("Redeem codes","promo_run"),
+            UI.Label("","promo_status"),
+        },{Enabled=true}),
 	}),
 
 	--[[ UI.Folder("Progression", {

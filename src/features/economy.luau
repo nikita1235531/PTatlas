@@ -6,9 +6,16 @@ local recipes={
 	Glue={Gumdrops=50,RoyalJelly=10},
 	Glitter={MoonCharm=25,MagicBean=1},
 }
-local function craft(cfg,eggs)
+local function craft(cfg,eggs,lookup)
 	local totals={}
 	for i=1,2 do
+        if lookup and cfg["recipe_"..i] and cfg["recipe_"..i]~="None" then
+            local recipe=lookup((cfg["recipe_"..i]:gsub(" ","")))
+            if recipe then
+                for _,item in recipe.Ingredients do totals[item.Type]=(totals[item.Type] or 0)+item.Amount*cfg["quantity_"..i] end
+                continue
+            end
+        end
 		for key,n in recipes[cfg["recipe_"..i]] or {} do
 			totals[key]=(totals[key] or 0)+n*cfg["quantity_"..i]
 		end

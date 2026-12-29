@@ -27,7 +27,11 @@ local function update()
 	if not data or not data.Eggs then return end
 	base=base or table.clone(data.Eggs)
 	show("items",Economy.Inventory(base,data.Eggs,Config.State.inventory_changes))
-	show("craft",Economy.Craft(Config.State,data.Eggs))
+	local stage,field=require("@s/features/progression").Plan(State.Bees or 0)
+    show("stage",stage.." · "..field)
+    show("gear",require("@s/features/workshop").Gear(data))
+	local recipes=game.ReplicatedStorage:FindFirstChild("BlenderRecipes")
+	show("craft",Economy.Craft(Config.State,data.Eggs,recipes and require(recipes).Get))
 	show("loot",counts(Stats.Loot or {}))
 	local hive=Player.Honeycomb.Value
 	local cells=hive and hive:FindFirstChild("Cells")

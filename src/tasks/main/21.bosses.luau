@@ -39,7 +39,13 @@ local function active(key,accept)
 		if not accept or accept(model) then return model end
 		return
 	end
-	for model in items[groups[key]] or {} do
+	if key=="stick_bug" and cfg.work_totem then
+        for model in items.StickBug do
+            if model.Parent and model.Name:find("Defense Totem",1,true) and (not accept or accept(model)) then return model end
+        end
+    end
+    for model in items[groups[key]] or {} do
+        if key=="stick_bug" and model.Name:find("Defense Totem",1,true) then continue end
 		if accept and not accept(model) then continue end
 		local target=model:FindFirstChild("Target")
 		if model.Parent and (not target or not target.Value or target.Value==Services.LocalPlayer or target.Value==State.Character) then return model end

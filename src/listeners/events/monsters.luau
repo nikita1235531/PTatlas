@@ -26,6 +26,7 @@ const boss_keys: { read [string]: BossKey? } = {
 }
 const partial_buckets: { read [string]: Types.MonsterBucket? } = {
 	Stick = Items.StickBug,
+	["Defense Totem"] = Items.StickBug,
 	Snowbear = Items.Snowbear,
 	["Windy Bee"] = Items.WindyMob,
 	["Commando Chick"] = Items.Commando,
