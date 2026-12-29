@@ -145,6 +145,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		timer.Size = UDim2.fromOffset(SIDEBAR - 50, 15)
 		timer.TextColor3 = Utils.Ice
 		timer.TextTruncate = Enum.TextTruncate.AtEnd
+		require("@s/library/elements/bluestacks")(brand, timer)
 	end
 	const heading = label(bar, "", 15, 0)
 	heading.Size = UDim2.fromOffset(110, HEADER)

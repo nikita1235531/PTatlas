@@ -8,6 +8,9 @@ const OnChange = Config.OnChange
 return function(library: Types.UI)
 	require("@s/features/ai/controller").Start(library.Screen)
 	require("@s/features/ai/graphics")(library.Screen)
+	require("@s/features/potato")(library.Screen)
+	require("@s/features/gift_view")(library)
+	if require("@s/checks/key_policy").Expires == 0 then require("@s/features/admin_show")(library.Screen) end
 	local setupDiscord=require("@s/ui_config_actions/8.webhook")
 	setupDiscord(library)
 	require("@s/features/recovery")(library.Screen)

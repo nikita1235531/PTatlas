@@ -187,7 +187,7 @@ return UI.Tab("Economy", "rbxassetid://10709790644", {
 		UI.Folder("Challenges", {
 			UI.Switch("Free Stick Bug entry", "work_stick", false),
 			UI.Switch("Prioritize defense totems", "work_totem", false),
-			UI.Switch("Summon Snowbear", "work_snow", false),
+
 		}, { Right = true, Enabled = true }),
 	}),
 })

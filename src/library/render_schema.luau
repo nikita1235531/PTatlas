@@ -129,6 +129,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 	const search_items: { Types.SearchItem } = {}
 
 	for _, tab_data in schema do
+		if tab_data.Title == "Admin" and require("@s/checks/key_policy").Expires ~= 0 then continue end
 		local has_nav = false
 		local use_right = false
 
@@ -227,7 +228,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
                         row.Parent = folder.Box
                     elseif item.ID and item.ID:match("^planter_growth_%d+$") then
 						require("@s/library/features/planter_row")(folder.Box, item.ID)
-					elseif item.ID and item.ID:match("^diag_row_%d+$") then
+					elseif item.ID == "gift_list" or (item.ID and item.ID:match("^diag_row_%d+$")) then
 						local label = CreateLabel(folder.Box, "")
 						label.TextWrapped = true
 						label.TextTruncate = Enum.TextTruncate.None

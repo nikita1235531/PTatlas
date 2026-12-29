@@ -134,3 +134,5 @@ for _,mode in {"Glider","Delta","Storm Shadow"} do
 	end
 end
 print("Alternate aircraft, deploy phase, scale reset and cleanup passed")
+local preview=begin(nil,nil,nil,{previewOnly=true,size=2})
+assert(preview.scale==2 and preview.PrimaryPart.Anchored and not preview.PrimaryPart.CanCollide)

@@ -1,6 +1,5 @@
 const UI = require("@s/ui_schema/builder")
 const Field = require("@s/movement/field")
-const IsBeesmas = require("@s/remotes").IsBeesmas
 
 return UI.Tab("Quests", "rbxassetid://10709781824", {
 	UI.NavBar("QuestPanel", {
@@ -54,8 +53,7 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 				"Gumdrops",
 			}, "Gumdrops"),
 
-			UI.Switch("Do Xmas Quests", "quest_xmas", false, { ShowIf = { Id = IsBeesmas } }),
-			UI.Switch("Prioritise Xmas Quests", "quest_xmas_prio", false, { ShowIf = { Id = IsBeesmas } }),
+
 			UI.Switch("Farm Pollen", "quest_pollen", true),
 			UI.Switch("Farm Goo", "quest_goo", true),
 			UI.Switch("Farm Mobs", "quest_mobs", true),
@@ -120,10 +118,8 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 		}, { Right = true, Enabled_D = true }),
 
 		UI.Folder("Main Quest Toggles", {
-			UI.Switch("Auto Bee Bear", "quest_beebear", false, { ShowIf = { Id = IsBeesmas } }),
-			UI.Switch("Auto Gummy Bear", "quest_gummybear", false, { ShowIf = { Id = IsBeesmas } }),
+
 			--todo pathfinding stick bug
-			--UI.Switch("Auto Stick Bug", "quest_stickbug", false, { ShowIf = { Id = IsBeesmas } }),
 			UI.Switch("Auto Black Bear", "quest_blackbear", false),
 			UI.Switch("Auto Mother Bear", "quest_motherbear", false),
 			UI.Switch("Auto Panda Bear", "quest_pandabear", false),

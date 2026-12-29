@@ -17,7 +17,7 @@ load("utils/constants/beequips")
 load("ui_schema/builder")
 local config=load("core/config")
 local schema={}
-for _,name in {"3.combat","4.quests","5.planters","6.toys","7.rbc","12.ai","13.diagnostics","14.economy"} do
+for _,name in {"3.combat","4.quests","5.planters","6.toys","7.rbc","12.ai","13.diagnostics","14.economy","15.beesmas","16.admin"} do
 	table.insert(schema,load("ui_schema/"..name))
 end
 config.GenerateDefaults(schema)
@@ -40,3 +40,5 @@ for _,folder in live.Children do
 end
 assert(found)
 print("Integrated UI schemas, ten tactics, Planner map switch and disabled spending defaults passed")
+assert(cfg.gift_markers==false and cfg.gift_unopened==false)
+assert(cfg.presents==false and cfg.roboparty==false and cfg.quest_xmas==false)

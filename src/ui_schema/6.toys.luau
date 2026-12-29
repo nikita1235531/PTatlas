@@ -1,12 +1,11 @@
 const UI = require("@s/ui_schema/builder")
 const Field = require("@s/movement/field")
-const IsBeesmas = require("@s/remotes").IsBeesmas
 
 return UI.Tab("Toys", "rbxassetid://10747361919", {
 	UI.NavBar("Toys", {
 		UI.Folder("Toys", {
 			UI.Switch("Auto Toys", "toys_enabled", false),
-			UI.Switch("Open Beesmas presents","presents",false,{ShowIf={Id=IsBeesmas}}),
+
 			UI.Switch("Auto Honeystorm", "honeystorm", false),
 			UI.Switch("Auto Wealth Clock", "wealth_clock", false),
 			UI.Switch("Auto Sprout Summoner", "sprout_summoner", false),
@@ -26,23 +25,13 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Switch("Auto Glue Dispenser", "dispenser_glue", false),
 		}, { Right = true, Enabled_D = true }),
 
-		UI.Folder("Beesmas", {
-			UI.Switch("Auto Beesmas Feast", "beesmas_feast", false, { ShowIf = { Id = IsBeesmas } }),
-			UI.Switch("Auto Candles", "candles", false),
-			UI.Switch("Auto Gingerbread House", "gingerbread_house", false),
-			UI.Switch("Auto Onett's Lid Art", "onett_lid_art", false),
-			UI.Switch("Auto Samovar", "samovar", false),
-			UI.Switch("Auto Stockings", "stockings", false),
-			UI.Switch("Auto Snow Machine", "snow_machine", false),
-			UI.Button("Check Gingerbread House", "check_gingerbread_house"),
-		}, { Right = true }),
 
 		UI.Folder("Memory Match", {
 			UI.Switch("Auto Memory Match", "memorymatch_basic", false),
 			UI.Switch("Auto Mega Memory Match", "memorymatch_mega", false),
 			UI.Switch("Auto Night Memory Match", "memorymatch_night", false),
 			UI.Switch("Auto Extreme Memory Match", "memorymatch_extreme", false),
-			UI.Switch("Auto Winter Memory Match", "memorymatch_winter", false, { ShowIf = { Id = IsBeesmas } }),
+
 			UI.Button("Configure Item Blacklist", "memorymatch_bl_open"),
 		}),
 

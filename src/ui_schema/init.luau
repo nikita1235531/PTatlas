@@ -6,11 +6,13 @@ return {
 	require("@s/ui_schema/4.quests"),
 	require("@s/ui_schema/5.planters"),
 	require("@s/ui_schema/6.toys"),
+	require("@s/ui_schema/15.beesmas"),
 	require("@s/ui_schema/7.rbc"),
 	require("@s/ui_schema/14.economy"),
 	require("@s/ui_schema/8.webhook"),
 	require("@s/ui_schema/9.settings"),
 	require("@s/ui_schema/10.config"),
 	require("@s/ui_schema/13.diagnostics"),
+	require("@s/ui_schema/16.admin"),
 	_G.dev and require("@s/ui_schema/11.dev") or nil,
 }

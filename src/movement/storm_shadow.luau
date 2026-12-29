@@ -5,7 +5,7 @@ local scale = Asset.Scale
 local renderName = "UniverseStormShadowVisibility"
 -- Cosmetic model, local to this client. Its parts never participate in physics.
 local craft, wings
-local function build()
+local function build(scale)
 	local model = Instance.new("Model")
 	model.Name = "Universe Storm Shadow"
 	local steel = Color3.fromRGB(102,116,123)
@@ -42,7 +42,7 @@ local function build()
 	ring("Nozzle",3.28,0.9,0.35,edge)
 	ring("Exhaust",3.46,0.71,0.05,dark)
 	ring("Glow",3.5,0.46,0.04,amber).Material = Enum.Material.Neon
-	wings = {}
+	local wings = {}
 	for _, side in {-1,1} do
 		piece("Tailplane",v(1.17,0.08,0.55),at(side*1.12,0,2.77)*rotate(0,-side*0.25,0),steel)
 		piece("Fin",v(0.09,1.04,0.86),at(side*0.76,0.72,2.78)*rotate(0,0,-side*0.48),edge,"WedgePart")
@@ -52,11 +52,21 @@ local function build()
 		table.insert(wings,{side=side,wing=wing,tip=tip})
 	end
 	model:ScaleTo(scale)
-	return model
+	return model, wings
 end
 
 local meshSize
 return function(character, origin, delta, options)
+	if options and options.previewOnly then
+		local model,parts=build(1)
+		for _,item in parts do
+			local pivot=CFrame.new(item.side*0.46,0.38,-0.95)*CFrame.Angles(0,-item.side*0.19,0)
+			item.wing.CFrame=pivot*CFrame.new(item.side*1.56,0,0)
+			item.tip.CFrame=pivot*CFrame.new(item.side*3.12,0,0)
+		end
+		model:ScaleTo(options.size)
+		return model
+	end
 	if delta.Magnitude < 0.01 then return nil end
 	local mode=options and options.flight_model or "Storm Shadow"
 	scale=math.clamp(options and options.flight_scale or Asset.Scale,1,10)
@@ -66,7 +76,7 @@ return function(character, origin, delta, options)
 	if camera then oldType,oldFrame=camera.CameraType,camera.CFrame end
 	local fx
 	if not visual then
-		craft = craft or build()
+		if not craft then craft,wings=build(scale) end
 		craft:ScaleTo(scale)
 		for _,item in wings do
 			local width=if mode=="Glider" then 5 elseif mode=="Delta" then 3.8 else 3.12

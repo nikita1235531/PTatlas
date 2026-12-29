@@ -1,5 +1,4 @@
 const UI = require("@s/ui_schema/builder")
-const IsBeesmas = require("@s/remotes").IsBeesmas
 
 const orbits = require("@s/features/battle").Orbits
 const function orbit(key: string)
@@ -181,10 +180,7 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 			UI.Dropdown("Movement","tactic_tunnel_bear",{"Default","Walk","Tween"},"Default"),
 			orbit("tunnel_bear"),
 		}, {Right=false,Enabled=true}),
-		UI.Folder("Snowbear", {
-			UI.Dropdown("Movement","tactic_snowbear",{"Default","Walk","Tween"},"Default"),
-			orbit("snowbear"),
-		}, {Right=true,Enabled=true}),
+
 		UI.Folder("Commando Chick", {
 			UI.Dropdown("Movement","tactic_commando",{"Default","Walk","Tween"},"Default"),
 			orbit("commando"),
@@ -203,17 +199,5 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 			UI.Switch("Auto Keep Old", "amulet_ant_old", false),
 			UI.Button("Configure Amulet", "amulet_ant_open"),
 		}, { Enabled = true }),
-
-		UI.Folder("Beesmas", {
-			UI.Switch("Auto Snowbear", "snowbear", false),
-			UI.Switch("Auto Robo Party", "roboparty", false),
-			UI.Switch("Auto Spawn Robo Party", "roboparty_spawn", false),
-			UI.Dropdown("Mobs To Kill", "roboparty_mobs_bl", {
-				"Party Cogmower",
-				"Party Cogturret",
-				"Party Mechsquito",
-				"Party Mega Mechsquito",
-			}, nil, { Multiple = true, Blacklist = true }),
-		}, { Right = true, ShowIf = { Id = IsBeesmas }, Enabled_D = true }),
 	}),
 })

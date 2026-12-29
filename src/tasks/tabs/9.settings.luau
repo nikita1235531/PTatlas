@@ -1,58 +1,8 @@
 const Types = require("@s/types")
-const Player = require("@s/services").LocalPlayer
 const Events = require("@s/remotes").Events
 
 const Config = require("@s/core/config")
 const StateConfig = Config.State
-
-const function hide_textures(value: Types.ConfigValue?)
-	if not value then
-		return
-	end
-
-	require("@s/features/ai/field_plot").Capture(workspace:FindFirstChild("Flowers"))
-	const Hive = Player.Honeycomb.Value
-	const Collectibles = workspace:FindFirstChild("Collectibles")
-	const Particles = workspace.Particles
-	const Planters = workspace.Planters
-	const Sprouts = workspace.Sprouts
-	const Toys = workspace.Toys
-
-	for _, v in workspace:GetDescendants() do
-		if
-			v:IsA("BasePart")
-			or v:IsA("Part")
-			or v:IsA("WedgePart")
-			or v:IsA("TrussPart")
-			or v:IsA("UnionOperation")
-			or v:IsA("SpawnLocation")
-		then
-			if v.CollisionGroup == "BoostBallBarrier" then
-				v:Destroy()
-			else
-				v.Material = Enum.Material.Plastic
-				v.Reflectance = 0
-			end
-		elseif
-			(v:IsA("Decal") or v:IsA("Texture"))
-			and v.Texture ~= "rbxassetid://3581259086"
-			and not v:IsDescendantOf(Toys)
-			and (not Hive or not v:IsDescendantOf(Hive))
-			and (not Collectibles or not v:IsDescendantOf(Collectibles))
-			and not v:IsDescendantOf(Particles)
-		then
-			v:Destroy()
-		elseif
-			v.ClassName == "ParticleEmitter"
-			and v.Name ~= "PuffshroomSpores"
-			and not v:IsDescendantOf(Particles)
-			and not v:IsDescendantOf(Planters)
-			and not v:IsDescendantOf(Sprouts)
-		then
-			v:Destroy()
-		end
-	end
-end
 
 const function hide_decorations(value: Types.ConfigValue?)
 	if not value then
@@ -186,8 +136,6 @@ const function hide_decorations(value: Types.ConfigValue?)
 	end
 end
 
-Config.OnChange("hide_textures", hide_textures)
-hide_textures(StateConfig.hide_textures)
 
 Config.OnChange("hide_decorations", hide_decorations)
 hide_decorations(StateConfig.hide_decorations)

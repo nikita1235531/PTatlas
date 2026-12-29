@@ -1,6 +1,5 @@
 const UI = require("@s/ui_schema/builder")
 const Field = require("@s/movement/field")
-const IsBeesmas = require("@s/remotes").IsBeesmas
 
 const Services = require("@s/services")
 const Players = Services.Players
@@ -288,12 +287,8 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 			}),
 
 			UI.Switch("Auto Honey Mask For Balloon", "convert_honey_mask", false),
-			UI.Switch("Auto Honey Mask For Honey Wreath", "convert_honey_mask_wreath", false, {
-				ShowIf = { Id = IsBeesmas },
-			}),
 
 			--todo move this to settings after adding back demon mask, and add default as none with warning when enabling any auto mask
-			--also move honey wreath mask to beesmas settings
 			UI.Dropdown("Default Mask", "convert_default_mask", {
 				"Demon Mask",
 				"Diamond Mask",
@@ -302,14 +297,5 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				"Fire Mask",
 			}, "Diamond Mask", { Width = 250 }),
 		}, { Right = true, Enabled_D = true }),
-
-		UI.Folder("Beesmas Settings", {
-			UI.Switch("Maintain Cool Breeze When Converting", "convert_cool_breeze", false),
-			UI.Switch("Use Snowflake To Convert", "convert_snowflake", false),
-			UI.Slider("Use Snowflake At", "convert_snowflake_at", 1, 100, 95, {
-				Indent = true,
-				ShowIf = { Id = "convert_snowflake" },
-			}),
-		}, { Right = true, Enabled_D = true, ShowIf = { Id = IsBeesmas } }),
 	}),
 })
