@@ -123,8 +123,12 @@ const function walk(context, atlas: boolean?)
 		end
 	else
 		local waypoint
+		if StateConfig.ai_enabled and StateConfig.stay_under_balloons and not blocked then
+			local _, point = require("@s/features/ai/balloon")(context)
+			waypoint = point
+		end
 		if
-			not atlas and StateConfig.ai_enabled
+			not waypoint and not atlas and StateConfig.ai_enabled
 			and not context.Loot
 			and not blocked
 			and (StateConfig.forecast_spawns or StateConfig.smart_bees or StateConfig.ai_honey or StateConfig.ai_adapt)

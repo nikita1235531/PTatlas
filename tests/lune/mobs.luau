@@ -1,6 +1,7 @@
 local fs=require("@lune/fs")
 local V=require("@lune/roblox").Vector3
 local drops=0
+local expected
 local onWait
 local now,run,moves,walks=0,nil,0,0
 local pos=V.new(40,0,40)
@@ -11,7 +12,7 @@ local cfg={autofarm=true,ladybug=false}
 local mobs={}
 local state={Root={Position=V.zero},Humanoid={Health=100,Move=function(_,v) if v.Magnitude>0 then walks+=1 end end}}
 local mods={
-	["@s/features/rewards"]=function(_,origin,field,scatter) assert(origin==pos and field=="X" and not scatter) drops+=1 end,
+	["@s/features/rewards"]=function(_,origin,field,scatter) assert(origin==(expected or pos) and field=="X" and not scatter) drops+=1 end,
 	["@s/core/manager"]={Add=function(_,fn) run=fn end,EnabledTasks={}},
 	["@s/state"]=state,["@s/core/config"]={State=cfg},
 	["@s/movement/field"]={FieldNames={X=true},Find=function() return "X" end},
@@ -25,6 +26,8 @@ setfenv(chunk,setmetatable({require=function(k) return assert(mods[k]) end,Vecto
 	task={wait=function(dt) now+=dt mobs[mob]=nil if onWait then onWait() end end}},{__index=getfenv()}))
 chunk()
 assert(run({}) and moves==0)
+local kills=mods["@s/listeners/state"].Items.LastKill
+onWait=function() kills[spawn.Name]=now end
 cfg.ladybug=true now=5
 assert(not run({}) and moves==1 and walks==1)
 now=11
@@ -55,6 +58,7 @@ end
 mods["@s/movement"].Move=travel
 now=150
 onWait=function()
+	if now>=230 then kills[spawn.Name]=now end
 	if now>=205 and now<230 and not (now>=210 and now<210.6) then mobs[mob]=true end
 end
 assert(not run({}) and moves==3 and now>=230 and now<232 and drops==3)
@@ -68,6 +72,7 @@ now+=15
 assert(run({}) and moves==4)
 -- Live mobs override the stale timer without waiting for another trip.
 now+=5
+onWait=function() kills.Ladybug=now end
 mobs[mob]=true
 assert(not run({}) and moves==4 and drops==4)
 -- Stop interrupts the wait without handing out loot or a new timeout.
@@ -81,3 +86,31 @@ onWait=function()
 end
 assert(not run({}) and moves==6 and drops==5)
 print("Delayed spawn, full fight, temporary loss, stale timer, live override, stop and rapid kill passed")
+now+=60
+onWait=nil
+mobs[mob]=true
+assert(not run({}) and drops==5)
+-- Keep the same live target even if a closer mob appears on the other side.
+now+=10
+local hp={Health=10}
+local function make(x,health)
+	return {Name=mob.Name,FindFirstChild=function(_,name)
+		if name=="Humanoid" then return health end
+		if name=="HumanoidRootPart" then return {Position=pos+V.new(x,0,0)} end
+	end}
+end
+local first,second=make(5,hp),make(-2,{Health=10})
+mobs[first]=true
+local ticks=0
+state.Humanoid.Move=function(_,v)
+	if v.Magnitude>0 then assert(v.X<0) ticks+=1 end
+end
+onWait=function()
+	mobs[second]=true
+	if ticks>=3 then hp.Health=0 end
+end
+expected=pos+V.new(5,0,0)
+assert(not run({}) and drops==6 and ticks==3)
+now+=5
+assert(not run({Cancelled=true}) and drops==6)
+print("Unconfirmed despawn, target lock, zero HP and pre-cancel passed")

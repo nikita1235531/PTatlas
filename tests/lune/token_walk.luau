@@ -10,6 +10,7 @@ local humanoid = { Health = 100, WalkSpeed = 24 }
 function humanoid:Move(direction)
 	assert(direction.Magnitude <= 1.001)
 	movement = direction
+	self.MoveDirection=direction
 end
 local state =
 	{ Root = root, Humanoid = humanoid, FieldName = "Test", FieldPosition = V.zero, FieldSize = V.new(48, 0, 48) }
@@ -78,6 +79,7 @@ local function loadModule(path)
 	)
 	return run()
 end
+modules["@s/movement/steer"]=loadModule("movement/steer")
 local walk = loadModule("movement/token_walk")
 local context = {}
 local function trial(mode, fps, speed, distance)
@@ -119,6 +121,17 @@ for _, fps in { 10, 15, 30, 60, 120 } do
 		end
 	end
 end
+cfg.smooth_run,cfg.turn_ms=true,150
+for _,fps in {10,15,30,60,120} do
+	for _,speed in {16,40,100} do
+		for _,distance in {2,4,17} do
+			humanoid.MoveDirection=-V.xAxis
+			trial("pickup",fps,speed,distance)
+		end
+	end
+end
+cfg.smooth_run=false
+print("45 smooth reversal pickups passed")
 cfg.smart_recovery = true
 trial("stuck", 30, 24, 8)
 assert(humanoid.Jump)
@@ -292,3 +305,23 @@ for _,ai in {true,false} do
 	end
 end
 print("Empty field movement without reachable buff zones passed")
+cfg.ai_enabled,cfg.stay_under_balloons,cfg.marks=true,true,false
+local balloons={a={Body={Position=V.new(15,80,0)}}}
+modules["@s/listeners/state"].Items.Balloon=balloons
+local shadow=loadModule("features/ai/balloon")
+modules["@s/features/ai/balloon"]=shadow
+root.Position=V.zero
+assert(tasks.flower({}) and (waypoint-V.new(15,0,0)).Magnitude<=8.01)
+balloons.b={Body={Position=V.new(0,40,0)}}
+assert(shadow({}).X==15)
+table.clear(field.Token)
+spawn(1,1,now+30)
+spawn(2,15,now+30)
+modules["@s/movement/token_walk"].Collect=function(_,_,_,id) chosen=id return true end
+expect(2)
+balloons.a=nil
+assert(shadow({}).X==0)
+assert(not shadow({Loot=true}) and not shadow({Avoid={}}))
+balloons.b=nil
+assert(not shadow({}) and tasks.flower({}))
+print("Balloon shadow, stable selection, token filter, loot and fallback passed")

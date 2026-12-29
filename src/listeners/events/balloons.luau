@@ -16,6 +16,7 @@ const function added(instance: Instance)
 	if not body or not body:IsA("Part") or not State.Active then return end
 	-- stylua: ignore end
 
+	if not instance.Parent or not Listeners.Get("balloons1") then return end
 	Balloons[instance] = {
 		Body = body,
 	}
@@ -27,7 +28,7 @@ end
 
 return function()
 	const enabled = StateConfig.balloons
-		or (StateConfig.ai_enabled and StateConfig.ai_balloon > 0)
+		or (StateConfig.ai_enabled and (StateConfig.stay_under_balloons or StateConfig.ai_balloon > 0))
 		or StateConfig.face_balloons
 		or StateConfig.face_gballoons
 		or StateConfig.hide_balloons

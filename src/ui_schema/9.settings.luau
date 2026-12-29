@@ -96,7 +96,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Switch("Hide Marks", "hide_marks", false),
 		UI.Switch("Destroy Bees", "hide_bees", false),
 		UI.Switch("Destroy Flowers", "hide_flowers", false),
-		UI.Switch("Destroy Balloons", "hide_balloons", false),
+		UI.Switch("Hide Balloons", "hide_balloons", false),
 		UI.Switch("Potato mode", "hide_textures", false),
 		UI.Switch("Plastic materials", "potato_material", true, { ShowIf = {Id="hide_textures"} }),
 		UI.Switch("Hide surface textures", "potato_decals", true, { ShowIf = {Id="hide_textures"} }),

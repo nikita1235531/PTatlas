@@ -31,7 +31,8 @@ const function choose(context: Types.Context): { Candidate }
 	const pace = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
 	const speed = State.Humanoid.WalkSpeed
 	const now = os.clock()
-	const restrict = not context.CenterFarm and not context.Loot and not context.Avoid and (Config.balloons or Config.marks)
+	const shadow = Config.ai_enabled and Config.stay_under_balloons and require("@s/features/ai/balloon")(context)
+	const restrict = not shadow and not context.CenterFarm and not context.Loot and not context.Avoid and (Config.balloons or Config.marks)
 	const options: { Candidate } = {}
 	const ai = Config.ai_enabled
 	const limit = if Session.Limited(Config) then 7 elseif ai then Config.perf_candidates else 8
@@ -65,6 +66,7 @@ const function choose(context: Types.Context): { Candidate }
 		if
 			not CheckRange(pos, context.Origin, context.Range)
 			or context.Avoid and Hit(context.Avoid, start, pos)
+			or shadow and not priority and (pos.X-shadow.X)^2+(pos.Z-shadow.Z)^2>100
 			or restrict and not priority and not CheckOverlap(pos)
 		then
 			return

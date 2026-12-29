@@ -10,6 +10,7 @@ export type StateConfig = {
 	smart_bees: boolean,
 	smooth_run: boolean,
 	turn_ms: number,
+	stay_under_balloons: boolean,
 	smart_balloon: boolean,
 	balloon_m: number,
 	map_timers: boolean,

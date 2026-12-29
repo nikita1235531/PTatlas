@@ -21,6 +21,7 @@ const BloomsToggle = require("@s/listeners/functions/blooms")
 const DupedToggle = require("@s/listeners/functions/duped")
 const MarksToggle = require("@s/listeners/functions/marks")
 
+OnChange("stay_under_balloons", BalloonsToggle)
 OnChange("ai_balloon", BalloonsToggle)
 OnChange("ai_mark", MarksToggle)
 OnChange("ai_enabled", function()

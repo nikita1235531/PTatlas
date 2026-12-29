@@ -34,18 +34,29 @@ local function destination(spawn)
 	local fallback=point(spawn)
 	if fallback and Field.FieldNames[Field.Find(fallback)] then return fallback end
 end
+local function dead(model)
+	local hum=model:FindFirstChild("Humanoid")
+	return hum and hum.Health<=0
+end
 local function targetRoot(model)
+	if dead(model) then return end
 	local target=model:FindFirstChild("Target")
 	if target and (not target.Value or target.Value~=player and target.Value~=State.Character) then return end
 	return model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 end
 local function live(key,origin)
+	local nearest,limit=nil,80
 	for model in mobs do
 		local root=kind(model.Name)==key and targetRoot(model)
-		if root and (root.Position-origin).Magnitude<80 then return root end
+		if root then
+			local distance=(root.Position-origin).Magnitude
+			if distance<limit then nearest,limit=model,distance end
+		end
 	end
+	return nearest
 end
 Manager.Add("monsters",function(ctx)
+	if ctx.Cancelled or ctx.Cancelled2 or not cfg.autofarm or not State.Root or not State.Humanoid or State.Humanoid.Health<=0 then return false end
 	local now=os.clock()
 	if now<scan then return true end
 	scan=now+4
@@ -94,6 +105,7 @@ Manager.Add("monsters",function(ctx)
 		return cfg.autofarm and (cfg[key] or cfg.quest_enabled and cfg.quest_mobs and wanted[key])
 			and not ctx.Cancelled and not ctx.Cancelled2 and State.Root==root and State.Humanoid==hum and hum.Health>0
 	end
+	if not active() then return false end
 	if not fighting and not Movement.Move(origin,chosen.Name) then
 		if active() then retry[chosen]=os.clock()+8 end
 		return not ctx.Cancelled
@@ -103,22 +115,26 @@ Manager.Add("monsters",function(ctx)
 	local engaged,lastSeen=nil,nil
 	local lastPos=origin
 	local defeated=false
+	local target=if fighting then chosen else nil
+	local function confirmed()
+		if target and dead(target) then return true end
+		if not fighting and (items.LastKill[chosen.Name] or -1)>=start then return true end
+		if target and not mobs[target] then
+			local name=target.Name:gsub("%s*%(Lvl.*$", "")
+			return (items.LastKill[name] or -1)>=start
+		end
+		return false
+	end
 	hum:Move(Vector3.zero,false)
 	while active() do
 		local t=os.clock()
-		local body=live(key,origin)
+		target=target or live(key,origin)
+		if confirmed() then defeated=true break end
+		local body=target and mobs[target] and targetRoot(target)
 		if not body then
-			local killed=items.LastKill[chosen.Name]
-			if killed and killed>=start then
-				defeated=true
-				break
-			end
 			if engaged then
 				hum:Move(Vector3.zero,false)
-				if t-lastSeen>=LOST_GRACE then
-					defeated=true
-					break
-				end
+				if t-lastSeen>=LOST_GRACE then break end
 			elseif t-start>=SPAWN_WAIT then
 				-- Ignore stale timers, but a real target can override this immediately.
 				missed[chosen.Name]=t+90
@@ -132,14 +148,16 @@ Manager.Add("monsters",function(ctx)
 			local diff=(State.Root.Position-body.Position)*Vector3.new(1,0,1)
 			local away=if diff.Magnitude>0.1 then diff.Unit else Vector3.xAxis
 			local heading=Vector3.new(-away.Z,0,away.X)+away*math.clamp((11-diff.Magnitude)/4,-2,2)
-			if (State.Root.Position-origin).Magnitude>30 then heading=(origin-State.Root.Position)*Vector3.new(1,0,1) end
+			-- Never steer through a pursuing mob to get back to the spawner.
+			if diff.Magnitude>80 then break end
+			if diff.Magnitude>24 then heading=-away end
 			State.Humanoid:Move(if heading.Magnitude>0.01 then heading.Unit else away,false)
 		end
 		task.wait(0.1)
 	end
 	if State.Humanoid==hum then hum:Move(Vector3.zero,false) end
 	if active() and (engaged or defeated) then
-		retry[chosen]=os.clock()+45
+		retry[chosen]=os.clock()+(if defeated then 45 else 5)
 		if defeated then
 			rewards(ctx,lastPos,Field.Find(lastPos),false,lastSeen or start,6)
 		end

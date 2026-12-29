@@ -77,12 +77,27 @@ do -- Anti Lag
 		end
 	end)
 
+	-- Keep the balloon bodies available to field navigation.
+	local hiddenBalloons = setmetatable({}, {__mode="k"})
+	local function hideBalloonPart(part)
+		if part:IsA("BasePart") and hiddenBalloons[part] == nil then
+			hiddenBalloons[part] = part.LocalTransparencyModifier
+			part.LocalTransparencyModifier = 1
+		end
+	end
 	OnChange("hide_balloons", function(value)
-		if value then
-			local balloons = workspace.Balloons:FindFirstChild("FieldBalloons")
-			if balloons then
-				balloons:Destroy()
+		Listeners.Disconnect("hidden_balloon_parts")
+		if not value then
+			for part, previous in hiddenBalloons do
+				if part.Parent then part.LocalTransparencyModifier = previous end
 			end
+			table.clear(hiddenBalloons)
+			return
+		end
+		local balloons = workspace.Balloons:FindFirstChild("FieldBalloons")
+		if balloons then
+			Listeners.Add("hidden_balloon_parts", balloons.DescendantAdded:Connect(hideBalloonPart))
+			for _, part in balloons:GetDescendants() do hideBalloonPart(part) end
 		end
 	end)
 

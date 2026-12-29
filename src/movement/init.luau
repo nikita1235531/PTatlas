@@ -198,7 +198,7 @@ const function FarmParticle<K, V>(
 	local last, walking = root.Position, nil
 	local stuck = 0
 	const sweeping = State.Task2 and State.Task2.Name == "flower" and not Context.Avoid
-	local frameTime = if sweeping then 0.1 else 1/60
+	local frameTime = 1/60
 	local bestGap, progress = math.huge, start
 
 	while true do
@@ -258,7 +258,7 @@ const function FarmParticle<K, V>(
 		end
 		humanoid:Move(heading,false)
 		const dt = RunService.PreRender:Wait()
-		frameTime = dt
+		frameTime = math.min(dt, 1/15)
 
 		if os.clock() - start > 0.2 and (root.Position - last).Magnitude < 0.1 then
 			stuck += math.min(dt, 0.1)
