@@ -10,6 +10,7 @@ end
 local function run(cancel)
 	local ui, timers = {}, {}
 	local requests = 0
+	local clipboard
 	local file = ""
 	local function new(class)
 		local item = {
@@ -93,6 +94,12 @@ local function run(cancel)
 			writefile = function(_, v)
 				file = v
 			end,
+			gethwid = function()
+				return "mock-device"
+			end,
+			setclipboard = function(value)
+				clipboard = value
+			end,
 			crypt = {
 				hash = function()
 					return string.rep("a", 64)
@@ -118,6 +125,8 @@ local function run(cancel)
 	ui.Submit.Activated.fire()
 	assert(requests == 0)
 	ui.Input.Text = "UNI-abcdef123456-" .. string.rep("1", 32)
+	ui.DeviceCode.Activated.fire()
+	assert(clipboard == "abcdef123456-" .. string.rep("a", 24))
 	ui.Remember.Activated.fire()
 	ui.Reveal.Activated.fire()
 	assert(ui.Input.TextTransparency == 0)

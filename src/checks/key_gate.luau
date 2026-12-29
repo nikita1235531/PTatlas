@@ -1,6 +1,8 @@
 local policy = require("@s/checks/key_policy")
 local url = "https://raw.githubusercontent.com/nikita1235531/PTatlas/main/keys.json"
 local messages = {
+	device = "Ключ привязан к другому устройству",
+	unavailable = "Идентификатор устройства недоступен",
 	invalid = "Ключ неверный или отозван",
 	expired = "Срок действия ключа истёк",
 	network = "Не удалось загрузить список. Повтори попытку",
@@ -32,6 +34,31 @@ local function digest(key)
 	end
 end
 
+-- Scope the device code to the supplied key. Never send or store the raw identifier.
+local function deviceCode(key)
+	local ok, raw = pcall(function()
+		return gethwid()
+	end)
+	if not ok or type(raw) ~= "string" or not raw:match("%S") then
+		ok, raw = pcall(function()
+			return game:GetService("RbxAnalyticsService"):GetClientId()
+		end)
+	end
+	if not ok or type(raw) ~= "string" or not raw:match("%S") then
+		return nil
+	end
+	local value = digest("Universe/device/v1/" .. key .. "/" .. raw)
+	return if value then value:sub(1, 24) else nil
+end
+
+local function binding(key, id)
+	local code = deviceCode(key)
+	if not code then
+		return nil
+	end
+	return digest("UNI-device:" .. id .. ":" .. code)
+end
+
 local licenseEndpoint = ""
 local function verify(input)
 	local key, id = policy.parse(input)
@@ -52,13 +79,18 @@ local function verify(input)
 			Url = licenseEndpoint,
 			Method = "POST",
 			Headers = { ["Content-Type"] = "application/json" },
-			Body = http:JSONEncode({ id = id, digest = hash }),
+			Body = http:JSONEncode({ id = id, digest = hash, device = binding(key, id) }),
 		})
 		if response.StatusCode ~= 200 then
 			return "network"
 		end
 		local data = http:JSONDecode(response.Body)
-		if data.status == "expired" or data.status == "invalid" then
+		if
+			data.status == "expired"
+			or data.status == "invalid"
+			or data.status == "device"
+			or data.status == "unavailable"
+		then
 			return data.status
 		end
 		if data.status == "ok" and type(data.expires) == "number" and data.expires >= 0 then
@@ -68,7 +100,9 @@ local function verify(input)
 	end
 	local raw = game:HttpGet(url .. "?v=" .. tostring(math.floor(os.time() / 60)))
 	local records = game:GetService("HttpService"):JSONDecode(raw)
-	local result = policy.check(records, id, hash, os.time())
+	local entry = type(records) == "table" and records[id]
+	local device = if type(entry) == "table" and entry.device ~= nil then binding(key, id) else nil
+	local result = policy.check(records, id, hash, os.time(), device)
 	return result, if result == "ok" then records[id].expires else nil
 end
 
@@ -158,6 +192,7 @@ return function(player)
 	title.Font = Enum.Font.GothamBold
 	local cancel = text(panel, "TextButton", "Close", 356, 22, 40, 40, "×", 25, muted, rgb(42, 49, 78))
 	text(panel, "TextLabel", "Label", 24, 80, 360, 22, "Ключ доступа", 15, white)
+	local copyDevice = text(panel, "TextButton", "DeviceCode", 267, 72, 129, 36, "Код HWID", 14, accent)
 	local field = box(panel, "Frame", "Key", 24, 110, 372, 48, rgb(12, 16, 31), 12)
 	local outline = Instance.new("UIStroke", field)
 	local border = rgb(61, 72, 109)
@@ -270,6 +305,27 @@ return function(player)
 		else
 			status.Text = "Не удалось удалить файл"
 		end
+	end)
+	copyDevice.Activated:Connect(function()
+		if closed or busy then
+			return
+		end
+		local key, id = policy.parse(input.Text)
+		if not key then
+			status.Text = "Сначала вставь свой ключ"
+			return
+		end
+		local code = deviceCode(key)
+		if not code then
+			status.Text = messages.unavailable
+			return
+		end
+		local token = id .. "-" .. code
+		local copied = type(setclipboard) == "function" and pcall(setclipboard, token)
+		status.TextColor3 = accent
+		status.Text = if copied
+			then "Код HWID скопирован · передай его владельцу"
+			else token
 	end)
 	toggle.Activated:Connect(function()
 		if busy then

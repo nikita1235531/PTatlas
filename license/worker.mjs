@@ -17,6 +17,22 @@ export default {
     if (!entry || !Number.isSafeInteger(entry.expires) || entry.digest !== data.digest)
       return reply("invalid");
     if (entry.expires !== 0 && entry.expires <= Date.now()/1000) return reply("expired");
+    if (entry.device !== undefined || env.DB || env.AUTO_BIND === "1") {
+      if (typeof data.device !== "string" || !/^[0-9a-f]{64}$/.test(data.device))
+        return reply("unavailable");
+      if (entry.device !== undefined) {
+        if (entry.device !== data.device) return reply("device");
+      } else {
+        if (!env.DB) return reply("network", 0, 503);
+        const slot = data.id + ":" + (entry.generation ?? "0");
+        // The unique primary key makes concurrent first activations mutually exclusive.
+        const [, read] = await env.DB.batch([
+          env.DB.prepare("INSERT OR IGNORE INTO bindings(key_id,device) VALUES (?,?)").bind(slot,data.device),
+          env.DB.prepare("SELECT device FROM bindings WHERE key_id=?").bind(slot)
+        ]);
+        if (read.results[0]?.device !== data.device) return reply("device");
+      }
+    }
     return reply("ok",entry.expires);
   }
 };

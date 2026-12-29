@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS bindings (
+  key_id TEXT PRIMARY KEY,
+  device TEXT NOT NULL
+);
