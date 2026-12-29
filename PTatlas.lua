@@ -67392,93 +67392,132 @@ local function am(an)
 	for ap,aq in al do if ao:find(ap,1,true) then return aq end end
 end
 local an,ao=setmetatable({},{__mode="k"}),0
-local function ap(aq)
-	if not aq then return end
-	if aq:IsA"BasePart"or aq:IsA"Model"then return aq:GetPivot().Position end
-	if aq:IsA"Folder"then
-		local as=aq:FindFirstChildWhichIsA("BasePart",true)
-		return as and as.Position
+local ap, aq, as = 20, 32, 1.25
+
+local at={}
+local function au(av)
+	if not av then return end
+	if av:IsA"BasePart"or av:IsA"Model"then return av:GetPivot().Position end
+	if av:IsA"Folder"then
+		local aw=av:FindFirstChildWhichIsA("BasePart",true)
+		return aw and aw.Position
 	end
 end
-local function aq(as)
-	local at=as:FindFirstChild"Territory"	local au=at and at:IsA"ObjectValue"and at.Value
-	local av=au and ap(au)
-	if av and ae.FieldNames[ae.Find(av)] then return av end
-	local aw=ap(as)
-	if aw and ae.FieldNames[ae.Find(aw)] then return aw end
+local function av(aw)
+	local ay=aw:FindFirstChild"Territory"	local az=ay and ay:IsA"ObjectValue"and ay.Value
+	local aA=az and au(az)
+	if aA and ae.FieldNames[ae.Find(aA)] then return aA end
+	local aB=au(aw)
+	if aB and ae.FieldNames[ae.Find(aB)] then return aB end
 end
-local function as(at,au)
-	for av in ai do
-		local aw=av:FindFirstChild"Target"
-local ay=av:FindFirstChild"HumanoidRootPart"or av.PrimaryPart
-		if ay and am(av.Name)==at and (ay.Position-au).Magnitude<80
-			and (not aw or aw.Value==ak or aw.Value==ac.Character) then return ay end
+local function aw(ay)
+	local az=ay:FindFirstChild"Target"
+if az and (not az.Value or az.Value~=ak and az.Value~=ac.Character) then return end
+	return ay:FindFirstChild"HumanoidRootPart"or ay.PrimaryPart
+end
+local function ay(az,aA)
+	for aB in ai do
+		local aC=am(aB.Name)==az and aw(aB)
+		if aC and (aC.Position-aA).Magnitude<80 then return aC end
 	end
 end
-ab.Add("monsters",function(at)
-	local au=os.clock()
-	if au<ao then return true end
-	ao=au+4
-	local av={}
+ab.Add("monsters",function(az)
+	local aA=os.clock()
+	if aA<ao then return true end
+	ao=aA+4
+	local aB={}
 	if ad.quest_enabled and ad.quest_mobs then
-		local aw=a.F()
-		aw.Refresh()
-		for ay,az in aw.State.Priority do
-			if az.Type=="Mob" and az.MonsterType then
-				local aA=am(az.MonsterType)
-				if aA then av[aA]=true end
+		local aC=a.F()
+		aC.Refresh()
+		for aD,aE in aC.State.Priority do
+			if aE.Type=="Mob" and aE.MonsterType then
+				local aF=am(aE.MonsterType)
+				if aF then aB[aF]=true end
 			end
 		end
 	end
-	local aw=workspace:FindFirstChild"MonsterSpawners"
-local ay,az,aA,aB
-	for aC in ai do
-		local aD=am(aC.Name)
-		if not aD or not (ad[aD] or av[aD]) or au<(an[aC] or 0) then continue end
-		local aE=aC:GetPivot().Position
-		local aF=(aE-ac.Root.Position).Magnitude
-		if aF<80 and (not aB or aF<aB) and as(aD,aE) then ay,az,aA,aB=aC,aD,aE,aF end
+	local aC=workspace:FindFirstChild"MonsterSpawners"
+local aD,aE,aF,aG
+	for aH in ai do
+		local aI=am(aH.Name)
+		if not aI or not (ad[aI] or aB[aI]) or aA<(an[aH] or 0) then continue end
+		local aJ=aw(aH)
+		if not aJ then continue end
+		local b=aJ.Position
+		local d=(b-ac.Root.Position).Magnitude
+		if d<80 and (not aG or d<aG) then aD,aE,aF,aG=aH,aI,b,d end
 	end
-	local aC=ay~=nil
-	for aD,aE in if not aC and aw then aw:GetChildren() else {} do
-		local aF=aE:FindFirstChild"MonsterType"
-local aG=am(if aF then tostring(aF.Value) else aE.Name)
-		if not aG or not (ad[aG] or av[aG]) or au<(an[aE] or 0) then continue end
-		local aH=aq(aE)
-		if not aH then continue end
-		local aI=(aH-ac.Root.Position).Magnitude
-		if aB and aB<=aI then continue end
-		local aJ,b=pcall(ag.IsMobReady,aE.Name)
-		if aJ and b or as(aG,aH) then ay,az,aA,aB=aE,aG,aH,aI end
+	local aH=aD~=nil
+	for aI,aJ in if not aH and aC then aC:GetChildren() else {} do
+		local b=aJ:FindFirstChild"MonsterType"
+local d=am(if b then tostring(b.Value) else aJ.Name)
+		if not d or not (ad[d] or aB[d]) or aA<(an[aJ] or 0) then continue end
+		local e=av(aJ)
+		if not e then continue end
+		local f=(e-ac.Root.Position).Magnitude
+		if aG and aG<=f then continue end
+		local g,h=pcall(ag.IsMobReady,aJ.Name)
+		local i=ay(d,e)
+		if i or (g and not h) then at[aJ.Name]=nil end
+		local j=ah.LastKill[aJ.Name]
+		if i or (g and h and aA>=(at[aJ.Name] or 0) and (not j or aA-j>=45)) then
+			aD,aE,aF,aG=aJ,d,e,f
+		end
 	end
-	if not ay then return true end
-	an[ay]=au+45
-	if not aC and not af.Move(aA,ay.Name) then an[ay]=au+8 return true end
-	local aD=os.clock()
-	local aE=false
-	local aF=aA
-	while ad.autofarm and (ad[az] or ad.quest_enabled and ad.quest_mobs and av[az]) and not at.Cancelled and ac.Humanoid.Health>0 and os.clock()-aD<32 do
-		local aG=as(az,aA)
-		if not aG and (aE or os.clock()-aD>4) then break end
-		if aG then
-			aE=true
-			aF=aG.Position
-			local aH=(ac.Root.Position-aG.Position)*Vector3.new(1,0,1)
-			local aI=if aH.Magnitude>0.1 then aH.Unit else Vector3.xAxis
-			local aJ=Vector3.new(-aI.Z,0,aI.X)+aI*math.clamp((11-aH.Magnitude)/4,-2,2)
-			if (ac.Root.Position-aA).Magnitude>30 then aJ=(aA-ac.Root.Position)*Vector3.new(1,0,1) end
-			ac.Humanoid:Move(if aJ.Magnitude>0.01 then aJ.Unit else aI,false)
+	if not aD then return true end
+	local aI,aJ=ac.Root,ac.Humanoid
+	local function b()
+		return ad.autofarm and (ad[aE] or ad.quest_enabled and ad.quest_mobs and aB[aE])
+			and not az.Cancelled and not az.Cancelled2 and ac.Root==aI and ac.Humanoid==aJ and aJ.Health>0
+	end
+	if not aH and not af.Move(aF,aD.Name) then
+		if b() then an[aD]=os.clock()+8 end
+		return not az.Cancelled
+	end
+	if not b() then return false end
+	local d=os.clock()
+	local e,f
+local g=aF
+	local h=false
+	aJ:Move(Vector3.zero,false)
+	while b() do
+		local i=os.clock()
+		local j=ay(aE,aF)
+		if not j then
+			local k=ah.LastKill[aD.Name]
+			if k and k>=d then
+				h=true
+				break
+			end
+			if e then
+				aJ:Move(Vector3.zero,false)
+				if i-f>=as then
+					h=true
+					break
+				end
+			elseif i-d>=ap then
+
+at[aD.Name]=i+90
+				break
+			end
+		else
+			e=e or i
+			if i-e>=aq then break end
+			f=i
+			g=j.Position
+			local k=(ac.Root.Position-j.Position)*Vector3.new(1,0,1)
+			local l=if k.Magnitude>0.1 then k.Unit else Vector3.xAxis
+			local m=Vector3.new(-l.Z,0,l.X)+l*math.clamp((11-k.Magnitude)/4,-2,2)
+			if (ac.Root.Position-aF).Magnitude>30 then m=(aF-ac.Root.Position)*Vector3.new(1,0,1) end
+			ac.Humanoid:Move(if m.Magnitude>0.01 then m.Unit else l,false)
 		end
 		task.wait(0.1)
 	end
-	ac.Humanoid:Move(Vector3.zero,false)
-	if aE and ad.autofarm and not at.Cancelled and ac.Humanoid.Health>0 then
-		local aG=(ah.LastKill[ay.Name] or 0)>=aD
-		for aH,aI in ah.LastKill do
-			if aI>=aD and am(aH)==az then aG=true break end
-		end
-		if aG or not as(az,aA) then
-			aj(at,aF,ae.Find(aF),false,os.clock(),6)
+	if ac.Humanoid==aJ then aJ:Move(Vector3.zero,false) end
+	if b() and (e or h) then
+		an[aD]=os.clock()+45
+		if h then
+			aj(az,g,ae.Find(g),false,f or d,6)
 		end
 	end
 	return false

@@ -1,6 +1,7 @@
 local fs=require("@lune/fs")
 local V=require("@lune/roblox").Vector3
 local drops=0
+local onWait
 local now,run,moves,walks=0,nil,0,0
 local pos=V.new(40,0,40)
 local spawn={Name="Ladybug Bush",FindFirstChild=function() end,IsA=function() return true end,GetPivot=function() return {Position=pos} end}
@@ -21,7 +22,7 @@ local mods={
 local chunk=assert(loadstring(fs.readFile("src/tasks/main/24.monsters.luau")))
 setfenv(chunk,setmetatable({require=function(k) return assert(mods[k]) end,Vector3=V,
 	workspace={FindFirstChild=function() return folder end},os={clock=function() return now end},
-	task={wait=function(dt) now+=dt mobs[mob]=nil end}},{__index=getfenv()}))
+	task={wait=function(dt) now+=dt mobs[mob]=nil if onWait then onWait() end end}},{__index=getfenv()}))
 chunk()
 assert(run({}) and moves==0)
 cfg.ladybug=true now=5
@@ -43,3 +44,40 @@ now=80
 assert(not run({}) and moves==2 and walks==2)
 print("Spawn territory and boss separation passed")
 assert(drops==2)
+
+-- Arrive after a long flight. The spawn and combat clocks must start independently.
+local function travel(p)
+	moves+=1
+	now+=40
+	state.Root.Position=p
+	return true
+end
+mods["@s/movement"].Move=travel
+now=150
+onWait=function()
+	if now>=205 and now<230 and not (now>=210 and now<210.6) then mobs[mob]=true end
+end
+assert(not run({}) and moves==3 and now>=230 and now<232 and drops==3)
+assert(run({}) and moves==3)
+-- A stale ready timer must not send us back even if the spawner streams back in.
+now=300
+onWait=nil
+assert(not run({}) and moves==4 and now>=360 and now<361 and drops==3)
+spawn=table.clone(spawn)
+now+=15
+assert(run({}) and moves==4)
+-- Live mobs override the stale timer without waiting for another trip.
+now+=5
+mobs[mob]=true
+assert(not run({}) and moves==4 and drops==4)
+-- Stop interrupts the wait without handing out loot or a new timeout.
+now=500
+local ctx={}
+onWait=function() ctx.Cancelled=true end
+assert(not run(ctx) and moves==5 and now<541 and drops==4)
+now+=5
+onWait=function()
+	mods["@s/listeners/state"].Items.LastKill[spawn.Name]=now
+end
+assert(not run({}) and moves==6 and drops==5)
+print("Delayed spawn, full fight, temporary loss, stale timer, live override, stop and rapid kill passed")

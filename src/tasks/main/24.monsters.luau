@@ -15,6 +15,9 @@ local function kind(name)
 	for tag,key in kinds do if lower:find(tag,1,true) then return key end end
 end
 local retry,scan=setmetatable({},{__mode="k"}),0
+local SPAWN_WAIT, FIGHT_LIMIT, LOST_GRACE = 20, 32, 1.25
+-- A spawner can be streamed out and back in while its timer still says ready.
+local missed={}
 local function point(obj)
 	if not obj then return end
 	if obj:IsA("BasePart") or obj:IsA("Model") then return obj:GetPivot().Position end
@@ -31,12 +34,15 @@ local function destination(spawn)
 	local fallback=point(spawn)
 	if fallback and Field.FieldNames[Field.Find(fallback)] then return fallback end
 end
+local function targetRoot(model)
+	local target=model:FindFirstChild("Target")
+	if target and (not target.Value or target.Value~=player and target.Value~=State.Character) then return end
+	return model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+end
 local function live(key,origin)
 	for model in mobs do
-		local target=model:FindFirstChild("Target")
-		local root=model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
-		if root and kind(model.Name)==key and (root.Position-origin).Magnitude<80
-			and (not target or target.Value==player or target.Value==State.Character) then return root end
+		local root=kind(model.Name)==key and targetRoot(model)
+		if root and (root.Position-origin).Magnitude<80 then return root end
 	end
 end
 Manager.Add("monsters",function(ctx)
@@ -59,9 +65,11 @@ Manager.Add("monsters",function(ctx)
 	for model in mobs do
 		local k=kind(model.Name)
 		if not k or not (cfg[k] or wanted[k]) or now<(retry[model] or 0) then continue end
-		local p=model:GetPivot().Position
+		local root=targetRoot(model)
+		if not root then continue end
+		local p=root.Position
 		local d=(p-State.Root.Position).Magnitude
-		if d<80 and (not dist or d<dist) and live(k,p) then chosen,key,origin,dist=model,k,p,d end
+		if d<80 and (not dist or d<dist) then chosen,key,origin,dist=model,k,p,d end
 	end
 	local fighting=chosen~=nil
 	for _,spawn in if not fighting and folder then folder:GetChildren() else {} do
@@ -73,19 +81,53 @@ Manager.Add("monsters",function(ctx)
 		local d=(p-State.Root.Position).Magnitude
 		if dist and dist<=d then continue end
 		local ok,ready=pcall(Remotes.IsMobReady,spawn.Name)
-		if ok and ready or live(k,p) then chosen,key,origin,dist=spawn,k,p,d end
+		local seen=live(k,p)
+		if seen or (ok and not ready) then missed[spawn.Name]=nil end
+		local killed=items.LastKill[spawn.Name]
+		if seen or (ok and ready and now>=(missed[spawn.Name] or 0) and (not killed or now-killed>=45)) then
+			chosen,key,origin,dist=spawn,k,p,d
+		end
 	end
 	if not chosen then return true end
-	retry[chosen]=now+45
-	if not fighting and not Movement.Move(origin,chosen.Name) then retry[chosen]=now+8 return true end
+	local root,hum=State.Root,State.Humanoid
+	local function active()
+		return cfg.autofarm and (cfg[key] or cfg.quest_enabled and cfg.quest_mobs and wanted[key])
+			and not ctx.Cancelled and not ctx.Cancelled2 and State.Root==root and State.Humanoid==hum and hum.Health>0
+	end
+	if not fighting and not Movement.Move(origin,chosen.Name) then
+		if active() then retry[chosen]=os.clock()+8 end
+		return not ctx.Cancelled
+	end
+	if not active() then return false end
 	local start=os.clock()
-	local engaged=false
+	local engaged,lastSeen=nil,nil
 	local lastPos=origin
-	while cfg.autofarm and (cfg[key] or cfg.quest_enabled and cfg.quest_mobs and wanted[key]) and not ctx.Cancelled and State.Humanoid.Health>0 and os.clock()-start<32 do
+	local defeated=false
+	hum:Move(Vector3.zero,false)
+	while active() do
+		local t=os.clock()
 		local body=live(key,origin)
-		if not body and (engaged or os.clock()-start>4) then break end
-		if body then
-			engaged=true
+		if not body then
+			local killed=items.LastKill[chosen.Name]
+			if killed and killed>=start then
+				defeated=true
+				break
+			end
+			if engaged then
+				hum:Move(Vector3.zero,false)
+				if t-lastSeen>=LOST_GRACE then
+					defeated=true
+					break
+				end
+			elseif t-start>=SPAWN_WAIT then
+				-- Ignore stale timers, but a real target can override this immediately.
+				missed[chosen.Name]=t+90
+				break
+			end
+		else
+			engaged=engaged or t
+			if t-engaged>=FIGHT_LIMIT then break end
+			lastSeen=t
 			lastPos=body.Position
 			local diff=(State.Root.Position-body.Position)*Vector3.new(1,0,1)
 			local away=if diff.Magnitude>0.1 then diff.Unit else Vector3.xAxis
@@ -95,14 +137,11 @@ Manager.Add("monsters",function(ctx)
 		end
 		task.wait(0.1)
 	end
-	State.Humanoid:Move(Vector3.zero,false)
-	if engaged and cfg.autofarm and not ctx.Cancelled and State.Humanoid.Health>0 then
-		local confirmed=(items.LastKill[chosen.Name] or 0)>=start
-		for name,at in items.LastKill do
-			if at>=start and kind(name)==key then confirmed=true break end
-		end
-		if confirmed or not live(key,origin) then
-			rewards(ctx,lastPos,Field.Find(lastPos),false,os.clock(),6)
+	if State.Humanoid==hum then hum:Move(Vector3.zero,false) end
+	if active() and (engaged or defeated) then
+		retry[chosen]=os.clock()+45
+		if defeated then
+			rewards(ctx,lastPos,Field.Find(lastPos),false,lastSeen or start,6)
 		end
 	end
 	return false
