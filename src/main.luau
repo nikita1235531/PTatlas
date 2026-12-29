@@ -19,6 +19,10 @@ if _G.loading then return end
 _G.loading = true
 
 local function initialize()
+	if not require("@s/checks/key_gate")(Player) then
+		return
+	end
+
 	if not require("@s/checks/executor_support")() then
 		return
 	end

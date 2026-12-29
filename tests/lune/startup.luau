@@ -10,6 +10,9 @@ local screen = {
 	end,
 }
 local mods = {
+	["@s/checks/key_gate"] = function()
+		return true
+	end,
 	["@s/services"] = { LocalPlayer = {}, WaitWhile = noop },
 	["@s/checks/executor_support"] = function()
 		return supported
@@ -70,6 +73,15 @@ local function run()
 end
 run()
 assert(not globals.loading and count == 0)
+mods["@s/checks/key_gate"] = function()
+	return false
+end
+supported = true
+run()
+assert(count == 0 and not globals.loading)
+mods["@s/checks/key_gate"] = function()
+	return true
+end
 supported = true
 fail = true
 assert(not pcall(run) and not globals.loading)
