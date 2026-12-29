@@ -89,6 +89,79 @@ local function arenaGoal(key, start, enemy, zone, radius, side)
 		return world(Vector3.new(p.X, p.Y, e.Z + (if p.Z >= e.Z then radius else -radius)))
 	end
 end
+-- SnowballThrow supplies endpoints, not velocity. LocalFX detonates at
+-- 95% of the flight. Its visual radius is an estimate of the danger zone.
+local function prune(shots, now)
+	for i = #shots, 1, -1 do
+		if shots[i].impact + 0.18 < now then
+			table.remove(shots, i)
+		end
+	end
+end
+
+local function trackSnowball(shots, data, now)
+	if type(data) ~= "table" or typeof(data.Start) ~= "Vector3" or typeof(data.End) ~= "Vector3" then return end
+	local span = (data.End - data.Start).Magnitude
+	if not (span >= 0 and span < math.huge) then return end
+	local scale = data.Scale or 1
+	if type(scale) ~= "number" or not (scale > 0 and scale < math.huge) then return end
+	local duration = span ^ 0.7 / 10 + 0.2
+	prune(shots, now)
+	if #shots >= 24 then table.remove(shots, 1) end
+	table.insert(shots, {
+		from = data.Start, goal = data.End, start = now, duration = duration,
+		impact = now + duration * 0.95, size = 1 + (scale - 1) * 0.2,
+	})
+end
+
+-- Sample once per steering update, shared by every candidate route.
+local function forecasts(shots, now)
+	prune(shots, now)
+	local paths = {}
+	for _, shot in shots do
+		local left = shot.impact - now
+		local path = { goal = shot.goal, left = left, size = shot.size }
+		local span = (shot.goal - shot.from).Magnitude
+		-- Estimate the initial render step at 60 Hz for the visual arc.
+		local base = (2 / (60 * shot.duration)) ^ 0.125
+		local steps = math.clamp(math.ceil(left / 0.08), 1, 48)
+		for i = 0, steps do
+			if left <= 0 then break end
+			local t = left * i / steps
+			local u = math.clamp((now - shot.start + t) / shot.duration, 0, 0.95)
+			local lift = math.clamp((2 * math.min(u, 1 - u)) ^ 0.125 - base, 0, 0.5)
+			table.insert(path, {t = t, pos = shot.from:Lerp(shot.goal, u) + Vector3.new(0, span * lift, 0)})
+		end
+		table.insert(paths, path)
+	end
+	return paths
+end
+
+local function snowCost(paths, start, point, rate)
+	local function position(t)
+		return start:Lerp(point, math.clamp(t * rate, 0, 1))
+	end
+	local cost = 0
+	for _, path in paths do
+		-- Cover timing jitter around impact, including crossing the blast
+		-- after reaching the intended destination early.
+		local gap = segment(position(path.left - 0.10), position(path.left + 0.18), path.goal)
+		local blast = math.max(0, 16 * path.size + 2 - gap)
+		local hit, previous = 0, nil
+		for _, sample in ipairs(path) do
+			local offset = sample.pos - position(sample.t)
+			if previous then
+				local delta = offset - previous
+				local u = math.clamp(-previous:Dot(delta) / math.max(delta:Dot(delta), 0.001), 0, 1)
+				hit = math.max(hit, 3 * path.size + 2 - (previous + delta * u).Magnitude)
+			end
+			previous = offset
+		end
+		cost += (blast * 35 + hit * 45) / (1 + math.max(0, path.left))
+	end
+	return cost
+end
+
 local function dodge(start, enemy, velocity, zone, key, items, now, speed, side, customRadius, entering, open, others)
 	local center, size = zone.Position, zone.Size
 	local w, h = math.max(1, size.X / 2 - 5), math.max(1, size.Z / 2 - 5)
@@ -119,6 +192,7 @@ local function dodge(start, enemy, velocity, zone, key, items, now, speed, side,
 	if preferred then
 		preferred = clamp(preferred)
 	end
+	local snow = key == "snowbear" and items.Snowballs and forecasts(items.Snowballs, now)
 	local best, score, leastRisk = nil, math.huge, math.huge
 	local function consider(point, turn)
 		local length = distance(start, point)
@@ -150,6 +224,9 @@ local function dodge(start, enemy, velocity, zone, key, items, now, speed, side,
 		cost += math.max(0, safe - distance(point, future)) * 12
 		if retreat then
 			cost -= distance(projected, enemy) * 12
+		end
+		if snow and #snow > 0 then
+			cost += snowCost(snow, start, point, speed / math.max(length, 0.01))
 		end
 		for pos, drop in items.CrabCoconut do
 			local left = drop.End - now
@@ -234,4 +311,4 @@ local function safeEntry(start, goal, enemy, key)
 	return distance(goal, enemy) >= safe - 0.01
 		and segment(start, goal, enemy) >= math.min(safe, distance(start, enemy)) - 0.01
 end
-return { SafeEntry = safeEntry, Nearest = nearest, Orbits = orbits, Dodge = dodge, Reward = reward, Distance = distance }
+return { TrackSnowball = trackSnowball, SafeEntry = safeEntry, Nearest = nearest, Orbits = orbits, Dodge = dodge, Reward = reward, Distance = distance }

@@ -132,6 +132,7 @@ export type FuzzbombData = {
 }
 
 export type ParticlesState = {
+	Snowballs: {{from: Vector3, goal: Vector3, start: number, duration: number, impact: number, size: number}},
 	Avoid: Types.AvoidMap,
 	Shower: { [Vector3]: ShowerData? },
 	Lob: { [number]: Types.LobData? },
@@ -161,6 +162,7 @@ return function(items: Types.ItemsState)
 	items.CogSaw = {}
 	items.Flame = {}
 
+	items.Snowballs = {}
 	items.CrabCoconut = {}
 	items.ComboCoconut = {}
 	items.Coconut = {}

@@ -39,6 +39,8 @@ const Events = require("@s/remotes").Events
 const func = getconnections(Events.LocalFX.OnClientEvent)[1].Function
 local original: (...unknown) -> ...unknown
 
+const TrackSnowball = require("@s/features/battle").TrackSnowball
+
 const IGNORED = {
 	AquaWave = true,
 	BeamShot = true,
@@ -91,6 +93,9 @@ const function is_hidden(name: string): boolean
 end
 
 const function on_event(name: string, t: unknown): ...unknown
+	if name == "SnowballThrow" and StateConfig.snowbear then
+		TrackSnowball(Items.Snowballs, t, clock())
+	end
 	if name == "FallingStar" or name == "BeesmasLightsFallingStar" then
 		const data = t :: Types.ShowerEventData
 

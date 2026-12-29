@@ -1132,7 +1132,8 @@ d.Shower = {}
 	d.CogSaw = {}
 	d.Flame = {}
 
-d.CrabCoconut = {}
+d.Snowballs = {}
+	d.CrabCoconut = {}
 	d.ComboCoconut = {}
 	d.Coconut = {}
 
@@ -12615,151 +12616,224 @@ local function ag(ah, ai, aj, ak, al, am)
 return b(Vector3.new(c.X, c.Y, d.Z + (if c.Z >= d.Z then al else -al)))
 	end
 end
-local function ah(ai, aj, ak, al, am, an, ao, b, c, d, e, f, g)
-	local h, i = al.Position, al.Size
-	local j, k = math.max(1, i.X / 2 - 5), math.max(1, i.Z / 2 - 5)
-	local m = al.CFrame
-	local function n(o)
-		local p = if m then m:PointToObjectSpace(o) else o - h
-		local q = Vector3.new(math.clamp(p.X, -j, j), p.Y, math.clamp(p.Z, -k, k))
-		local r = if m then m:PointToWorldSpace(q) else h + q
-		return Vector3.new(r.X, ai.Y, r.Z)
-	end
-	local o, p = ai.X - aj.X, ai.Z - aj.Z
-	local q = math.atan2(p, o)
-	local r = ad[am]
-	local s = r.min
-	local t = math.clamp(d or r.default, s + 2, 55)
-	local u = ab(ai, aj)
-	local v = u < s
-	local w = Vector3.new(ak.X, 0, ak.Z)
-	local x = math.min(0.35, 10 / math.max(1, w.Magnitude))
-	local y = aj + w * x
 
-local z = math.max(0, u - ab(ai, y))
-	if z > 0 then
-		t = math.max(t, s + 2 + z)
-		v = v or u - z < s
-	end
-	local A = if e then nil else ag(am, ai, aj, al, t, c)
-	if A then
-		A = n(A)
-	end
-	local C, D ,B= math.huge, math.huge
-	local function E(F, G)
-		local H = ab(ai, F)
-		if f and not e and am ~= "tunnel_bear" and H < 0.25 then
-			return
+local function ah(ai, aj)
+	for ak = #ai, 1, -1 do
+		if ai[ak].impact + 0.18 < aj then
+			table.remove(ai, ak)
 		end
-		local I = ab(F, aj)
+	end
+end
 
-if ac(ai, F, aj) + 0.01 < math.min(s, u) then
+local function ai(aj, ak, al)
+	if type(ak) ~= "table" or typeof(ak.Start) ~= "Vector3" or typeof(ak.End) ~= "Vector3" then return end
+	local am = (ak.End - ak.Start).Magnitude
+	if not (am >= 0 and am < math.huge) then return end
+	local an = ak.Scale or 1
+	if type(an) ~= "number" or not (an > 0 and an < math.huge) then return end
+	local ao = am ^ 0.7 / 10 + 0.2
+	ah(aj, al)
+	if #aj >= 24 then table.remove(aj, 1) end
+	table.insert(aj, {
+		from = ak.Start, goal = ak.End, start = al, duration = ao,
+		impact = al + ao * 0.95, size = 1 + (an - 1) * 0.2,
+	})
+end
+
+local function aj(ak, al)
+	ah(ak, al)
+	local am = {}
+	for an, ao in ak do
+		local b = ao.impact - al
+		local c = { goal = ao.goal, left = b, size = ao.size }
+		local d = (ao.goal - ao.from).Magnitude
+
+local e = (2 / (60 * ao.duration)) ^ 0.125
+		local f = math.clamp(math.ceil(b / 0.08), 1, 48)
+		for g = 0, f do
+			if b <= 0 then break end
+			local h = b * g / f
+			local i = math.clamp((al - ao.start + h) / ao.duration, 0, 0.95)
+			local j = math.clamp((2 * math.min(i, 1 - i)) ^ 0.125 - e, 0, 0.5)
+			table.insert(c, {t = h, pos = ao.from:Lerp(ao.goal, i) + Vector3.new(0, d * j, 0)})
+		end
+		table.insert(am, c)
+	end
+	return am
+end
+
+local function ak(al, am, an, ao)
+	local function b(c)
+		return am:Lerp(an, math.clamp(c * ao, 0, 1))
+	end
+	local c = 0
+	for d, e in al do
+
+local f = ac(b(e.left - 0.10), b(e.left + 0.18), e.goal)
+		local g = math.max(0, 16 * e.size + 2 - f)
+		local h, i = 0		for j, k in ipairs(e) do
+			local m = k.pos - b(k.t)
+			if i then
+				local n = m - i
+				local o = math.clamp(-i:Dot(n) / math.max(n:Dot(n), 0.001), 0, 1)
+				h = math.max(h, 3 * e.size + 2 - (i + n * o).Magnitude)
+			end
+			i = m
+		end
+		c += (g * 35 + h * 45) / (1 + math.max(0, e.left))
+	end
+	return c
+end
+
+local function al(am, an, ao, b, c, d, e, f, g, h, i, j, k)
+	local m, n = b.Position, b.Size
+	local o, p = math.max(1, n.X / 2 - 5), math.max(1, n.Z / 2 - 5)
+	local q = b.CFrame
+	local function r(s)
+		local t = if q then q:PointToObjectSpace(s) else s - m
+		local u = Vector3.new(math.clamp(t.X, -o, o), t.Y, math.clamp(t.Z, -p, p))
+		local v = if q then q:PointToWorldSpace(u) else m + u
+		return Vector3.new(v.X, am.Y, v.Z)
+	end
+	local s, t = am.X - an.X, am.Z - an.Z
+	local u = math.atan2(t, s)
+	local v = ad[c]
+	local w = v.min
+	local x = math.clamp(h or v.default, w + 2, 55)
+	local y = ab(am, an)
+	local z = y < w
+	local A = Vector3.new(ao.X, 0, ao.Z)
+	local B = math.min(0.35, 10 / math.max(1, A.Magnitude))
+	local C = an + A * B
+
+local D = math.max(0, y - ab(am, C))
+	if D > 0 then
+		x = math.max(x, w + 2 + D)
+		z = z or y - D < w
+	end
+	local E = if i then nil else ag(c, am, an, b, x, g)
+	if E then
+		E = r(E)
+	end
+	local F = c == "snowbear" and d.Snowballs and aj(d.Snowballs, e)
+	local H, I ,G= math.huge, math.huge
+	local function J(K, L)
+		local M = ab(am, K)
+		if j and not i and c ~= "tunnel_bear" and M < 0.25 then
 			return
 		end
-		if u < s and I <= u + 0.01 then
+		local N = ab(K, an)
+
+if ac(am, K, an) + 0.01 < math.min(w, y) then
 			return
 		end
-		if e and I < s then
+		if y < w and N <= y + 0.01 then
 			return
 		end
-		local J = math.min(1, x * b / math.max(H, 0.01))
-		local K = ai:Lerp(F, J) - w * x
-		local L = ac(ai, K, aj)
-		local M = math.max(0, math.min(u, s) - L)
-		local N = math.abs(G - (if e or v then 0 else 0.53)) * 6
-			+ H * (if e then 1 else 0.08)
-			+ math.abs(I - t)
-		if A then
-			N += ab(F, A) * 1.6
+		if i and N < w then
+			return
 		end
-		N += math.max(0, s - ab(F, y)) * 12
-		if v then
-			N -= ab(K, aj) * 12
+		local O = math.min(1, B * f / math.max(M, 0.01))
+		local P = am:Lerp(K, O) - A * B
+		local Q = ac(am, P, an)
+		local R = math.max(0, math.min(y, w) - Q)
+		local S = math.abs(L - (if i or z then 0 else 0.53)) * 6
+			+ M * (if i then 1 else 0.08)
+			+ math.abs(N - x)
+		if E then
+			S += ab(K, E) * 1.6
 		end
-		for O, P in an.CrabCoconut do
-			local Q = P.End - ao
-			if Q >= 0 then
-				local R = ai:Lerp(F, math.min(1, Q * b / math.max(H, 0.01)))
-				N += math.max(0, 23 - ab(R, O)) * 25 + math.max(0, 22 - ab(F, O)) * 5
+		S += math.max(0, w - ab(K, C)) * 12
+		if z then
+			S -= ab(P, an) * 12
+		end
+		if F and #F > 0 then
+			S += ak(F, am, K, f / math.max(M, 0.01))
+		end
+		for T, U in d.CrabCoconut do
+			local V = U.End - e
+			if V >= 0 then
+				local W = am:Lerp(K, math.min(1, V * f / math.max(M, 0.01)))
+				S += math.max(0, 23 - ab(W, T)) * 25 + math.max(0, 22 - ab(K, T)) * 5
 			end
 		end
-		for O, P in an.Avoid do
-			N += math.max(0, P + 3 - ac(ai, F, O)) * 9 + math.max(0, P + 3 - ab(F, O)) * 12
+		for T, U in d.Avoid do
+			S += math.max(0, U + 3 - ac(am, K, T)) * 9 + math.max(0, U + 3 - ab(K, T)) * 12
 		end
-		for O, P in g or {} do
-			local Q = P.radius
-			local R = ab(ai, P.pos)
-			local S = ac(ai, F, P.pos)
-			N += math.max(0, math.min(R, Q) - S) * 30 + math.max(0, Q - ab(F, P.pos)) * 18
+		for T, U in k or {} do
+			local V = U.radius
+			local W = ab(am, U.pos)
+			local X = ac(am, K, U.pos)
+			S += math.max(0, math.min(W, V) - X) * 30 + math.max(0, V - ab(K, U.pos)) * 18
 		end
-		if (M < D or (M == D and N < C)) and af(ai, F, f) then
-			D, C, B = M, N, F
+		if (R < I or (R == I and S < H)) and af(am, K, j) then
+			I, H, G = R, S, K
 		end
 	end
-	if A then
-		E(A, 0)
+	if E then
+		J(E, 0)
 	end
-	for F = 0, 23 do
-		local G = (F - 11) * math.pi / 12
-		local H = q + G * c
-		E(n(aj + Vector3.new(t * math.cos(H), 0, t * math.sin(H))), G)
+	for K = 0, 23 do
+		local L = (K - 11) * math.pi / 12
+		local M = u + L * g
+		J(r(an + Vector3.new(x * math.cos(M), 0, x * math.sin(M))), L)
 	end
 
-if f and (not B or (am ~= "tunnel_bear" and ab(ai, B) < 0.25)) and not e then
-		for F = 1, 16 do
-			local G = F * math.pi / 8
-			local H = n(ai + Vector3.new(math.cos(G), 0, math.sin(G)) * 10)
-			if ab(ai, H) > 1 then
-				E(H, 0)
+if j and (not G or (c ~= "tunnel_bear" and ab(am, G) < 0.25)) and not i then
+		for K = 1, 16 do
+			local L = K * math.pi / 8
+			local M = r(am + Vector3.new(math.cos(L), 0, math.sin(L)) * 10)
+			if ab(am, M) > 1 then
+				J(M, 0)
 			end
 		end
 	end
-	if not B then
-		for F, G in { -j, j } do
-			for H, I in { -k, k } do
-				local J = Vector3.new(G, 0, I)
-				E(n(if m then m:PointToWorldSpace(J) else h + J), 0)
+	if not G then
+		for K, L in { -o, o } do
+			for M, N in { -p, p } do
+				local O = Vector3.new(L, 0, N)
+				J(r(if q then q:PointToWorldSpace(O) else m + O), 0)
 			end
 		end
 	end
-	return B
+	return G
 end
-local function ai(aj, ak, al, am, an, ao, b, c, d, e)
-	local g ,f= math.huge
-	for h, i in aj do
-		if e and (e[h] or 0) > ao then
+local function am(an, ao, b, c, d, e, f, g, h, i)
+	local k ,j= math.huge
+	for m, n in an do
+		if i and (i[m] or 0) > e then
 			continue
 		end
-		if i.Born and i.Born < an - 2 then
+		if n.Born and n.Born < d - 2 then
 			continue
 		end
-		if not i.Bucket1[h] or i.End <= ao then
+		if not n.Bucket1[m] or n.End <= e then
 			continue
 		end
-		local j = ab(i.Position, ak)
-		if not (am and al and i.Field == al) and j > (if am then 45 else 28) then
+		local o = ab(n.Position, ao)
+		if not (c and b and n.Field == b) and o > (if c then 45 else 28) then
 			continue
 		end
-		if math.abs(i.Position.Y - b.Y) > 6 then
+		if math.abs(n.Position.Y - f.Y) > 6 then
 			continue
 		end
-		local k = ab(i.Position, b)
-		if not d(i, k, c, ao) then
+		local p = ab(n.Position, f)
+		if not h(n, p, g, e) then
 			continue
 		end
-		local m = k + math.min(6, i.End - ao) * 1.5
-		if m < g then
-			g, f = m, h
+		local q = p + math.min(6, n.End - e) * 1.5
+		if q < k then
+			k, j = q, m
 		end
 	end
-	return f
+	return j
 end
-local function aj(ak, al, am, an)
-	local ao = ad[an].min
-	return ab(al, am) >= ao - 0.01
-		and ac(ak, al, am) >= math.min(ao, ab(ak, am)) - 0.01
+local function an(ao, b, c, d)
+	local e = ad[d].min
+	return ab(b, c) >= e - 0.01
+		and ac(ao, b, c) >= math.min(e, ab(ao, c)) - 0.01
 end
-return { SafeEntry = aj, Nearest = ae, Orbits = ad, Dodge = ah, Reward = ai, Distance = ab }
+return { TrackSnowball = ai, SafeEntry = an, Nearest = ae, Orbits = ad, Dodge = al, Reward = am, Distance = ab }
 end a.bm=function()local ab=a.cache.bm if not ab then ab={c=aa()}a.cache.bm=ab end return ab.c end end do local function aa()const ab = a.aK()
 const ac = a.d()
 .IsBeesmas
@@ -13326,6 +13400,7 @@ ai(1),
 	aj(5),
 })
 end a.bp=function()local ab=a.cache.bp if not ab then ab={c=aa()}a.cache.bp=ab end return ab.c end end do local function aa()
+
 return {
 	"Autumn Sunhat",
 	"Bandage",
@@ -55364,7 +55439,9 @@ const aD = a.d()
 .Events
 const aE = getconnections(aD.LocalFX.OnClientEvent)[1].Function
 local aF
-const b = {
+const b = a.bm().TrackSnowball
+
+const c = {
 	AquaWave = true,
 	BeamShot = true,
 	BubbleBloatCollect = true,
@@ -55404,129 +55481,132 @@ const b = {
 	WaterRipple = true,
 }
 
-const function c(d)
-return ad.hide_particles and not ad.hide_particles_bl[d]
+const function d(e)
+return ad.hide_particles and not ad.hide_particles_bl[e]
 end
 
-const function d(e, f)
-if e == "FallingStar" or e == "BeesmasLightsFallingStar" then
-		const g = f
+const function e(f, g)
+if f == "SnowballThrow" and ad.snowbear then
+		b(am.Snowballs, g, aC())
+	end
+	if f == "FallingStar" or f == "BeesmasLightsFallingStar" then
+		const h = g
 
-if g.Target == ae and ad.showers then
-			const h = aC()
-			aq[g.Pos] = {
-				Start = h,
-				End = h + 2,
+if h.Target == ae and ad.showers then
+			const i = aC()
+			aq[h.Pos] = {
+				Start = i,
+				End = i + 2,
 			}
 
 an.showers = true
 			ap"showers"
 end
 
-if c"Showers"then
+if d"Showers"then
 			return
 		end
-	elseif e == "PluckedPetal" then
-		const g = f
+	elseif f == "PluckedPetal" then
+		const h = g
 
-if (ad.petals or ad.quest_petals) and ai[g.ZoneName] then
-			local h = aA[g.ZoneName]
-h.Petal[g.GoalPos] = {
-				End = aC() + g.Duration,
-				Color = g.Color,
+if (ad.petals or ad.quest_petals) and ai[h.ZoneName] then
+			local i = aA[h.ZoneName]
+i.Petal[h.GoalPos] = {
+				End = aC() + h.Duration,
+				Color = h.Color,
 			}
 
 an.petals = true
 			ap"petals"
 end
 
-if c"Petals"then
+if d"Petals"then
 			return
 		end
-	elseif e == "Lob" then
-		const g = f
+	elseif f == "Lob" then
+		const h = g
 
-if g.Caught then
-			ar[g.Caught] = nil
-		elseif ad.lobs and not g.Bounce and g.ID and g.Start and g.Goal and g.Icon then
-			const h = workspace:GetServerTimeNow()
-			const i = g.StartTime or h
+if h.Caught then
+			ar[h.Caught] = nil
+		elseif ad.lobs and not h.Bounce and h.ID and h.Start and h.Goal and h.Icon then
+			const i = workspace:GetServerTimeNow()
+			const j = h.StartTime or i
 
-ar[g.ID] = {
-				End = aC() + (i + (g.FlightTime or 2) - h),
-				Icon = g.Icon,
-				Pos = g.Goal,
+ar[h.ID] = {
+				End = aC() + (j + (h.FlightTime or 2) - i),
+				Icon = h.Icon,
+				Pos = h.Goal,
 			}
 
 an.lobs = true
 			ap"lobs"
 end
 
-if c"Lobs"then
+if d"Lobs"then
 			return
 		end
-	elseif e == "Bubble" then
-		const g = f
-const h = g.Action or "Spawn"
+	elseif f == "Bubble" then
+		const h = g
+const i = h.Action or "Spawn"
 
-if h == "Pop" then
-			as[g.ID] = nil
-		elseif h == "TurnGold" then
-			const i = as[g.ID]
-			if i then
-				i.Gold = true
+if i == "Pop" then
+			as[h.ID] = nil
+		elseif i == "TurnGold" then
+			const j = as[h.ID]
+			if j then
+				j.Gold = true
 			end
 		elseif
-			h == "Spawn"
+			i == "Spawn"
 			and (ad.bubbles or ad.ai_enabled and ad.ai_bubble > 0 or ad.pop_star or ad.face_bubbles or ad.face_gbubbles)
 		then
-			as[g.ID] = {
-				Position = g.Pos,
-				Gold = g.Gold,
-				End = aC() + (g.Dur or 4),
+			as[h.ID] = {
+				Position = h.Pos,
+				Gold = h.Gold,
+				End = aC() + (h.Dur or 4),
 			}
 
 an.bubbles = true
 			ap"bubbles"
 end
 
-if c"Bubbles"then
+if d"Bubbles"then
 			return
 		end
-	elseif e == "CogSawProjectile" then
-		const g = f
+	elseif f == "CogSawProjectile" then
+		const h = g
 
-const h = {
-			Start = g.Pos1,
-			EndPos = g.Pos2,
-			End = aC() + (g.EndTime - aB.Value),
+const i = {
+			Start = h.Pos1,
+			EndPos = h.Pos2,
+			End = aC() + (h.EndTime - aB.Value),
 		}
 
-at[h] = true
-		const i = af.Task1
+at[i] = true
+		const j = af.Task1
 
-if af.Status == "farm" and i and i.Name == "rbc" then
+if af.Status == "farm" and j and j.Name == "rbc" then
 			ag.Cancelled2 = true
 		end
-	elseif e == "FallingCoconut" then
-		const g = f
-const h = g.Radius
+	elseif f == "FallingCoconut" then
+		const h = g
+const i = h.Radius
 
-if g.Target == ae or g.Combo then
-			if h == 20 then
-				av[g.Pos] = {
+if h.Target == ae or h.Combo then
+			if i == 20 then
+				av[h.Pos] = {
 					Start = aC(),
-					End = aC() + g.FallDuration,
+					End = aC() + h.FallDuration,
 				}
 
 if af.Status == "farm" then
 					ag.Cancelled2 = true
 				end
-			elseif h == 13 and g.Friendly then
-				if g.Points and ad.combo then
-					aw[g.Pos] = {
-						End = aC() + g.Dur,
-						Points = g.Points,
+			elseif i == 13 and h.Friendly then
+				if h.Points and ad.combo then
+					aw[h.Pos] = {
+						End = aC() + h.Dur,
+						Points = h.Points,
 					}
 
 an.combo = true
@@ -55537,9 +55617,9 @@ else
 						ap"combo"
 end
 				elseif ad.coconuts or ad.convert_coconut_stand then
-					ax[g.Pos] = {
+					ax[h.Pos] = {
 						Start = aC(),
-						End = aC() + g.Dur,
+						End = aC() + h.Dur,
 					}
 
 an.coconuts = true
@@ -55548,22 +55628,22 @@ end
 			end
 		end
 
-if h ~= 20 and c(g.Combo and "Combo Coconuts" or "Coconuts") then
+if i ~= 20 and d(h.Combo and "Combo Coconuts" or "Coconuts") then
 			return
 		end
-	elseif e == "PrecisionPopUp" then
-		const g = f
+	elseif f == "PrecisionPopUp" then
+		const h = g
 
-if g.Player ~= ae or c"Precise Targets"then
+if h.Player ~= ae or d"Precise Targets"then
 			return
 		end
-	elseif e == "LocalTargetPracticeBeam" then
-		const g = f
-const h = g.Action
+	elseif f == "LocalTargetPracticeBeam" then
+		const h = g
+const i = h.Action
 
-if h == "Make" then
+if i == "Make" then
 			if
-				g.Player == ae
+				h.Player == ae
 				and (
 					ad.precise
 					or ad.precise_mark
@@ -55571,18 +55651,18 @@ if h == "Make" then
 					or ad.xflame
 				)
 			then
-				local i = g.Pos
-				local j = aj(i)
+				local j = h.Pos
+				local k = aj(j)
 
-if j then
-					local k = g.ID
-					az[k] = g.FEID
+if k then
+					local m = h.ID
+					az[m] = h.FEID
 
-ay[k] = {
-						Field = j,
-						Position = i,
+ay[m] = {
+						Field = k,
+						Position = j,
 						End = aC() + 2.5,
-						Mark = g.Mark,
+						Mark = h.Mark,
 					}
 
 an.precise = true
@@ -55592,36 +55672,36 @@ an.precise = true
 end
 			end
 
-if g.Player ~= ae or c"Precise Targets"then
+if h.Player ~= ae or d"Precise Targets"then
 				return
 			end
-		elseif h == "Touch" then
-			const i = ay[g.ID]
-			if i then
-				i.Touched = true
+		elseif i == "Touch" then
+			const j = ay[h.ID]
+			if j then
+				j.Touched = true
 			end
 
-if c"Precise Targets"then
+if d"Precise Targets"then
 				return
 			end
-		elseif h == "TurnPurple" and c"Precise Targets"then
+		elseif i == "TurnPurple" and d"Precise Targets"then
 			return
 		end
-	elseif e == "LocalFlames" then
-		const g = f
+	elseif f == "LocalFlames" then
+		const h = g
 
-if g.PID == ae.UserId and (ad.flames or ad.ai_enabled and ad.ai_flame > 0 or ad.scorching or ad.face_fires) then
-			const h = g.P
-			const i = au[h]
-			const j = aC() + math.min(g.T, 12)
+if h.PID == ae.UserId and (ad.flames or ad.ai_enabled and ad.ai_flame > 0 or ad.scorching or ad.face_fires) then
+			const i = h.P
+			const j = au[i]
+			const k = aC() + math.min(h.T, 12)
 
-if not i then
-				au[h] = {
+if not j then
+				au[i] = {
 					Active = true,
-					Position = h,
+					Position = i,
 
-Dark = g.D,
-					End = j,
+Dark = h.D,
+					End = k,
 				}
 
 an.flames = true
@@ -55630,44 +55710,44 @@ an.flames = true
 end
 				ap"flames"
 else
-				i.Active = true
-				i.Dark = g.D
-				i.End = j
+				j.Active = true
+				j.Dark = h.D
+				j.End = k
 			end
 		end
 
-if c"Flames"then
+if d"Flames"then
 			return
 		end
-	elseif e == "PuffshroomSporeThrow" and ad.puffs_enabled then
+	elseif f == "PuffshroomSporeThrow" and ad.puffs_enabled then
 
-elseif e == "MythicMeteor" then
-		if ad.meteor_collect and type(f)=="table" and typeof(f.Pos)=="Vector3" and type(f.FallDuration)=="number" then
-			local g=aj(f.Pos)
-			if g and ai[g] then
-				local h=am.Meteors or {}
-				am.Meteors=h
-				local i={pos=f.Pos,field=g,at=aC()+math.clamp(f.FallDuration,0,20)}
-				table.insert(h,i)
-				if #h>48 then table.remove(h,1) end
+elseif f == "MythicMeteor" then
+		if ad.meteor_collect and type(g)=="table" and typeof(g.Pos)=="Vector3" and type(g.FallDuration)=="number" then
+			local h=aj(g.Pos)
+			if h and ai[h] then
+				local i=am.Meteors or {}
+				am.Meteors=i
+				local j={pos=g.Pos,field=h,at=aC()+math.clamp(g.FallDuration,0,20)}
+				table.insert(i,j)
+				if #i>48 then table.remove(i,1) end
 				ao"meteors"
 end
 		end
-	elseif e == "Triangulate" then
+	elseif f == "Triangulate" then
 
-elseif e == "StarSaw" then
-		if c"Star Saw"then
+elseif f == "StarSaw" then
+		if d"Star Saw"then
 			return
 		end
-	elseif b[e] and ad.hide_particles then
+	elseif c[f] and ad.hide_particles then
 		return
 	end
 
-return aF(e, f)
+return aF(f, g)
 end
 
 if aE then
-	aF = hookfunction(aE, newcclosure(d))
+	aF = hookfunction(aE, newcclosure(e))
 	al[aE] = true
 end
 return true
