@@ -102,6 +102,7 @@ const function get_printer_egg(data: Types.ClientStatCache): string?
 end
 
 const function GetCooldown(name: string, toy: Instance, data: Types.ClientStatCache): number
+	if name == "Honey Wreath" and not Remotes.MeetsRequirements(toy,data) then return 30 end
 	if not checks(name, data) or name == "Glue Dispenser" and (data.Eggs.Gumdrops or 0) <= 0 then
 		return 30
 	end
@@ -251,6 +252,13 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	const console = assert(State.Console)
 	console.Status(true, "Doing", name)
 
+	if name == "Honey Wreath" then
+		if not StateConfig.honey_wreath or GetCooldown(name,toy.Instance,Remotes.Cache())>0 then return true end
+		if StateConfig.convert_honey_mask_wreath and not State.Character:FindFirstChild("Honey Mask") then
+			if not require("@s/features/equipment").Equip("Honey Mask") then return false end
+		end
+		if Context.Cancelled or not StateConfig.autofarm or not StateConfig.honey_wreath then return false end
+	end
 	if not Movement.Move(toy.Position, name, waypoints, true) then
 		return false
 	end
@@ -258,6 +266,7 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	const data = Remotes.Cache()
 	const instance = toy.Instance
 
+	if name=="Honey Wreath" and (Context.Cancelled or not StateConfig.autofarm or not StateConfig.honey_wreath) then return false end
 	if GetCooldown(name, instance, data) > 0 then
 		return true
 	end
@@ -304,7 +313,7 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	end
 
 	if not activated then
-		if name == "Glue Dispenser" then return false end
+		if name == "Glue Dispenser" or name == "Honey Wreath" then return false end
 		--todo add a cooldown for individual toys
 		return true
 	end

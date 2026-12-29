@@ -17,6 +17,7 @@ return UI.Tab("Beesmas", "rbxassetid://10747361919", {
 				UI.Switch("Auto Gingerbread House", "gingerbread_house", false),
 				UI.Switch("Auto Onett's Lid Art", "onett_lid_art", false),
 				UI.Switch("Auto Samovar", "samovar", false),
+				UI.Switch("Auto Honey Wreath", "honey_wreath", false),
 				UI.Switch("Auto Stockings", "stockings", false),
 				UI.Switch("Auto Snow Machine", "snow_machine", false),
 				UI.Button("Check Gingerbread House", "check_gingerbread_house"),

@@ -41,6 +41,7 @@ const toy_configs: { [string]: string } = {
 	["Onett's Lid Art"] = "onett_lid_art",
 	Samovar = "samovar",
 	Stockings = "stockings",
+	["Honey Wreath"] = "honey_wreath",
 	["Snow Machine"] = "snow_machine",
 
 	["Blueberry Dispenser"] = "dispenser_blueberry",

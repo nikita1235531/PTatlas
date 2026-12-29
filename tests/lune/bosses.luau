@@ -197,6 +197,27 @@ for _,key in {"mondo","vicious"} do
 	cfg[key]=false
 end
 print("Mondo and Vicious field entry and combat passed in Walk and Tween")
+do
+	field="Mountain Top Field"
+	cfg.mondo,cfg.mondo_farm,cfg.mondo_farm_seconds=true,true,2
+	cfg.tactic_mondo="Default"
+	local hp={Health=100}
+	items.Mondo=table.clone(model)
+	items.Mondo.FindFirstChildOfClass=function() return hp end
+	local walks,farms=0,0
+	root.Position=V.new(45,0,0)
+	state.Humanoid.Move=function(_,v) if v.Magnitude>0 then walks+=1 end end
+	mods["@s/tasks"]={Farm=function(options)
+		assert(hp.Health==0 and options.IgnoreConvert)
+		farms+=1
+	end}
+	onWait=function() if walks>=2 then hp.Health=0 end end
+	now+=2
+	run({})
+	assert(walks>=2 and farms>=39 and farms<=41)
+	cfg.mondo,cfg.mondo_farm=false,false
+	print("Mondo walks during combat and farms the mountain after victory")
+end
 for key,profile in battle.Orbits do
 	local pos=V.new(profile.min+2,0,0)
 	local velocity=V.new(16,0,0)
@@ -584,3 +605,24 @@ for key,arena in {king_beetle="King Beetle Cave",tunnel_bear="TunnelBear",comman
 	cfg[key]=false
 end
 print("Delayed arena kills collect local rewards and return to field")
+do
+	local here=V.new(45,0,0)
+	local spike=V.new(45,0,10)
+	local drops={CrabCoconut={},Avoid={},TokensIdMap={
+		[1]={Position=spike,PriorityName="Impale",Field="M",End=25,Bucket1={[1]=spike}},
+		[2]={Position=here+V.zAxis,Field="M",End=25,Bucket1={[2]=true}},
+	}}
+	local function check(enemy,velocity,enabled,farm)
+		return battle.Pickup(here,enemy,velocity,zone,"mondo",drops,10,20,nil,nil,"M",enabled,farm,false,{})
+	end
+	assert(check(V.zero,V.zero,true,true)==spike)
+	assert(check(V.zero,V.zero,false,true)==here+V.zAxis)
+	assert(not check(V.new(5,0,0),V.zero,true,true))
+	assert(not check(V.zero,V.new(20,0,0),true,false))
+	drops.Avoid[here+V.zAxis*5]=1
+	assert(not check(V.zero,V.zero,true,false))
+	drops.Avoid={}
+	drops.CrabCoconut[spike]={End=12}
+	assert(not check(V.zero,V.zero,true,false))
+	print("Impale and Mondo pickup priorities, hazards and predicted approach passed")
+end

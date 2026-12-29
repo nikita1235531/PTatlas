@@ -4,8 +4,7 @@ local cfg = Config.State
 local State = require("@s/state")
 local Field = require("@s/movement/field")
 local Movement = require("@s/movement")
-local Walk = require("@s/movement/token_walk")
-local Records = require("@s/listeners/state").Items.TokensIdMap
+local Loot = require("@s/features/planter_loot")
 local Remotes = require("@s/remotes")
 local Services = require("@s/services")
 local pressHarvest = require("@s/features/planter_input")
@@ -108,27 +107,6 @@ end
 local function stopped(context)
 	return not cfg.autofarm or not enabled() or (Remotes.InRoboRound and Remotes.InRoboRound()) or context.Cancelled or context.Cancelled2 or State.Humanoid.Health <= 0
 end
-local function loot(context, pot)
-	local start = os.clock()
-	local last = start
-	Field.Set(pot.field)
-	while not stopped(context) and os.clock()-start < 14 do
-		local nearest, record, distance = nil, nil, math.huge
-		for id, token in Records do
-			if token.Field ~= pot.field or (token.Position-pot.pos).Magnitude > 28 then continue end
-			local gap = (token.Position-State.Root.Position).Magnitude
-			if gap < distance and Walk.Reachable(token,gap,State.Humanoid.WalkSpeed,os.clock()) then
-				nearest, record, distance = id, token, gap
-			end
-		end
-		if nearest and record then
-			Walk.Collect(context,record.Position,record.Bucket1,nearest)
-			last = os.clock()
-		elseif os.clock()-start >= 4 and os.clock()-last > 2.5 then break end
-		task.wait(0.1)
-	end
-end
-
 local potKey=Policy.Key
 local cycleKey=Services.LocalPlayer and "cycle_"..Services.LocalPlayer.UserId
 local saved=cycleKey and prefs.Extra and prefs.Extra[cycleKey]
@@ -272,40 +250,24 @@ local harvest
 local function complete(context,job)
 	local pot,before=job.pot,job.before
 	local id=pot.id
-	status("Planter harvested",4)
-	cursor.harvested[pot.field]=os.clock()
-	if State.Night then
-		State.Night.pots+=1
-		State.Night.rest[pot.field]=os.time()
-		if State.SaveNight then State.SaveNight() end
-	end
-	if cfg.planters_enabled and not job.quest and cfg.pot_repeat and cfg.planters_method=="Manual" then cursor.replant[potKey(pot.name)]=pot.field end
-	retry[id], seen[id], samples[id] = nil, nil, nil
-	job.confirmed=true
-	if State.DiscordEvent then State.DiscordEvent("pot",tostring(pot.name or "Planter").." · "..tostring(pot.field)) end
-	if cfg.planters_rewards_enabled and cfg.reward_recipes then
-		require("@s/features/reward_recipes").Harvest(pot)
-	end
-	-- Never walk across the map for stale drops after a long interruption.
-	if os.clock()-job.sent<45 then
-		if (State.Root.Position-pot.pos).Magnitude>40 then
-			for _,token in Records do
-				if token.Field==pot.field and token.End>os.clock() and (token.Position-pot.pos).Magnitude<=28
-					and (not token.Born or token.Born>=job.sent-1) then
-					Movement.Move(pot.pos,pot.field)
-					break
-				end
-			end
+	if not job.confirmed then
+		status("Planter harvested",4)
+		cursor.harvested[pot.field]=os.clock()
+		if State.Night then
+			State.Night.pots+=1
+			State.Night.rest[pot.field]=os.time()
+			if State.SaveNight then State.SaveNight() end
 		end
-		if stopped(context) then return false end
-		if (State.Root.Position-pot.pos).Magnitude<=40 then
-			local previous=context.Loot
-			context.Loot=true
-			local ok,err=pcall(loot,context,pot)
-			context.Loot=previous
-			if not ok then error(err) end
-			if stopped(context) then return false end
+		if cfg.planters_enabled and not job.quest and cfg.pot_repeat and cfg.planters_method=="Manual" then cursor.replant[potKey(pot.name)]=pot.field end
+		retry[id], seen[id], samples[id] = nil, nil, nil
+		job.confirmed=true
+		if State.DiscordEvent then State.DiscordEvent("pot",tostring(pot.name or "Planter").." · "..tostring(pot.field)) end
+		if cfg.planters_rewards_enabled and cfg.reward_recipes then
+			require("@s/features/reward_recipes").Harvest(pot)
 		end
+		if not Loot.Start(context,pot.pos,pot.field,job.sent) then return false end
+	elseif not Loot.Resume(context) then
+		return false
 	end
 	harvest=nil
 	if before and cfg.planters_rewards_enabled then
@@ -328,12 +290,12 @@ local function resume(context,list,actors,now)
 	if not actors[id] then
 		job.missing=job.missing or now
 		if now-job.missing>=0.45 then return complete(context,job) end
-		return true
+		return false
 	end
 	job.missing=nil
 	local p=list[id]
 	local busy=p and (p.source.Collecting or p.source.Collected)
-	if now-job.sent<(if busy then 25 else 5) then return true end
+	if now-job.sent<(if busy then 25 else 5) then return false end
 	harvest=nil
 	return nil
 end
@@ -349,7 +311,10 @@ Manager.Add("planters", function(context)
 		end
 	end
 	local now = os.clock()
-	if not cfg.autofarm or not enabled() or now < nextCheck then return true end
+	if not cfg.autofarm or not enabled() then return true end
+	if harvest and harvest.confirmed then return complete(context,harvest) end
+	if Loot.Pending() then Loot.Resume(context) return false end
+	if now < nextCheck then return harvest==nil end
 	nextCheck = now + 1
 	local list, actors, incomplete = read()
 	if not list then State.MapPots={} status("No local planters found") return true end

@@ -223,6 +223,19 @@ local function collectAndReturn(ctx,key,origin,field,since,hpOnly)
 		status(key,"Rewards collected",count)
 	end
 	report(key,count)
+	if key=="mondo" and cfg.mondo_farm and field=="Mountain Top Field" and Field.Find(root.Position)==field
+		and (cfg.mondo_farm_seconds or 0)>0 then
+		local farm=require("@s/tasks").Farm
+		local untilTime=os.clock()+cfg.mondo_farm_seconds
+		Field.Set(field,true,true)
+		while State.Active and cfg.autofarm and cfg.mondo and cfg.mondo_farm and not ctx.Cancelled and not ctx.Cancelled2
+			and State.Root==root and hum.Health>0 and os.clock()<untilTime and not Remotes.InRoboRound()
+			and Field.Find(root.Position)==field do
+			if cfg.boss_rush and choose(os.clock()) then return false end
+			farm({IgnoreConvert=true,IgnoreMask=true,IgnoreMats=true,IgnoreSprinklers=true})
+			task.wait(0.05)
+		end
+	end
 	local name=cfg.field
 	if key=="windy" or not name or not Field.FieldNames[name] then return false end
 	local zone=workspace.FlowerZones:FindFirstChild(name)
@@ -330,6 +343,8 @@ local function hunt(ctx,key,model,field,anchor,rush)
     end
 	local mode=cfg["tactic_"..key]
 	local tween=mode=="Tween" or (mode~="Walk" and cfg.boss_tween)
+	local farmMondo=key=="mondo" and cfg.mondo_farm
+	if farmMondo then tween=false end
 	local hover=key=="crab" and tween
 	local lastDisplay=0
 	local started=os.clock()
@@ -418,6 +433,8 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	local health=hum.Health
 	local nextReverse=0
 	local missing,won=nil,false
+	local skip=setmetatable({},{__mode="k"})
+	local nextPickup,focus,focusedAt=0,nil,0
 	local bossHum=model:FindFirstChildOfClass("Humanoid")
 	status(key,if hover then "Hovering beside crab" else "Dodging attacks")
 	while running() and os.clock()-started<(if key=="crab" or key=="snail" then 7200 else 300) do
@@ -524,10 +541,22 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			if bossHum then status(key,"HP",math.ceil(bossHum.Health)) end
 			if cfg.stingers or key=="crab" and cfg.crab_oil then supply(key,now) end
 		end
+		local pickup
+		if (cfg.boss_impale or farmMondo) and now>=holdUntil and now>=nextPickup then
+			local token
+			pickup,token=Battle.Pickup(root.Position,origin,enemy.AssemblyLinearVelocity,zone,key,items,now,
+				if tween then cfg.boss_speed else hum.WalkSpeed,open,nearby(model,root.Position),field,cfg.boss_impale,farmMondo,hover,skip)
+			if token~=focus then focus,focusedAt=token,now end
+			if token and now-focusedAt>2.5 then
+				skip[token]=now+3
+				pickup,focus=nil,nil
+			end
+			if not pickup then nextPickup=now+0.15 end
+		end
 		if above then
-			hoverStep(root,hum,above,running,dt)
+			hoverStep(root,hum,pickup or above,running,dt)
 		else
-			step(root,hum,approach(enemy,false) or root.Position,tween)
+			step(root,hum,pickup or approach(enemy,false) or root.Position,tween)
 		end
 	end
 	hum:Move(Vector3.zero,false)

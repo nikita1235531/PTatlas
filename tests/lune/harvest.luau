@@ -44,7 +44,7 @@ local modules={
 	["@s/features/planter_input"]=function() return press() end,
 	["@s/core/manager"]={Add=function(_,fn) run=fn end,Cancel=function() end},
 	["@s/core/config"]={State=cfg,OnChange=function() end,GetUpdateEvent=function() return function(v) status=v end end},
-	["@s/state"]={Root=root,Humanoid={Health=100}},
+	["@s/state"]={Root=root,Humanoid={Health=100,WalkSpeed=24}},
 	["@s/movement/field"]={Find=function() return "X" end,Set=function() end},
 	["@s/movement"]={Move=function(pos) root.Position=pos return true end},
 	["@s/movement/token_walk"]={},["@s/listeners/state"]={Items={TokensIdMap={}}},
@@ -63,6 +63,9 @@ setfenv(code,setmetatable({
 	debug={getupvalue=function() return list end},os={clock=function() return elapsed end},
 	task={wait=function(dt) elapsed+=dt end},Vector3=V,
 },{__index=getfenv()}))
+local sweep=assert(loadstring(fs.readFile("src/features/planter_loot.luau")))
+setfenv(sweep,getfenv(code))
+modules["@s/features/planter_loot"]=sweep()
 code()
 run({})
 assert(requests==1 and status=="Harvest unconfirmed")
@@ -148,7 +151,7 @@ env.task.wait=function(dt)
 		if elapsed-first<0.25 then list[1]=nil else list[1]=mature() end
 	elseif elapsed-second>0.5 then
 		list[1]=nil
-		if elapsed-second>4 and not looted then items[42]={Position=part.Position,Field="X"} end
+		if elapsed-second>4 and not looted then items[42]={Position=part.Position,Field="X",Born=elapsed,End=elapsed+10,Bucket1={[42]=true}} end
 	end
 end
 assert(run({})==false)
@@ -255,7 +258,7 @@ do
 	list[1].GrowthPercent=1
 	press=function()
 		wax+=1
-		items[51]={Position=part.Position,Field="X",Born=elapsed,End=elapsed+30}
+		items[51]={Bucket1={[51]=true},Position=part.Position,Field="X",Born=elapsed,End=elapsed+30}
 		list[1]=nil
 		return true
 	end

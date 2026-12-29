@@ -3,10 +3,10 @@ local fs = require("@lune/fs")
 local V = require("@lune/roblox").Vector3
 local field = "Pine Tree Forest"
 local pos = V.new(8, 0, 0)
-local cfg = { planters_enabled = true, planters_method = "Manual", quest_allowed_planters = {} }
+local cfg = { autofarm=true,planters_enabled = true, planters_method = "Manual", quest_allowed_planters = {} }
 local pots, saved, now = {}, nil, 10
 local ctx = {}
-local state = { Root = { Position = pos }, Context = ctx, Console = { Status = function() end, Warn = error } }
+local state = { Humanoid={Health=100,WalkSpeed=20},Root = { Position = pos }, Context = ctx, Console = { Status = function() end, Warn = error } }
 local remotes = {
 	GetPlanters = function()
 		return pots
@@ -42,6 +42,7 @@ function remotes.Event.PlanterModelCollect(id)
 	table.clear(pots)
 end
 local mods = {
+	["@s/movement/token_walk"]={},
 	["@s/types"] = {},
 	["@s/state"] = state,
 	["@s/core/config"] = { State = cfg, Values = cfg },
@@ -68,7 +69,7 @@ local mods = {
 			assert(options.Loot)
 		end,
 	},
-	["@s/listeners/state"] = { Items = { Field = {} } },
+	["@s/listeners/state"] = { Items = { TokensIdMap={}, Field = {} } },
 	["@s/movement"] = {
 		Move = function(target)
 			assert(target == pos)
@@ -96,6 +97,7 @@ local function load(path)
 			require = function(k)
 				return assert(mods[k], k)
 			end,
+			task={wait=function(dt) now+=dt end},
 			os = {
 				time = function()
 					return 1000
@@ -125,6 +127,7 @@ end
 for _, k in { "nectars", "nectar_fields", "planter_items" } do
 	load("utils/constants/planters/" .. k)
 end
+load("features/planter_loot")
 for _, k in { "init", "plant", "harvest", "manual", "cycles", "nectar", "quests" } do
 	load("features/atlas/planters/" .. k)
 end

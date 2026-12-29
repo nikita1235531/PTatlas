@@ -306,9 +306,51 @@ local function reward(records, origin, field, scatter, since, now, position, spe
 	end
 	return selected
 end
+-- Only take short diversions. Recheck the route every movement step.
+local function clearPickup(start,goal,enemy,velocity,zone,key,items,now,speed,open,others)
+	local margin=orbits[key].min+2
+	local gap=distance(start,goal)
+	local offset=if zone.CFrame then zone.CFrame:PointToObjectSpace(goal) else goal-zone.Position
+	if math.abs(offset.X)>zone.Size.X/2-2 or math.abs(offset.Z)>zone.Size.Z/2-2 then return false end
+	if segment(start,goal,enemy)<margin then return false end
+	local lead=math.min(0.55,gap/math.max(1,speed)+0.15)
+	if segment(start,goal-velocity*lead,enemy)<margin then return false end
+	for pos,drop in items.CrabCoconut do
+		if drop.End>=now and segment(start,goal,pos)<24 then return false end
+	end
+	for pos,radius in items.Avoid do
+		if segment(start,goal,pos)<radius+3 then return false end
+	end
+	for _,other in others or {} do
+		if segment(start,goal,other.pos)<other.radius+2 then return false end
+	end
+	if key=="snowbear" and items.Snowballs and snowCost(forecasts(items.Snowballs,now),start,goal,speed/math.max(gap,0.01))>0 then return false end
+	return not open or gap<0.1 or open(start,goal-start)
+end
+
+local function pickup(start,enemy,velocity,zone,key,items,now,speed,open,others,field,impale,farm,hover,skip)
+	if speed<=0 or distance(start,enemy)<orbits[key].min+2 then return end
+	local best,goal,score=nil,nil,math.huge
+	for id,t in items.TokensIdMap do
+		local spike=t.PriorityName=="Impale" or t.Icon=="rbxassetid://2319083910"
+		if not (if spike then impale else farm) or (skip[t] or 0)>now or not t.Bucket1[id] then continue end
+		if field and t.Field~=field and t.Field~="None" then continue end
+		local p=t.Position
+		if math.abs(p.Y-(if hover then zone.Position.Y else start.Y))>6 then continue end
+		local target=Vector3.new(p.X,if hover then p.Y+1.5 else start.Y,p.Z)
+		local gap=(target-start).Magnitude
+		if gap>32 or t.End-now<gap/speed+0.2 then continue end
+		local cost=gap-(if spike then 50 elseif t.Rare then 8 else 0)
+		if cost<score and clearPickup(start,target,enemy,velocity,zone,key,items,now,speed,open,others) then
+			best,goal,score=t,target,cost
+		end
+	end
+	return goal,best
+end
+
 local function safeEntry(start, goal, enemy, key)
 	local safe = orbits[key].min
 	return distance(goal, enemy) >= safe - 0.01
 		and segment(start, goal, enemy) >= math.min(safe, distance(start, enemy)) - 0.01
 end
-return { TrackSnowball = trackSnowball, SafeEntry = safeEntry, Nearest = nearest, Orbits = orbits, Dodge = dodge, Reward = reward, Distance = distance }
+return { Pickup = pickup, TrackSnowball = trackSnowball, SafeEntry = safeEntry, Nearest = nearest, Orbits = orbits, Dodge = dodge, Reward = reward, Distance = distance }

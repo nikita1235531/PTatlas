@@ -12,6 +12,7 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 			UI.Switch("Fly to bosses on spawn", "boss_rush", true, {
 				Tooltip = "Fly directly to enabled bosses on spawn or Ready, even with Route Tween off. Skips waiting for Baby Love.",
 			}),
+			UI.Switch("Collect safe Impale tokens", "boss_impale", true),
 			UI.Switch("Boss dodge Tween", "boss_tween", true),
 			UI.Switch("Avoid walls during combat","boss_walls",true),
             UI.Switch("Avoid nearby enemies","boss_multi",true),
@@ -45,7 +46,9 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 
 		UI.Folder("Mondo Chick", {
 			UI.Switch("Auto Kill Mondo Chick", "mondo", false),
-			UI.Switch("Collect Mondo Chick Loot", "mondo_loot", false),
+			UI.Switch("Collect Mondo Chick Loot", "mondo_loot", true),
+			UI.Switch("Walk and farm during Mondo", "mondo_farm", true),
+			UI.Slider("Farm after Mondo (s)", "mondo_farm_seconds", 0, 120, 20, { ShowIf = {Id="mondo_farm"} }),
 			UI.Slider("Time To Kill Mondo Chick At (minutes)", "mondo_time", 1, 15, 15),
 			UI.Switch("Prepare To Kill Mondo Chick", "mondo_prep", false),
 			UI.Slider("Time Before Spawning (seconds)", "mondo_prep_time", 1, 60, 20),
