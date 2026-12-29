@@ -105,7 +105,7 @@ const function get_printer_egg(data: Types.ClientStatCache): string?
 	return nil
 end
 
-const function GetCooldown(name: string, toy: Instance, data: Types.ClientStatCache): number
+const function GetCooldown(name: string, toy: Instance, data: Types.ClientStatCache, travelling: boolean?): number
 	if name == "Honey Wreath" and not Remotes.MeetsRequirements(toy,data) then return 30 end
 	if not checks(name, data) or name == "Glue Dispenser" and (data.Eggs.Gumdrops or 0) <= 0 then
 		return 30
@@ -166,6 +166,8 @@ const function GetCooldown(name: string, toy: Instance, data: Types.ClientStatCa
 		end
 	end
 
+	-- ButtonText may not be available until the player reaches the platform.
+	if travelling and name == "Night Memory Match" then return 0 end
 	const text, color = Remotes.Button("Toys", true, Player, toy)
 	return if text and color ~= "Red" then 0 else 30
 end
@@ -275,16 +277,27 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): (boolean, 
 		end
 		if Context.Cancelled or not StateConfig.autofarm or not StateConfig.honey_wreath then return false end
 	end
-	if not Movement.Move(toy.Position, name, waypoints, true) then
+	local destination = toy.Position
+	if name == "Night Memory Match" and StateConfig.route_tween then
+		local pad = toy.Instance:FindFirstChild("Platform")
+		if not pad or not pad:IsA("BasePart") then return false end
+		destination = pad.Position + Vector3.yAxis * (pad.Size.Y / 2 + 0.25)
+	end
+	if not Movement.Move(destination, name, waypoints, true) then
 		return false
 	end
 
+	if name == "Night Memory Match" then
+		if Context.Cancelled or not StateConfig.autofarm or not StateConfig.memorymatch_night
+			or not StateConfig.toys_enabled or not nightOpen() then return false end
+		if (State.Root.Position - destination).Magnitude > 9 then return false end
+	end
 	const data = Remotes.Cache()
 	const instance = toy.Instance
 
 	if name=="Honey Wreath" and (Context.Cancelled or not StateConfig.autofarm or not StateConfig.honey_wreath) then return false end
 	if GetCooldown(name, instance, data) > 0 then
-		return true
+		return name ~= "Night Memory Match"
 	end
 
 	if name == "Sticker Printer" then

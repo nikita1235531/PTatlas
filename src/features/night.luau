@@ -197,7 +197,7 @@ return function(library)
 		local x={pos=pos,honey=core.Honey.Value,pollen=core.Pollen.Value,tokens=s.tokens,kills=s.kills,pots=s.pots}
 		local old=prev or x
 		prev=x
-		local waiting=dead or job=="menus" or job=="monsters" or job=="planters"
+		local waiting=dead or job=="menus" or job=="nightmatch" or job=="monsters" or job=="planters"
 		if waiting then s.waitSince=s.waitSince or now else s.waitSince=nil end
 		local converting=sub=="convert" and core.Capacity.Value>0 and x.pollen>0
 		local action=Night.step(s,now,{

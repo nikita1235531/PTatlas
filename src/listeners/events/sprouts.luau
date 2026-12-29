@@ -59,16 +59,7 @@ const function added(instance: Instance)
 		return
 	end
 
-	const current_rarity = Items.SproutCurrentRarity
-	const prio = Manager.Priorities.sprouts
-
-	if
-		(t1.Name ~= "sprouts" or not current_rarity) and prio and prio < t1.Priority
-		or t1.Name == "sprouts" and current_rarity and rarity > current_rarity
-	then
-		Items.SproutCurrentRarity = nil
-		Context.Cancelled = true
-	end
+	Manager.CancelTask1("sprouts")
 end
 
 const function removed(instance: Instance)

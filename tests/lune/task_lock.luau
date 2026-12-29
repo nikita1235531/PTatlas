@@ -1,0 +1,42 @@
+local fs=require("@lune/fs")
+local state={Context={}}
+local fn=assert(loadstring(fs.readFile("src/core/manager.luau")))
+setfenv(fn,setmetatable({require=function(k) return if k=="@s/state" then state else {} end},{__index=getfenv()}))
+local m=fn()
+local function add(name,fallback,prio)
+	m.Add(name,function() end,fallback,nil,prio)
+end
+add("menus")
+add("sprouts")
+add("nightmatch",false,3)
+add("toys")
+add("setfield")
+assert(m.Queue[2].Name=="nightmatch" and m.Queue[3].Name=="sprouts")
+add("avoidmobs",true)
+add("preciseavoid",true)
+add("showers",true)
+add("token",true)
+add("flower",true)
+local c=state.Context
+state.Task1=m.Queue[4]
+m.CancelTask1("sprouts")
+m.Cancel("nightmatch",true,state.Task1,"Cancelled",true)
+assert(m.EnabledTasks.nightmatch and not c.Cancelled)
+m.Cancel("toys",false,state.Task1,"Cancelled",true)
+assert(c.Cancelled)
+table.clear(c)
+state.Task1=m.Queue[5]
+state.Task2=m.Fallback[4]
+m.CancelTask1("sprouts")
+m.CancelTask2("showers")
+assert(not c.Cancelled and not c.Cancelled2)
+m.CancelTask2("preciseavoid")
+assert(c.Cancelled2)
+table.clear(c)
+m.Cancel("avoidmobs",true,state.Task2,"Cancelled2",true)
+assert(c.Cancelled2)
+table.clear(c)
+state.Task2=m.Fallback[5]
+m.CancelTask2("token")
+assert(c.Cancelled2)
+print("Scheduler ordering, trip lock, pickup lock, disable, danger and idle yield passed")

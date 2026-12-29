@@ -13,7 +13,7 @@ const Remotes = require("@s/remotes")
 const Toys = require("@s/features/toys")
 
 local next_wake, next_wealth_wake = 0, 0
-local wasNight = false
+local next_night = 0
 local gummy_platform: BasePart?
 
 const failures: { [string]: number } = {}
@@ -79,8 +79,8 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 	const configs = if wealth_only then wealth_config else toy_configs
 
 	for name, config_key in configs do
+		if State.Night or name == "Night Memory Match" then continue end
 		-- Reserved for a full backpack in the field.
-		if State.Night and name ~= "Night Memory Match" then continue end
 		if name=="Honey Wreath" then continue end
 		if not Config.Values[config_key] or name=="Gummy Beacon" and not StateConfig.gummy_beacon then
 			continue
@@ -152,13 +152,6 @@ const function get_next(ready: { [string]: Types.Toy }): Route?
 			end
 		end
 
-		if name == "Night Memory Match" then
-			return {
-				Name = name,
-				Waypoints = path,
-			}
-		end
-
 		if cost < best_cost then
 			const route: Route = {
 				Name = name,
@@ -173,13 +166,43 @@ const function get_next(ready: { [string]: Types.Toy }): Route?
 	return best
 end
 
-Manager.Add("toys", function(context, rbc)
-	const wealth_only = rbc == true
-	if not wealth_only then
-		local night = StateConfig.memorymatch_night and Toys.NightOpen()
-		if night and not wasNight then next_wake = 0 end
-		wasNight = night
+-- Run at a scheduler boundary just after menus, independently of dispenser
+-- cooldowns and long-lived field boosts. Never interrupt a running trip.
+const NIGHT = "Night Memory Match"
+Manager.Add("nightmatch", function(context)
+	if not StateConfig.toys_enabled or not StateConfig.memorymatch_night or not Toys.NightOpen() then
+		next_night = 0
+		return true
 	end
+	local now = os.clock()
+	if now < next_night or now < (retry_at[NIGHT] or 0) then return true end
+	next_night = now + 2
+	local toy = workspace.Toys:FindFirstChild(NIGHT)
+	local pad = toy and toy:FindFirstChild("Platform")
+	if not toy or not pad or not pad:IsA("BasePart") then return true end
+	local remaining = Toys.GetCooldown(NIGHT, toy, Remotes.Cache(), true)
+	if remaining > 0 then
+		next_night = now + math.min(remaining, 30)
+		return true
+	end
+	if (State.Root.Position - Shops.GummyBearShop).Magnitude < 500 and not Movement.GummyLeave() then return false end
+	local entry = { Instance = toy, Position = pad.Position }
+	local route = get_next({ [NIGHT] = entry })
+	if context.Cancelled then return false end
+	if not route then return true end
+	local _, opened = Toys.DoToy(NIGHT, entry, route.Waypoints)
+	if opened then
+		failures[NIGHT] = nil
+		next_night = os.clock() + 10
+	elseif not context.Cancelled then
+		toy_failed(NIGHT)
+	end
+	return false
+end, false, nil, Manager.Priorities.menus + 1)
+
+Manager.Add("toys", function(context, rbc)
+	if State.Night then return true end
+	const wealth_only = rbc == true
 	const wake = if wealth_only then next_wealth_wake else next_wake
 
 	if os.clock() < wake then
@@ -233,9 +256,6 @@ Manager.Add("toys", function(context, rbc)
 		next_wealth_wake = os.clock() + cooldown
 	else
 		next_wake = os.clock() + cooldown
-		-- A missing path is discovered after get_ready computed the next scan.
-		local retry = retry_at["Night Memory Match"]
-		if retry and retry > os.clock() then next_wake = math.min(next_wake, retry) end
 	end
 
 	return true
@@ -246,6 +266,8 @@ const function refresh(value: Types.ConfigValue?, _old: Types.ConfigValue?, load
 		Config.Set("toys_enabled", true, true)
 	end
 
+	next_night = 0
+	Manager.Cancel("nightmatch", StateConfig.toys_enabled and StateConfig.memorymatch_night, State.Task1, "Cancelled", true)
 	table.clear(failures)
 	table.clear(retry_at)
 

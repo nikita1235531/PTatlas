@@ -87,6 +87,14 @@ const function Remove(name: string, fallback: boolean?)
 	end
 end
 
+-- Ordinary arrivals wait for the current callback to return. Only idle
+-- flower sweeping can yield early; safety actions retain their priority.
+const function canInterrupt(name: string, current: Task): boolean
+	if name == "avoidmobs" or name == "preciseavoid" then return true end
+	if current.Name == "flower" then return true end
+	return current.Name == "setfield" and State.Task2 ~= nil and State.Task2.Name == "flower"
+end
+
 const function Cancel(name: string, bool: boolean?, task: Task?, cancel_key: Types.TaskCancelKey, set_value: boolean?)
 	if set_value then
 		EnabledTasks[name] = bool or nil
@@ -99,7 +107,7 @@ const function Cancel(name: string, bool: boolean?, task: Task?, cancel_key: Typ
 	local cancel: boolean?
 	if bool then
 		const prio = Priorities[name]
-		cancel = if prio then prio <= task.Priority else nil
+		cancel = if prio then prio <= task.Priority and (name == task.Name or canInterrupt(name, task)) else nil
 	else
 		cancel = task.Name == name and Priorities[name] == task.Priority
 	end
@@ -113,7 +121,7 @@ const function CancelTask1(name: string)
 	const t1 = State.Task1
 	const prio = Priorities[name]
 
-	if t1 and prio and prio < t1.Priority then
+	if t1 and prio and prio < t1.Priority and canInterrupt(name, t1) then
 		Context.Cancelled = true
 	end
 end
@@ -122,7 +130,7 @@ const function CancelTask2(name: string)
 	const t2 = State.Task2
 	const prio = Priorities[name]
 
-	if t2 and prio and not Context.Avoid and prio < (Context.Priority or t2.Priority) then
+	if t2 and prio and canInterrupt(name, t2) and not Context.Avoid and prio < (Context.Priority or t2.Priority) then
 		Context.Cancelled2 = true
 	end
 end
