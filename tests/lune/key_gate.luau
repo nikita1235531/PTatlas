@@ -49,7 +49,12 @@ local function run(cancel)
 	setfenv(
 		gate,
 		setmetatable({
-			require = function()
+			require = function(path)
+				if path == "@s/library/elements/logo" then
+					return function()
+						return {}
+					end
+				end
 				return policy
 			end,
 			game = {

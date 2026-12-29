@@ -101,13 +101,8 @@ return function(player)
 	local scale = Instance.new("UIScale", panel)
 	gradient(panel, rgb(33, 39, 70), rgb(12, 16, 30), 65)
 	Instance.new("UIStroke", panel).Color = rgb(74, 83, 128)
-	local logo = box(panel, "Frame", "Logo", 24, 22, 40, 40, white, 11)
-	local letter = text(logo, "TextLabel", "Letter", 0, 0, 40, 40, "U", 24, white)
-	letter.TextXAlignment = Enum.TextXAlignment.Center
-	letter.Font = Enum.Font.GothamBold
-	gradient(logo, rgb(126, 149, 255), rgb(103, 64, 234), 45)
-	local star = box(logo, "Frame", "Star", 31, 4, 6, 6, white, 1)
-	star.Rotation = 45
+	local logo = require("@s/library/elements/logo")(panel, 40)
+	logo.Position = UDim2.fromOffset(24, 22)
 	local title = text(panel, "TextLabel", "Title", 76, 21, 230, 42, "Universe", 23, white)
 	title.Font = Enum.Font.GothamBold
 	local cancel = text(panel, "TextButton", "Close", 356, 22, 40, 40, "×", 25, muted, rgb(42, 49, 78))

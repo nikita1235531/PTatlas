@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256">
-  <title>Universe</title>
-  <rect width="100" height="100" rx="25" fill="white"/>
-  <path d="M32 26V56a18 18 0 0 0 36 0V26" fill="none" stroke="#0c0c0c" stroke-width="11"/>
-  <circle cx="80" cy="17" r="5.25" fill="#0c0c0c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="320" height="320">
+<linearGradient id="sky" x2="83%" y2="100%"><stop stop-color="#42cefb"/><stop offset=".47" stop-color="#4c50db"/><stop offset="1" stop-color="#44168f"/></linearGradient>
+<rect width="100" height="100" rx="25" fill="url(#sky)"/>
+<rect x="7" y="39.5" width="86" height="25" rx="12.5" fill="none" stroke="#aeebff" stroke-width="3.3" opacity=".75" transform="rotate(-32 50 52)"/>
+<rect x="75.75" y="18.75" width="14.5" height="14.5" rx="3" fill="white" transform="rotate(45 83 26)"/>
+<path d="M32 25V55C32 78 68 78 68 55V25" fill="none" stroke="white" stroke-width="11"/>
 </svg>
