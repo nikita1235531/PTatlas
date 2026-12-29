@@ -1,5 +1,9 @@
 -- Only translate display strings. Keep IDs, game values and tab names stable.
 const labels: { [string]: string } = {
+	["Compact HUD"] = "Компактная панель",
+	["Show HUD FPS"] = "Показывать FPS",
+	["HUD transparency (%)"] = "Прозрачность панели (%)",
+	["Peak"] = "Пик",
 	["Completed"] = "Выполнено",
 	["Progress unavailable"] = "Прогресс недоступен",
 	["No active quests"] = "Нет активных квестов",

@@ -10,6 +10,7 @@ end
 local function run(cancel)
 	local ui, timers = {}, {}
 	local requests = 0
+	local file = ""
 	local function new(class)
 		local item = {
 			AbsoluteSize = { X = 320, Y = 300 },
@@ -50,6 +51,9 @@ local function run(cancel)
 		gate,
 		setmetatable({
 			require = function(path)
+				if path == "@s/core/storage" then
+					return { Slot = "" }
+				end
 				if path == "@s/library/elements/logo" then
 					return function()
 						return {}
@@ -74,6 +78,21 @@ local function run(cancel)
 					table.insert(timers, f)
 				end,
 			},
+			Random = {
+				new = function()
+					return {
+						NextInteger = function()
+							return 20
+						end,
+					}
+				end,
+			},
+			readfile = function()
+				return file
+			end,
+			writefile = function(_, v)
+				file = v
+			end,
 			crypt = {
 				hash = function()
 					return string.rep("a", 64)
@@ -99,6 +118,7 @@ local function run(cancel)
 	ui.Submit.Activated.fire()
 	assert(requests == 0)
 	ui.Input.Text = "UNI-abcdef123456-" .. string.rep("1", 32)
+	ui.Remember.Activated.fire()
 	ui.Reveal.Activated.fire()
 	assert(ui.Input.TextTransparency == 0)
 	local pending = coroutine.create(ui.Submit.Activated.fire)
@@ -118,6 +138,7 @@ local function run(cancel)
 	if not cancel then
 		timers[3]()
 	end
+	assert((file == "") == cancel)
 	assert(ui.BindableEvent.result == not cancel and ui.Input.Text == "")
 	assert(coroutine.resume(main, ui.BindableEvent.result))
 end

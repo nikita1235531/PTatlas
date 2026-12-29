@@ -32,6 +32,7 @@ local function digest(key)
 	end
 end
 
+local licenseEndpoint = ""
 local function verify(input)
 	local key, id = policy.parse(input)
 	if not key then
@@ -41,8 +42,34 @@ local function verify(input)
 	if not hash then
 		return "hash"
 	end
+	if licenseEndpoint ~= "" then
+		local send = request or http_request
+		if not send or not licenseEndpoint:match("^https://") then
+			return "network"
+		end
+		local http = game:GetService("HttpService")
+		local response = send({
+			Url = licenseEndpoint,
+			Method = "POST",
+			Headers = { ["Content-Type"] = "application/json" },
+			Body = http:JSONEncode({ id = id, digest = hash }),
+		})
+		if response.StatusCode ~= 200 then
+			return "network"
+		end
+		local data = http:JSONDecode(response.Body)
+		if data.status == "expired" or data.status == "invalid" then
+			return data.status
+		end
+		if data.status == "ok" and type(data.expires) == "number" and data.expires >= 0 then
+			return "ok", data.expires
+		end
+		return "network"
+	end
 	local raw = game:HttpGet(url .. "?v=" .. tostring(math.floor(os.time() / 60)))
-	return policy.check(game:GetService("HttpService"):JSONDecode(raw), id, hash, os.time())
+	local records = game:GetService("HttpService"):JSONDecode(raw)
+	local result = policy.check(records, id, hash, os.time())
+	return result, if result == "ok" then records[id].expires else nil
 end
 
 return function(player)
@@ -95,12 +122,36 @@ return function(player)
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.BackgroundTransparency = 1
 	shade.Active = true
-	local panel = box(shade, "Frame", "Card", 0, 0, 420, 294, white, 22)
+	local panel = box(shade, "Frame", "Card", 0, 0, 420, 342, white, 22)
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.new(0.5, 0, 0.5, 16)
 	local scale = Instance.new("UIScale", panel)
 	gradient(panel, rgb(33, 39, 70), rgb(12, 16, 30), 65)
 	Instance.new("UIStroke", panel).Color = rgb(74, 83, 128)
+	local random = Random.new(124)
+	for i = 1, 16 do
+		local star = box(
+			panel,
+			"Frame",
+			"Star",
+			random:NextInteger(210, 344),
+			random:NextInteger(10, 78),
+			i % 3 + 1,
+			i % 3 + 1,
+			white,
+			3
+		)
+		star.BackgroundTransparency = 0.4 + i % 5 * 0.1
+		if i <= 4 and not game:GetService("GuiService").ReducedMotionEnabled then
+			tweens
+				:Create(
+					star,
+					TweenInfo.new(1 + i * 0.25, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					{ BackgroundTransparency = 0.95 }
+				)
+				:Play()
+		end
+	end
 	local logo = require("@s/library/elements/logo")(panel, 40)
 	logo.Position = UDim2.fromOffset(24, 22)
 	local title = text(panel, "TextLabel", "Title", 76, 21, 230, 42, "Universe", 23, white)
@@ -121,7 +172,46 @@ return function(player)
 	local hint = "Вставь ключ целиком, включая UNI-"
 	local status = text(panel, "TextLabel", "Status", 25, 162, 370, 42, hint, 13, muted)
 	status.TextWrapped = true
-	local button = box(panel, "Frame", "Action", 24, 218, 372, 50, white, 11)
+	local path = "Universe_" .. tostring(player.UserId) .. "_" .. require("@s/core/storage").Slot .. ".key"
+	local available = type(readfile) == "function" and type(writefile) == "function"
+	local saved, remember = false, false
+	local option = text(panel, "TextButton", "Remember", 24, 209, 272, 35, "", 14, accent)
+	option.TextXAlignment = Enum.TextXAlignment.Left
+	local clear = text(panel, "TextButton", "Forget", 297, 209, 99, 35, "Удалить", 13, muted)
+	text(
+		panel,
+		"TextLabel",
+		"Privacy",
+		24,
+		242,
+		372,
+		20,
+		if available
+			then "Ключ сохраняется открытым текстом на устройстве"
+			else "Сохранение на устройстве недоступно",
+		12,
+		muted
+	)
+	local function sync()
+		option.Visible = available
+		option.Text = (if remember then "●  " else "○  ") .. "Запомнить на устройстве"
+		clear.Visible = saved
+	end
+	local function erase()
+		local ok = pcall(function()
+			if delfile then
+				delfile(path)
+			else
+				writefile(path, "")
+			end
+		end)
+		if ok then
+			saved, remember = false, false
+		end
+		sync()
+		return ok
+	end
+	local button = box(panel, "Frame", "Action", 24, 270, 372, 50, white, 11)
 	local submit = text(button, "TextButton", "Submit", 0, 0, 372, 50, "Активировать", 16, white)
 	submit.Font = Enum.Font.GothamBold
 	gradient(button, rgb(77, 110, 241), rgb(115, 76, 237), 15)
@@ -146,6 +236,39 @@ return function(player)
 		refresh()
 		if not busy then
 			status.Text, status.TextColor3 = hint, muted
+		end
+	end)
+	if available then
+		local ok, value = pcall(readfile, path)
+		if ok and type(value) == "string" and policy.parse(value) then
+			saved, remember = true, true
+			input.Text = value
+			refresh()
+			status.Text = "Сохранённый ключ · нажми Активировать"
+		end
+	end
+	sync()
+	option.Activated:Connect(function()
+		if busy then
+			return
+		end
+		if remember and saved then
+			if not erase() then
+				status.Text = "Не удалось удалить файл"
+			end
+		else
+			remember = not remember
+			sync()
+		end
+	end)
+	clear.Activated:Connect(function()
+		if busy then
+			return
+		end
+		if erase() then
+			input.Text = ""
+		else
+			status.Text = "Не удалось удалить файл"
 		end
 	end)
 	toggle.Activated:Connect(function()
@@ -177,15 +300,22 @@ return function(player)
 		status.Text, status.TextColor3 = "Проверяем срок действия ключа", accent
 		attempt += 1
 		local current = attempt
-		local function complete(result)
+		local function complete(result, expires)
 			if closed or current ~= attempt then
 				return
 			end
 			attempt += 1
 			if result == "ok" then
-				status.Text, status.TextColor3 = "Доступ открыт", rgb(124, 239, 196)
+				policy.Expires = expires
+				local info = if expires == 0
+					then "Бессрочный доступ"
+					else "Осталось " .. math.ceil((expires - os.time()) / 60) .. " мин"
+				local stored = not remember or pcall(writefile, path, (policy.parse(value)))
+				status.Text, status.TextColor3 =
+					if stored then info else "Ключ принят, запись в файл не удалась",
+					rgb(124, 239, 196)
 				submit.Text = "Запускаем Universe…"
-				task.delay(0.4, function()
+				task.delay(1, function()
 					finish(true)
 				end)
 				return
@@ -198,8 +328,8 @@ return function(player)
 		task.delay(12, function()
 			complete("network")
 		end)
-		local ok, result = pcall(verify, value)
-		complete(ok and result or "network")
+		local ok, result, expires = pcall(verify, value)
+		complete(ok and result or "network", expires)
 	end
 	submit.Activated:Connect(activate)
 	input.FocusLost:Connect(function(enter)
@@ -216,7 +346,7 @@ return function(player)
 	end)
 	local function resize()
 		local size = shade.AbsoluteSize
-		scale.Scale = math.max(0.01, math.min(1, (size.X - 20) / 420, (size.Y - 16) / 294))
+		scale.Scale = math.max(0.01, math.min(1, (size.X - 20) / 420, (size.Y - 16) / 342))
 	end
 	shade:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	gui.Parent = player:WaitForChild("PlayerGui")

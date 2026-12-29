@@ -50,9 +50,13 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 	}, { Enabled_D = true }),
 
 	UI.Folder("User Interface", {
-		UI.Dropdown("Theme", "theme", {"Standard", "Blue", "Red", "Gummy", "Ultra Black"}, "Standard"),
+		UI.Label("", "access_status"),
+		UI.Dropdown("Theme", "theme", {"Standard", "Blue", "Red", "Gummy", "Ultra Black", "Custom"}, "Standard"),
 		UI.Switch("Theme by field", "theme_field", false),
 		UI.Switch("Farm HUD", "farm_hud", false),
+		UI.Switch("Compact HUD", "hud_compact", false),
+		UI.Switch("Show HUD FPS", "hud_fps", true),
+		UI.Slider("HUD transparency (%)", "hud_opacity", 0, 85, 15),
 		UI.Slider("HUD scale (%)", "hud_scale", 70, 160, 100),
 		UI.Switch("Rare token alerts", "rare_alert", true),
 

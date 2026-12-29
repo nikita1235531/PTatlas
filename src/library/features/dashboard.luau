@@ -1,6 +1,7 @@
 local Config=require("@s/core/config")
 local cfg=Config.State
-local stats=require("@s/features/ai/session").Stats
+local session=require("@s/features/ai/session")
+local stats=session.Stats
 local State=require("@s/state")
 local Field=require("@s/movement/field")
 local Remotes=require("@s/remotes")
@@ -19,11 +20,12 @@ local function boost()
 		if cfg.autofarm and State.Task1 and State.Task1.Name=="setfield" then State.Context.Cancelled=true end
 	end
 end
-local function bees()
+local function bees(ui)
 	local folder=workspace:FindFirstChild("Bees")
-	local points={}
+	local points=stats.Bees or {}
+	table.clear(points)
 	stats.Bees,stats.Prediction=points,nil
-	local mapping=cfg.map_entities and State.SelectedTab and State.SelectedTab.Name=="AI"
+	local mapping=ui.Screen.Enabled and ui.Main.Visible and cfg.perf_preview and cfg.map_entities and State.SelectedTab and State.SelectedTab.Name=="AI"
 	if not folder or not State.Root or not (cfg.autofarm and cfg.smart_bees or mapping) then return end
 	local start=State.Root.Position
 	local best=math.huge
@@ -31,6 +33,7 @@ local function bees()
 		local part=if bee:IsA("Model") then bee.PrimaryPart elseif bee:IsA("BasePart") then bee else nil
 		if not part or (start-part.Position).Magnitude>100 then continue end
 		table.insert(points,part.Position)
+		if not (cfg.autofarm and cfg.smart_bees) then if #points>=60 then break end continue end
 		local velocity=part.AssemblyLinearVelocity
 		local pos=part.Position+velocity*0.3
 		local gap=(pos-start).Magnitude
@@ -48,7 +51,8 @@ end
 return function(ui)
 	local screen=ui.Screen
 	local extra=Prefs.Extra
-	for _,id in {"theme","theme_field","hud_scale","farm_hud","rare_alert"} do
+	for _,id in {"theme","theme_field","hud_scale","farm_hud","rare_alert","hud_compact","hud_fps","hud_opacity"} do
+		if id=="theme" and extra.theme=="Dark" then extra.theme="Red" end
 		if extra[id]~=nil and type(extra[id])==type(cfg[id]) then Config.Set(id,extra[id],true) end
 		screen.Destroying:Once(Config.Subscribe(id,function(v) extra[id]=v Prefs.Save() end))
 	end
@@ -85,11 +89,21 @@ return function(ui)
 	local refresh=require("@s/library/features/theme")(screen)
 	local announced=setmetatable({},{__mode="k"})
 	local log,last={},nil
+	local nextLicense=0
 	local function tickUI()
 		refresh()
 		boost()
-		bees()
+		bees(ui)
 		local ru=not Prefs.English()
+		if os.clock()>=nextLicense then
+			nextLicense=os.clock()+15
+			local exp=require("@s/checks/key_policy").Expires
+			if exp then
+				local mins=math.max(0,math.ceil((exp-os.time())/60))
+				local value=if exp==0 then (if ru then "Бессрочно" else "Permanent") elseif mins==0 then (if ru then "Истёк" else "Expired") else string.format("%dd %dh %dm",math.floor(mins/1440),math.floor(mins/60)%24,mins%60)
+				publish("access_status",(if ru then "Доступ · " else "Access · ")..value)
+			end
+		end
 		local hour=stats.Rate*60
 		local target=if cfg.autofarm and os.clock()-stats.Updated<3 then Prefs.Text(stats.Kind) else "—"
 		local why=if stats.ActiveBoost then "boost · "..stats.ActiveBoost elseif stats.Kind=="Field" then (if ru then "обход поля" else "sweep") else (if ru then "приоритет и время" else "priority & time")
@@ -112,8 +126,16 @@ return function(ui)
 		end
 		publish("income_forecast",format(hour)..(if ru then "/ч   " else "/h   ")..format(hour*24)..(if ru then "/сут   " else "/d   ")..format(hour*168)..(if ru then "/нед" else "/wk"))
 		hud.Visible=cfg.farm_hud
-		scale.Scale=cfg.hud_scale/100
-		hud.Text=(State.FieldName or cfg.field).." · "..target.."\n"..format(hour)..(if ru then " мёда/ч" else " honey/h")
+		if hud.Visible then
+			local compact=cfg.hud_compact
+			local width=if compact then 210 else 244
+			hud.Size=UDim2.fromOffset(width,if compact then 34 else 50)
+			scale.Scale=math.min(cfg.hud_scale/100,math.max(.5,(screen.AbsoluteSize.X-12)/width))
+			hud.BackgroundTransparency=cfg.hud_opacity/100
+			local rate=format(hour)..(if ru then " мёда/ч" else " honey/h")
+			local fps=if cfg.hud_fps then "   ·   "..session.Performance.FPS.." FPS" else ""
+			hud.Text=if compact then rate..fps else (State.FieldName or cfg.field).." · "..target.."\n"..rate..fps
+		end
 		if cfg.rare_alert and State.Notify then
 			for _,t in Items.TokensIdMap do
 				if rare[t.PriorityName] and not announced[t] then
@@ -127,7 +149,7 @@ return function(ui)
 		while screen.Parent do
 			local ok,err=pcall(tickUI)
 			if not ok then warn("Universe HUD",err) end
-			task.wait(if ok and cfg.autofarm then 0.5 else 1.5)
+			task.wait(if not ok or not cfg.autofarm then 1.5 elseif cfg.perf_slow or session.Limited(cfg) then 1 else 0.5)
 		end
 	end)
 end

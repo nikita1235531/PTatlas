@@ -61,9 +61,21 @@ return function(ui, folder)
 	map.Destroying:Once(Config.Subscribe("perf_preview", preview))
 	preview()
 	local elapsed=0
+ local showing=false
+ local memoryStart, peak, nextMemory = nil,0,0
 	const connection = Services.RunService.PreRender:Connect(function(dt)
 		const cfg = Config.State
-		if Session.Frame(dt, cfg) and ui.Main.Visible and State.SelectedTab and State.SelectedTab.Name == "AI" then
+		local sample = Session.Frame(dt,cfg)
+		if sample and os.clock() >= nextMemory then
+			nextMemory = os.clock()+10
+			pcall(function()
+				local mb = math.round(game:GetService("Stats"):GetTotalMemoryUsageMb())
+				memoryStart = memoryStart or mb
+				peak = math.max(peak,mb)
+				publish("perf_memory",string.format("RAM   %+d MB   ·   %s %d MB",mb-memoryStart,Prefs.Text("Peak"),peak))
+			end)
+		end
+		if sample and ui.Screen.Enabled and ui.Main.Visible and State.SelectedTab and State.SelectedTab.Name == "AI" then
 			if os.clock() >= nextResources then
 				nextResources = os.clock() + 3
 				local ping, memory = "—", "—"
@@ -81,32 +93,24 @@ return function(ui, folder)
 			)
 		end
 		const now = os.clock()
-		if not panel.Visible or not ui.Main.Visible or not folder.Box.Visible or not folder.Instance.Visible
-			or not State.SelectedTab or State.SelectedTab.Name ~= "AI" or not ui.Screen.Enabled then zoom(nil) end
-		if panel.Visible and ui.Main.Visible and folder.Box.Visible and folder.Instance.Visible and State.SelectedTab and State.SelectedTab.Name=="AI" then
-			elapsed+=dt
-		end
-		if now < nextUpdate then
-			return
-		end
-		nextUpdate = now + cfg.perf_map / 1000 * (if Session.Limited(cfg) then 2 else 1)
-		if
-			not ui.Main.Visible
-			or not State.SelectedTab or State.SelectedTab.Name ~= "AI"
-			or not folder.Box.Visible
-			or not folder.Instance.Visible
-			or not map:IsDescendantOf(ui.Screen)
-		then
-			return
-		end
+		local active = ui.Screen.Enabled and ui.Main.Visible and State.SelectedTab and State.SelectedTab.Name=="AI"
+			and folder.Box.Visible and folder.Instance.Visible
+		local visible = active and panel.Visible and cfg.perf_preview
+		if showing and not visible then zoom(nil) elapsed=0 end
+		if visible then elapsed+=dt end
+		showing=visible
+		if not active or now < nextUpdate then return end
+		nextUpdate = now + (if visible then cfg.perf_map/1000 else 1) * (if Session.Limited(cfg) then 2 else 1)
+		if not map:IsDescendantOf(ui.Screen) then return end
 		const stats = Session.Stats
-		local frame,trail,offset,total,playing=Study.Replay(elapsed)
+		local frame,trail,offset,total,playing
+		if visible then frame,trail,offset,total,playing=Study.Replay(elapsed) end
 		elapsed=0
 		const outside=frame and not frame.field
 		const field = if frame then frame.field or "Outside field" else State.PotView or (if cfg.autofarm and State.FieldName then State.FieldName else cfg.field)
-		const zone = field and workspace.FlowerZones:FindFirstChild(field)
+		const zone = visible and field and workspace.FlowerZones:FindFirstChild(field)
 		const points = trail or stats.Route
-		const live = frame~=nil or field==State.FieldName and Config.State.autofarm and now - stats.Updated < 2.5 and points[1] ~= nil
+		const live = frame~=nil or State.Root and field==State.FieldName and Config.State.autofarm and now - stats.Updated < 2.5 and points[1] ~= nil
 		if frame then
 			publish("replay_info",(if playing then "▶ " else "Ⅱ ")..offset.." / "..total.."s · "..Prefs.Text(frame.field or "Outside field"))
 		end
@@ -122,7 +126,7 @@ return function(ui, folder)
 		publish("ai_success", `{Prefs.Text("Pickups")}   {stats.Pickups}/{stats.Attempts}   {pct}`)
 		publish("ai_hpm", `{Prefs.Text("Honey per minute")}   {Format(stats.Rate)}`)
 		publish("ai_detours", `{Prefs.Text("Detours")}   {stats.Detours}`)
-		if not panel.Visible or (not outside and (not zone or not zone:IsA("BasePart"))) or map.AbsoluteSize.X < 25 then
+		if not visible or (not frame and not State.Root) or (not outside and (not zone or not zone:IsA("BasePart"))) or map.AbsoluteSize.X < 25 then
 			return
 		end
 		const center = if outside then Study.Center else zone.Position

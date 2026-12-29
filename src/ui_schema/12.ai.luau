@@ -176,6 +176,7 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 			UI.Slider("Reduce load below FPS", "perf_threshold", 15, 60, 27),
 			UI.Label("FPS —", "perf_status"),
 			UI.Label("", "perf_resources"),
+			UI.Label("", "perf_memory"),
 			UI.Label("", "perf_instance"),
 			UI.Slider("Candidate limit", "perf_candidates", 7, 24, 14),
 			UI.Slider("Zone refresh (ms)", "perf_zones", 100, 1000, 250),

@@ -46,7 +46,7 @@ fn()(screen)
 local function selectTheme(v,partial)
 	current.theme=v
 	events.theme()
-	assert(bee.BeeTheme==v)
+	assert(bee.BeeTheme==(if v=="Custom" then "Standard" else v))
 	if tick and not partial then tick(1) end
 end
 selectTheme("Ultra Black")
@@ -79,3 +79,9 @@ selectTheme("Standard",true)
 assert(not tick)
 assert(pin.BackgroundColor3==C.fromHex("283E6C") and pin.TextColor3==C.fromHex("99E8FF"))
 print("Theme switching, direct recolor, late buttons, interrupted tweens, bee and blue restore passed")
+current.color="#00ff00"
+selectTheme("Custom")
+local green=pin.TextColor3
+current.color="#ff0000"
+events.theme()
+assert(green~=pin.TextColor3)

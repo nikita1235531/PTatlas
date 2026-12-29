@@ -1,0 +1,49 @@
+"""Local terminal dashboard. Uses keys.py as the only registry writer."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+from keys import registry
+
+
+def panel():
+    while True:
+        records = json.loads(registry.read_text())
+        print("\n  UNIVERSE   /   Ключи доступа\n")
+        for idx, (ident, row) in enumerate(records.items(), 1):
+            expiry = row["expires"]
+            status = "Бессрочно" if not expiry else (
+                time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(expiry))
+                if expiry > time.time() else "Истёк")
+            print(f"  {idx:3}   {ident}    {status}")
+        print("\n  1 / 7 / 30 — выдать на срок в днях     0 — бессрочно")
+        print("  r — отозвать     q — выход")
+        choice = input("> ").strip().lower()
+        if choice == "q":
+            return
+        if choice in {"1", "7", "30", "0"}:
+            folder = registry.parent.parent / "Universe-private"
+            folder.mkdir(mode=0o700, exist_ok=True)
+            out = folder / f"key-{time.time_ns()}.txt"
+            args = ["issue", "--days", choice, "--output", str(out)]
+        elif choice == "r":
+            ident = input("ID для отзыва > ").strip()
+            if ident not in records or input(f"Отозвать {ident}? [да] > ").strip() != "да":
+                continue
+            args = ["revoke", ident]
+        else:
+            continue
+        result = subprocess.run([sys.executable, str(Path(__file__).with_name("keys.py")), *args])
+        if result.returncode == 0:
+            if args[0] == "issue":
+                print("Файл ключа", out)
+            print("Изменения локальные. Для активации опубликуйте keys.json в main.")
+
+
+if __name__ == "__main__":
+    try:
+        panel()
+    except (KeyboardInterrupt, EOFError):
+        pass

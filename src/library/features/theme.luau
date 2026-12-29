@@ -17,7 +17,8 @@ end
 
 return function(screen)
 	local cache = setmetatable({}, {__mode="k"})
-	local current, disposed
+	local current, disposed, customColor
+	local version=0
 	local pending, connection, collecting
 	local function stop()
 		if connection then connection:Disconnect() connection=nil end
@@ -64,7 +65,7 @@ return function(screen)
 	end
 	-- One clock for all visible controls, including ColorSequence gradients.
 	local function transition(o,k,item)
-		item.theme=current
+		item.theme=version
 		if item.tween then
 			local old=item.tween
 			item.tween=nil
@@ -89,7 +90,7 @@ return function(screen)
 	end
 	local function paint(o)
 		if disposed or not o.Parent then return end
-		if o.Name=="DigitalBee" then o:SetAttribute("BeeTheme",current) return end
+		if o.Name=="DigitalBee" then o:SetAttribute("BeeTheme",if current=="Custom" then "Standard" else current) return end
 		if o.Name=="Universe" or o:FindFirstAncestor("Universe") or o:FindFirstAncestor("DigitalBee") then return end
 		if o:FindFirstAncestor("RouteMap") and not (o:IsA("TextButton") and o.ZIndex>=22) then return end
 		local grad,border=o:IsA("UIGradient"),o:IsA("UIStroke")
@@ -97,7 +98,7 @@ return function(screen)
 		local props=cache[o]
 		if props then
 			for k,item in props do
-				if item.theme~=current then
+				if item.theme~=version then
 					transition(o,k,item)
 				end
 			end
@@ -106,7 +107,7 @@ return function(screen)
 		props={}
 		cache[o]=props
 		local function bind(k,kind)
-			local item={base=o[k],kind=kind,theme=current}
+			local item={base=o[k],kind=kind,theme=version}
 			props[k]=item
 			write(o,k,item)
 			o:GetPropertyChangedSignal(k):Connect(function()
@@ -165,9 +166,17 @@ return function(screen)
 	end)
 	local function refresh()
 		local name=policy.Theme(Config.State,State.FarmingFieldName,Field) or "Standard"
-		if disposed or current==name then return end
+		if disposed or (current==name and (name~="Custom" or customColor==Config.State.color)) then return end
+		if name=="Custom" then
+			customColor=Config.State.color
+			local ok,c=pcall(Color3.fromHex,customColor)
+			if not ok then c=Color3.fromHex("756AFF") end
+			local dark,white=Color3.fromHex("080A14"),Color3.fromHex("FAFCFF")
+			palettes.Custom={dark,dark:Lerp(c,.13),dark:Lerp(c,.28),dark:Lerp(c,.55),c:Lerp(white,.38),white}
+		end
+		version+=1
 		stop()
-		collecting=current~=nil and motion.Enabled()
+		collecting=current~=nil and motion.Enabled() and not Config.State.perf_slow
 		pending={}
 		current=name
 		for _,o in screen:GetDescendants() do safePaint(o) end
