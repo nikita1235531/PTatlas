@@ -307,9 +307,7 @@ return function(player)
 			attempt += 1
 			if result == "ok" then
 				policy.Expires = expires
-				local info = if expires == 0
-					then "Бессрочный доступ"
-					else "Осталось " .. math.ceil((expires - os.time()) / 60) .. " мин"
+				local info = "Ключ · " .. policy.countdown(expires, os.time(), true)
 				local stored = not remember or pcall(writefile, path, (policy.parse(value)))
 				status.Text, status.TextColor3 =
 					if stored then info else "Ключ принят, запись в файл не удалась",

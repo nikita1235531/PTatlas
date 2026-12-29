@@ -136,6 +136,16 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	brand.TextSize = 15
 	brand.Position = UDim2.fromOffset(47, 0)
 	brand.TextTruncate = Enum.TextTruncate.AtEnd
+	if require("@s/checks/key_policy").Expires then
+		brand.Position = UDim2.fromOffset(47, 6)
+		brand.Size = UDim2.fromOffset(SIDEBAR - 50, 20)
+		const timer = label(brand, "", 11, 0)
+		timer.Name = "UniverseKeyCountdown"
+		timer.Position = UDim2.fromOffset(0, 20)
+		timer.Size = UDim2.fromOffset(SIDEBAR - 50, 15)
+		timer.TextColor3 = Utils.Ice
+		timer.TextTruncate = Enum.TextTruncate.AtEnd
+	end
 	const heading = label(bar, "", 15, 0)
 	heading.Size = UDim2.fromOffset(110, HEADER)
 	heading.TextTruncate = Enum.TextTruncate.AtEnd

@@ -89,21 +89,34 @@ return function(ui)
 	local refresh=require("@s/library/features/theme")(screen)
 	local announced=setmetatable({},{__mode="k"})
 	local log,last={},nil
-	local nextLicense=0
+	local access = require("@s/checks/key_policy")
+	local expires = access.Expires
+	if expires then
+		local timer = screen:FindFirstChild("UniverseKeyCountdown", true)
+		local pending = false
+		local function updateTime()
+			local ms = DateTime.now().UnixTimestampMillis
+			local now = math.floor(ms / 1000)
+			local ru = not Prefs.English()
+			local value = access.countdown(expires, now, ru)
+			if timer then timer.Text = value end
+			publish("access_status", (if ru then "Ключ · " else "Key · ") .. value)
+			-- A language switch refreshes the text without starting a second timer.
+			if not pending and expires > now then
+				pending = true
+				task.delay(1 - ms % 1000 / 1000, function()
+					pending = false
+					if screen.Parent then updateTime() end
+				end)
+			end
+		end
+		Prefs.Watch(screen, updateTime)
+	end
 	local function tickUI()
 		refresh()
 		boost()
 		bees(ui)
 		local ru=not Prefs.English()
-		if os.clock()>=nextLicense then
-			nextLicense=os.clock()+15
-			local exp=require("@s/checks/key_policy").Expires
-			if exp then
-				local mins=math.max(0,math.ceil((exp-os.time())/60))
-				local value=if exp==0 then (if ru then "Бессрочно" else "Permanent") elseif mins==0 then (if ru then "Истёк" else "Expired") else string.format("%dd %dh %dm",math.floor(mins/1440),math.floor(mins/60)%24,mins%60)
-				publish("access_status",(if ru then "Доступ · " else "Access · ")..value)
-			end
-		end
 		local hour=stats.Rate*60
 		local target=if cfg.autofarm and os.clock()-stats.Updated<3 then Prefs.Text(stats.Kind) else "—"
 		local why=if stats.ActiveBoost then "boost · "..stats.ActiveBoost elseif stats.Kind=="Field" then (if ru then "обход поля" else "sweep") else (if ru then "приоритет и время" else "priority & time")

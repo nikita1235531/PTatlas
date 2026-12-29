@@ -85,6 +85,22 @@ if type(d) ~= "table" then
 	return "ok"
 end
 
+c.countdown=function(d, e, f)
+if d == 0 then
+		return if f then "Бессрочно" else "Permanent"
+	end
+	local g = math.ceil(d - e)
+	if g <= 0 then
+		return if f then "Срок истёк" else "Expired"
+	end
+	local h =
+		string.format("%02d:%02d:%02d", math.floor(g / 3600) % 24, math.floor(g / 60) % 60, g % 60)
+	if g < 86400 then
+		return h
+	end
+	return math.floor(g / 86400) .. (if f then "д " else "d ") .. h
+end
+
 return c
 end a.b=function()local c=a.cache.b if not c then c={c=b()}a.cache.b=c end return c.c end end do local function b()
 
@@ -1202,9 +1218,7 @@ local T, U, V = false, false, false
 			W += 1
 			if ac == "ok" then
 				c.Expires = ad
-				local ae = if ad == 0
-					then "Бессрочный доступ"
-					else "Осталось " .. math.ceil((ad - os.time()) / 60) .. " мин"
+				local ae = "Ключ · " .. c.countdown(ad, os.time(), true)
 				local af = not L or pcall(writefile, I, (c.parse(_)))
 				H.Text, H.TextColor3 =
 					if af then ae else "Ключ принят, запись в файл не удалась",
@@ -18956,12 +18970,22 @@ const t = ai(an, b, ao, ac.WindowSize(), Vector2.new(320, 240), {
 	w.TextSize = 15
 	w.Position = UDim2.fromOffset(47, 0)
 	w.TextTruncate = Enum.TextTruncate.AtEnd
+	if a.b()
+.Expires then
+		w.Position = UDim2.fromOffset(47, 6)
+		w.Size = UDim2.fromOffset(al - 50, 20)
+		const x = am(w, "", 11, 0)
+		x.Name = "UniverseKeyCountdown"
+		x.Position = UDim2.fromOffset(0, 20)
+		x.Size = UDim2.fromOffset(al - 50, 15)
+		x.TextColor3 = ah.Ice
+		x.TextTruncate = Enum.TextTruncate.AtEnd
+	end
 	const x = am(u, "", 15, 0)
 	x.Size = UDim2.fromOffset(110, ak)
 	x.TextTruncate = Enum.TextTruncate.AtEnd
 
-const y = Instance.new"Frame"
-y.Name = "Navigation"
+const y = Instance.new"Frame"	y.Name = "Navigation"
 	y.BackgroundTransparency = 1
 	y.Parent = an
 	y.ClipsDescendants = true
@@ -22994,72 +23018,85 @@ if aw then av(aw,"mobilePos") end
 	local ax=a.cy()(ar)
 	local ay=setmetatable({},{__mode="k"})
 	local az,aA={}
-local aB=0
-	local function aC()
+local aB = a.b()
+	local aC = aB.Expires
+	if aC then
+		local aD = ar:FindFirstChild("UniverseKeyCountdown", true)
+		local aE = false
+		local function aF()
+			local b = DateTime.now().UnixTimestampMillis
+			local c = math.floor(b / 1000)
+			local d = not aj.English()
+			local e = aB.countdown(aC, c, d)
+			if aD then aD.Text = e end
+			ap("access_status", (if d then "Ключ · " else "Key · ") .. e)
+
+if not aE and aC > c then
+				aE = true
+				task.delay(1 - b % 1000 / 1000, function()
+					aE = false
+					if ar.Parent then aF() end
+				end)
+			end
+		end
+		aj.Watch(ar, aF)
+	end
+	local function aD()
 		ax()
 		an()
 		ao(aq)
-		local aD=not aj.English()
-		if os.clock()>=aB then
-			aB=os.clock()+15
-			local aE=a.b()
-.Expires
-			if aE then
-				local aF=math.max(0,math.ceil((aE-os.time())/60))
-				local b=if aE==0 then (if aD then "Бессрочно" else "Permanent") elseif aF==0 then (if aD then "Истёк" else "Expired") else string.format("%dd %dh %dm",math.floor(aF/1440),math.floor(aF/60)%24,aF%60)
-				ap("access_status",(if aD then "Доступ · " else "Access · ")..b)
-			end
+		local aE=not aj.English()
+		local aF=ae.Rate*60
+		local b=if ac.autofarm and os.clock()-ae.Updated<3 then aj.Text(ae.Kind) else "—"
+		local c=if ae.ActiveBoost then "boost · "..ae.ActiveBoost elseif ae.Kind=="Field" then (if aE then "обход поля" else "sweep") else (if aE then "приоритет и время" else "priority & time")
+		local d=ae.Route[1]
+		if b=="—" then c=if aE then "ожидание" else "idle"
+		elseif ae.Kind=="Bear Morph" then c=if aE then "обновление морфа" else "refresh morph"
+		elseif ae.Kind=="Token Link" then c=if aE then "сбор цепочкой" else "link pickups"
+		elseif ae.Kind=="Detour" then c=if aE then "обход препятствия" else "obstacle"
+		elseif ae.Kind=="Field" and d and ae.ForecastTarget==d then c=if aE then "прогноз появления" else "spawn forecast"
+		elseif ae.Kind=="Field" and ae.BeeTarget==d and d then c=if aE then "прогноз пчёл" else "bee prediction"
+		elseif ae.TargetPos==d and d and ae.TargetEnd then
+			c=string.format("%.1f",ae.TravelSeconds or 0)..(if aE then " с в пути · " else "s ETA · ")..math.max(0,math.ceil(ae.TargetEnd-ae.Updated))..(if aE then " с до исчезновения" else "s remaining")
 		end
-		local aE=ae.Rate*60
-		local aF=if ac.autofarm and os.clock()-ae.Updated<3 then aj.Text(ae.Kind) else "—"
-		local b=if ae.ActiveBoost then "boost · "..ae.ActiveBoost elseif ae.Kind=="Field" then (if aD then "обход поля" else "sweep") else (if aD then "приоритет и время" else "priority & time")
-		local c=ae.Route[1]
-		if aF=="—" then b=if aD then "ожидание" else "idle"
-		elseif ae.Kind=="Bear Morph" then b=if aD then "обновление морфа" else "refresh morph"
-		elseif ae.Kind=="Token Link" then b=if aD then "сбор цепочкой" else "link pickups"
-		elseif ae.Kind=="Detour" then b=if aD then "обход препятствия" else "obstacle"
-		elseif ae.Kind=="Field" and c and ae.ForecastTarget==c then b=if aD then "прогноз появления" else "spawn forecast"
-		elseif ae.Kind=="Field" and ae.BeeTarget==c and c then b=if aD then "прогноз пчёл" else "bee prediction"
-		elseif ae.TargetPos==c and c and ae.TargetEnd then
-			b=string.format("%.1f",ae.TravelSeconds or 0)..(if aD then " с в пути · " else "s ETA · ")..math.max(0,math.ceil(ae.TargetEnd-ae.Updated))..(if aD then " с до исчезновения" else "s remaining")
-		end
-		local d=aF.." · "..b
-		if aA~=d then
-			aA=d
-			table.insert(az,1,d)
+		local e=b.." · "..c
+		if aA~=e then
+			aA=e
+			table.insert(az,1,e)
 			az[4]=nil
 			ap("decision_log",table.concat(az,"\n"))
 		end
-		ap("income_forecast",ak(aE)..(if aD then "/ч   " else "/h   ")..ak(aE*24)..(if aD then "/сут   " else "/d   ")..ak(aE*168)..(if aD then "/нед" else "/wk"))
+		ap("income_forecast",ak(aF)..(if aE then "/ч   " else "/h   ")..ak(aF*24)..(if aE then "/сут   " else "/d   ")..ak(aF*168)..(if aE then "/нед" else "/wk"))
 		at.Visible=ac.farm_hud
 		if at.Visible then
-			local e=ac.hud_compact
-			local g=if e then 210 else 244
-			at.Size=UDim2.fromOffset(g,if e then 34 else 50)
-			au.Scale=math.min(ac.hud_scale/100,math.max(.5,(ar.AbsoluteSize.X-12)/g))
+			local g=ac.hud_compact
+			local h=if g then 210 else 244
+			at.Size=UDim2.fromOffset(h,if g then 34 else 50)
+			au.Scale=math.min(ac.hud_scale/100,math.max(.5,(ar.AbsoluteSize.X-12)/h))
 			at.BackgroundTransparency=ac.hud_opacity/100
-			local h=ak(aE)..(if aD then " мёда/ч" else " honey/h")
-			local i=if ac.hud_fps then "   ·   "..ad.Performance.FPS.." FPS" else ""
-			at.Text=if e then h..i else (af.FieldName or ac.field).." · "..aF.."\n"..h..i
+			local i=ak(aF)..(if aE then " мёда/ч" else " honey/h")
+			local j=if ac.hud_fps then "   ·   "..ad.Performance.FPS.." FPS" else ""
+			at.Text=if g then i..j else (af.FieldName or ac.field).." · "..b.."\n"..i..j
 		end
 		if ac.rare_alert and af.Notify then
-			for e,g in ai.TokensIdMap do
-				if al[g.PriorityName] and not ay[g] then
-					ay[g]=true
-					af.Notify(g.PriorityName,g.Field or "—",{Type="success"})
+			for g,h in ai.TokensIdMap do
+				if al[h.PriorityName] and not ay[h] then
+					ay[h]=true
+					af.Notify(h.PriorityName,h.Field or "—",{Type="success"})
 				end
 			end
 		end
 	end
 	task.spawn(function()
 		while ar.Parent do
-			local aD,aE=pcall(aC)
-			if not aD then warn("Universe HUD",aE) end
-			task.wait(if not aD or not ac.autofarm then 1.5 elseif ac.perf_slow or ad.Limited(ac) then 1 else 0.5)
+			local aE,aF=pcall(aD)
+			if not aE then warn("Universe HUD",aF) end
+			task.wait(if not aE or not ac.autofarm then 1.5 elseif ac.perf_slow or ad.Limited(ac) then 1 else 0.5)
 		end
 	end)
 end
-end a.cz=function()local ab=a.cache.cz if not ab then ab={c=aa()}a.cache.cz=ab end return ab.c end end do local function aa()return {
+end a.cz=function()local ab=a.cache.cz if not ab then ab={c=aa()}a.cache.cz=ab end return ab.c end end do local function aa()
+return {
 	BlueHQ = Vector3.new(282, 5, 83),
 	RedHQ = Vector3.new(-325, 21, 197),
 	GummyBearShop = Vector3.new(273, 25270, -785),

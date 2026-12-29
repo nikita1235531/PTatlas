@@ -29,4 +29,20 @@ function policy.check(records, id, digest, now)
 	return "ok"
 end
 
+function policy.countdown(expires, now, ru)
+	if expires == 0 then
+		return if ru then "Бессрочно" else "Permanent"
+	end
+	local seconds = math.ceil(expires - now)
+	if seconds <= 0 then
+		return if ru then "Срок истёк" else "Expired"
+	end
+	local clock =
+		string.format("%02d:%02d:%02d", math.floor(seconds / 3600) % 24, math.floor(seconds / 60) % 60, seconds % 60)
+	if seconds < 86400 then
+		return clock
+	end
+	return math.floor(seconds / 86400) .. (if ru then "д " else "d ") .. clock
+end
+
 return policy
