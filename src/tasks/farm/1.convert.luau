@@ -286,7 +286,9 @@ Manager.Add("convert", function(context, rbc: boolean?)
 
 	while should_convert(nil, true) and RunService.Heartbeat:Wait() do
 		if context.Cancelled or context.Cancelled2 or not StateConfig.autofarm then return false end
-		if not Move(Player.SpawnPos.Value.Position, "Hive") then
+		-- Match the walking arrival radius before Move can start another flight.
+		const spawn = Player.SpawnPos.Value.Position
+		if (State.Root.Position - spawn).Magnitude > 9 and not Move(spawn, "Hive") then
 			return false
 		end
 

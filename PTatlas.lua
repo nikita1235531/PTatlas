@@ -69339,7 +69339,9 @@ d.Status(true, "Converting", if aH then "honey for rbc" else b)
 
 while aE(nil, true) and as.Heartbeat:Wait() do
 		if aG.Cancelled or aG.Cancelled2 or not af.autofarm then return false end
-		if not am(at.SpawnPos.Value.Position, "Hive") then
+
+const e = at.SpawnPos.Value.Position
+		if (an.Root.Position - e).Magnitude > 9 and not am(e, "Hive") then
 			return false
 		end
 
@@ -69348,13 +69350,13 @@ if af.convert_balloon and af.convert_enzymes and ah().HiveBalloon then
 		end
 
 if af.convert_cool_breeze and not ag.GetBuffInfo"Cool Breeze"then
-			const e = ah()
-			const g = e.PlayerActiveTimes
-			const h = workspace:GetServerTimeNow()
+			const g = ah()
+			const h = g.PlayerActiveTimes
+			const i = workspace:GetServerTimeNow()
 
-if not a.aN().Protected(af,"Snowflake",e.Eggs.Snowflake or 0) and (not g.Snowflake or h - g.Snowflake> 3) then
+if not a.aN().Protected(af,"Snowflake",g.Eggs.Snowflake or 0) and (not h.Snowflake or i - h.Snowflake> 3) then
 				ag.Event.PlayerActivesCommand{ Name = "Snowflake" }
-g.Snowflake= h
+h.Snowflake= i
 			end
 		end
 
