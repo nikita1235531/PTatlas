@@ -256,11 +256,9 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	text(bosses, "Boss Timers", 12, 5, 160, 12, true)
 	for i, boss in Overview.Bosses do
 		const y = 24 + 18 * (i - 1)
-		const dot = block(bosses, Utils.Ice, 1)
-		dot.Position = UDim2.fromOffset(13, y + 5)
-		dot.Size = UDim2.fromOffset(5, 5)
-		const bossTitle = text(bosses, boss[1], 26, y, 139, 11)
-		bossTitle.Size = UDim2.new(1, -123, 0, 16)
+		require("@s/library/elements/boss_icon")(bosses, i, 11, y + 2)
+		const bossTitle = text(bosses, boss[1], 31, y, 139, 11)
+		bossTitle.Size = UDim2.new(1, -127, 0, 16)
 		const value = bind(text(bosses, "—", 0, y, 80, 11, true), `home_boss_{i}`)
 		value.Position = UDim2.new(1, -92, 0, y)
 		value.TextXAlignment = Enum.TextXAlignment.Right

@@ -216,7 +216,16 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 				local kind: Types.SearchKind
 
 				if item.Kind == "label" then
-					if item.ID and item.ID:match("^planter_growth_%d+$") then
+					if item.ID and item.ID:match("^boss_timer_%d+$") then
+                        local row = Instance.new("Frame")
+                        row.BackgroundTransparency = 1
+                        row.Size = UDim2.new(1,-10,0,17)
+                        require("@s/library/elements/boss_icon")(row,tonumber(item.ID:match("%d+$")),0,2)
+                        local label = CreateLabel(row,item.Text,item.ID,item.Options)
+                        label.Position = UDim2.fromOffset(20,0)
+                        label.Size = UDim2.new(1,-20,1,0)
+                        row.Parent = folder.Box
+                    elseif item.ID and item.ID:match("^planter_growth_%d+$") then
 						require("@s/library/features/planter_row")(folder.Box, item.ID)
 					elseif item.ID and item.ID:match("^diag_row_%d+$") then
 						local label = CreateLabel(folder.Box, "")
