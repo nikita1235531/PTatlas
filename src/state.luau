@@ -54,6 +54,7 @@ export type Context = {
 	OneSprinkler: boolean?,
 	XFlame: boolean?,
 	CenterFarm: boolean?,
+	Puff: boolean?,
 	Range: number?,
 	Origin: Vector3?,
 	Loot2: boolean?,

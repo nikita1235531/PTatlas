@@ -6,6 +6,12 @@ const CheckRange = require("@s/tasks/farm/check_range")
 
 -- Run before the first reorderable pickup. Keep hazards and special objectives independent.
 Manager.Add("center", function(context)
+	if context.Puff then
+		if not context.Avoid and not context.Loot and not CheckRange(State.Root.Position, context.Origin, 8) then
+			WalkCenter(context, true)
+		end
+		return not context.Cancelled and not context.Cancelled2
+	end
 	if not Config.center_only or context.Loot or context.IgnoreField or context.Avoid
 		or context.Origin or context.Range or context.ComboField then return true end
 	const area = State.FarmArea

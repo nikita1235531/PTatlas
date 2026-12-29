@@ -8,6 +8,13 @@ local Remotes=require("@s/remotes")
 local Policy=require("@s/features/opportunities")
 local nextScan,choice,source=0,nil,nil
 local selectedPuff,capped=false,false
+local stemPos,lootUntil=nil,0
+local function nearby(pos,radius)
+	local root=State.Root
+	if not root or not pos then return false end
+	local d=root.Position-pos
+	return math.abs(d.Y)<24 and d.X*d.X+d.Z*d.Z<=radius*radius
+end
 local function full()
 	local buff=Remotes.GetBuffTile("Puffshroom Blessing")
 	return buff~=nil and (tonumber(buff.Combo) or 0)>=100
@@ -17,7 +24,9 @@ local function position(obj)
 	if obj:IsA("Attachment") then return obj.WorldPosition end
 end
 local function scan()
-	local best=-1
+	local best,bestDistance=-1,math.huge
+	local current=selectedPuff and source
+	stemPos=nil
 	choice,source,selectedPuff=nil,nil,false
 	local objectives={}
 	if not capped and cfg.quest_enabled and cfg.quest_puffs then
@@ -38,14 +47,22 @@ local function scan()
 				if child:IsA("TextLabel") then table.insert(labels,child.Text) end
 			end
 			local description=table.concat(labels," ")
-			local score=Policy.Score(cfg,field,description)
+			local engaged=obj==current and nearby(pos,16)
+			local score=Policy.Score(cfg,field,description,engaged)
 			if score and #objectives>0 then
 				local match=false
 				for _,goal in objectives do if not goal.Field or goal.Field==field then match=true break end end
 				if match then score+=20000 elseif not cfg.puffs_enabled then score=nil end
 			end
 			if score and cfg.puffs_maintain and State.FieldName==field then score+=500 end
-			if score and score>best then best,choice,source=score,field,obj end
+			if score then
+				-- Keep working on a nearby target, but respect quest and field priorities.
+				if engaged then score+=1000 end
+				local distance=if State.Root then (State.Root.Position-pos).Magnitude else 0
+				if score>best or score==best and distance<bestDistance then
+					best,bestDistance,choice,source,stemPos=score,distance,field,obj,pos
+				end
+			end
 		end
 		selectedPuff=choice~=nil
 	end
@@ -75,22 +92,48 @@ local function scan()
 end
 -- Stop even if a walk or flight to a mushroom is still in progress.
 require("@s/core/listeners").Add("puffCap",require("@s/services").RunService.Heartbeat:Connect(function()
-	if selectedPuff and State.Task1 and State.Task1.Name=="guiding" and full() then
+	if selectedPuff and State.Task1 and State.Task1.Name=="guiding" then
+		if not full() then
+			if not source.Parent and lootUntil==0 then
+				State.Context.Cancelled,State.Context.Cancelled2=true,true
+			end
+			return
+		end
+		lootUntil=0
 		choice,source,selectedPuff,nextScan=nil,nil,false,0
 		State.Context.Cancelled,State.Context.Cancelled2=true,true
 	end
 end))
-Manager.Add("guiding",function()
+Manager.Add("guiding",function(context)
+	context=context or State.Context
 	if not (cfg.guiding or cfg.puffs_enabled or cfg.quest_enabled and cfg.quest_puffs or cfg.winds_farm or cfg.gummy_beacon) or Remotes.InRoboRound() then return true end
 	local now=os.clock()
 	local limit=full()
 	if limit~=capped then capped,nextScan=limit,0 end
+	if selectedPuff and not source.Parent then
+		-- Drops arrive after the model disappears. Never travel back for remote kills.
+		if not limit and nearby(stemPos,22) and Field.Find(State.Root.Position)==choice then
+			if lootUntil==0 then lootUntil=now+3 end
+			if now<lootUntil then
+				if choice~=State.FieldName then Field.Set(choice,true,true) end
+				context.Origin,context.Range,context.CenterFarm=stemPos,26,true
+				context.Loot,context.Loot2,context.IgnoreFlower=true,true,true
+				context.IgnoreSprinklers,context.IgnoreConvert,context.IgnoreMats=true,true,true
+				return "farm"
+			end
+		end
+		lootUntil,nextScan=0,0
+	end
 	if now>=nextScan or source and not source.Parent then
 		nextScan=now+(if cfg.perf_slow then 2 else 0.75)
 		scan()
 	end
 	if not choice or not source or not source.Parent then return true end
 	if choice~=State.FieldName then Field.Set(choice,true,true) end
+	if selectedPuff then
+		context.Puff,context.CenterFarm,context.OneSprinkler=true,true,true
+		context.Origin,context.Range=stemPos,12
+	end
 	return "farm"
 end)
 Manager.EnabledTasks.guiding=true

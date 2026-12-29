@@ -1,7 +1,7 @@
 local ranks={common=1,rare=2,epic=3,legendary=4,mythic=5}
 local function puff(description)
 	local s=description:lower():gsub("<.->","")
-	local lvl=tonumber(s:match("lvl%.?%s*(%d+)") or s:match("level%s*(%d+)"))
+	local lvl=tonumber(s:match("lv[l]?%.?%s*(%d+)") or s:match("level%s*(%d+)"))
 	local minutes,seconds=s:match("(%d+):(%d%d)")
 	local left=if minutes then tonumber(minutes)*60+tonumber(seconds) else tonumber(s:match("(%d+)%s*s%f[%A]"))
 	local rarity=1
@@ -9,10 +9,10 @@ local function puff(description)
 	return lvl,left,rarity
 end
 
-local function score(cfg,field,description)
+local function score(cfg,field,description,engaged)
 	if cfg.puffs_fields_bl[field] then return end
 	local lvl,left,rarity=puff(description)
-	if not lvl or lvl<cfg.puffs_min_lvl or lvl>cfg.puffs_max_lvl or not left or left<cfg.puffs_min_time then return end
+	if not lvl or lvl<cfg.puffs_min_lvl or lvl>cfg.puffs_max_lvl or not left or left<=0 or (not engaged and left<cfg.puffs_min_time) then return end
 	if rarity<(ranks[cfg.puffs_min_rarity:lower()] or 1) then return end
 	return (if cfg.puffs_priority_fields[field] then 10000 else 0)
 		+(if cfg.puffs_high_lvl_priority then lvl*10+rarity else rarity*100+lvl)

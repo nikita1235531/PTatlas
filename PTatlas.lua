@@ -12052,7 +12052,7 @@ end a.bh=function()local ab=a.cache.bh if not ab then ab={c=aa()}a.cache.bh=ab e
 local ab={common=1,rare=2,epic=3,legendary=4,mythic=5}
 local function ac(ad)
 	local ae=ad:lower():gsub("<.->","")
-	local af=tonumber(ae:match"lvl%.?%s*(%d+)"or ae:match"level%s*(%d+)")
+	local af=tonumber(ae:match"lv[l]?%.?%s*(%d+)"or ae:match"level%s*(%d+)")
 	local ag,ah=ae:match"(%d+):(%d%d)"
 local ai=if ag then tonumber(ag)*60+tonumber(ah) else tonumber(ae:match"(%d+)%s*s%f[%A]")
 	local aj=1
@@ -12060,13 +12060,13 @@ local ai=if ag then tonumber(ag)*60+tonumber(ah) else tonumber(ae:match"(%d+)%s*
 	return af,ai,aj
 end
 
-local function ad(ae,af,ag)
+local function ad(ae,af,ag,ah)
 	if ae.puffs_fields_bl[af] then return end
-	local ah,ai,aj=ac(ag)
-	if not ah or ah<ae.puffs_min_lvl or ah>ae.puffs_max_lvl or not ai or ai<ae.puffs_min_time then return end
-	if aj<(ab[ae.puffs_min_rarity:lower()] or 1) then return end
+	local ai,aj,ak=ac(ag)
+	if not ai or ai<ae.puffs_min_lvl or ai>ae.puffs_max_lvl or not aj or aj<=0 or (not ah and aj<ae.puffs_min_time) then return end
+	if ak<(ab[ae.puffs_min_rarity:lower()] or 1) then return end
 	return (if ae.puffs_priority_fields[af] then 10000 else 0)
-		+(if ae.puffs_high_lvl_priority then ah*10+aj else aj*100+ah)
+		+(if ae.puffs_high_lvl_priority then ai*10+ak else ak*100+ai)
 end
 
 local function ae(af,ag,ah,ai)
@@ -61570,66 +61570,83 @@ local ah=a.h()
 local ai=a.bi()
 local aj,ak,al=0
 local am,an=false,false
-local function ao()
-	local ap=ah.GetBuffTile"Puffshroom Blessing"
-return ap~=nil and (tonumber(ap.Combo) or 0)>=100
+local ap,ao=0
+local function aq(ar,as)
+	local at=ae.Root
+	if not at or not ar then return false end
+	local au=at.Position-ar
+	return math.abs(au.Y)<24 and au.X*au.X+au.Z*au.Z<=as*as
 end
-local function ap(aq)
-	if aq:IsA"BasePart"or aq:IsA"Model"then return aq:GetPivot().Position end
-	if aq:IsA"Attachment"then return aq.WorldPosition end
+local function ar()
+	local as=ah.GetBuffTile"Puffshroom Blessing"
+return as~=nil and (tonumber(as.Combo) or 0)>=100
 end
-local function aq()
-	local ar=-1
-ak,al,am=nil,nil,false
-	local as={}
+local function as(at)
+	if at:IsA"BasePart"or at:IsA"Model"then return at:GetPivot().Position end
+	if at:IsA"Attachment"then return at.WorldPosition end
+end
+local function at()
+	local au,av=-1,math.huge
+	local aw=am and al
+	ao=nil
+	ak,al,am=nil,nil,false
+	local ay={}
 	if not an and ad.quest_enabled and ad.quest_puffs then
-		local at=a.z()
-		at.Refresh()
-		as=at.State.Puffshrooms
+		local az=a.z()
+		az.Refresh()
+		ay=az.State.Puffshrooms
 	end
-	if not an and (ad.puffs_enabled or #as>0) then
-		local at=workspace:FindFirstChild"Happenings"
-local au=(at and at:FindFirstChild"Puffshrooms") or workspace:FindFirstChild"Puffshrooms"
-for av,aw in if au then au:GetChildren() else {} do
-			local ay=aw:FindFirstChild("Puffball Stem",true)
-			local az=ap(ay or aw)
-			local aA=az and af.Find(az)
-			if not aA or not af.FieldNames[aA] then continue end
-			local aB={aw.Name}
-			for aC,aD in aw:GetDescendants() do
-				if aD:IsA"TextLabel"then table.insert(aB,aD.Text) end
+	if not an and (ad.puffs_enabled or #ay>0) then
+		local az=workspace:FindFirstChild"Happenings"
+local aA=(az and az:FindFirstChild"Puffshrooms") or workspace:FindFirstChild"Puffshrooms"
+for aB,aC in if aA then aA:GetChildren() else {} do
+			local aD=aC:FindFirstChild("Puffball Stem",true)
+			local aE=as(aD or aC)
+			local aF=aE and af.Find(aE)
+			if not aF or not af.FieldNames[aF] then continue end
+			local b={aC.Name}
+			for c,d in aC:GetDescendants() do
+				if d:IsA"TextLabel"then table.insert(b,d.Text) end
 			end
-			local aC=table.concat(aB," ")
-			local aD=ai.Score(ad,aA,aC)
-			if aD and #as>0 then
-				local aE=false
-				for aF,b in as do if not b.Field or b.Field==aA then aE=true break end end
-				if aE then aD+=20000 elseif not ad.puffs_enabled then aD=nil end
+			local c=table.concat(b," ")
+			local d=aC==aw and aq(aE,16)
+			local e=ai.Score(ad,aF,c,d)
+			if e and #ay>0 then
+				local f=false
+				for g,h in ay do if not h.Field or h.Field==aF then f=true break end end
+				if f then e+=20000 elseif not ad.puffs_enabled then e=nil end
 			end
-			if aD and ad.puffs_maintain and ae.FieldName==aA then aD+=500 end
-			if aD and aD>ar then ar,ak,al=aD,aA,aw end
+			if e and ad.puffs_maintain and ae.FieldName==aF then e+=500 end
+			if e then
+
+if d then e+=1000 end
+				local f=if ae.Root then (ae.Root.Position-aE).Magnitude else 0
+				if e>au or e==au and f<av then
+					au,av,ak,al,ao=e,f,aF,aC,aE
+				end
+			end
 		end
 		am=ak~=nil
 	end
 	if not ak and (ad.gummy_beacon or ad.winds_farm) then
-		local at=workspace:GetServerTimeNow()
-		for au in af.FieldNames do
-			local av=ad.winds_farm and not ad.winds_fields_bl[au] and ah.GetBuffTile(au.." Winds")
-			local aw=ad.gummy_beacon and not ad.gummy_beacon_fields_bl[au] and ah.GetBuffTile(au.." Gummy Beacon")
-			local ay=aw or av
-			if ay and ay.TimerStart+ay.TimerDur>at then
-				ak,al=au,workspace.FlowerZones:FindFirstChild(au)
+		local az=workspace:GetServerTimeNow()
+		for aA in af.FieldNames do
+			local aB=ad.winds_farm and not ad.winds_fields_bl[aA] and ah.GetBuffTile(aA.." Winds")
+			local aC=ad.gummy_beacon and not ad.gummy_beacon_fields_bl[aA] and ah.GetBuffTile(aA.." Gummy Beacon")
+			local aD=aC or aB
+			if aD and aD.TimerStart+aD.TimerDur>az then
+				ak,al=aA,workspace.FlowerZones:FindFirstChild(aA)
 				break
 			end
 		end
 	end
 	if not ak and ad.guiding then
-		for at,au in ag.Guiding do
-			if not at.Parent then continue end
-			local av=ap(at)
-			local aw=au.Field or av and af.Find(av)
-			if aw and af.FieldNames[aw] and not ad.guidingfieldsbl[aw] then
-				ak,al=aw,at
+		for az,aA in ag.Guiding do
+			if not az.Parent then continue end
+			local aB=as(az)
+			local aC=aA.Field or aB and af.Find(aB)
+			if aC and af.FieldNames[aC] and not ad.guidingfieldsbl[aC] then
+				ak,al=aC,az
 				break
 			end
 		end
@@ -61638,22 +61655,48 @@ end
 a.d()
 .Add("puffCap",a.a()
 .RunService.Heartbeat:Connect(function()
-	if am and ae.Task1 and ae.Task1.Name=="guiding" and ao() then
+	if am and ae.Task1 and ae.Task1.Name=="guiding" then
+		if not ar() then
+			if not al.Parent and ap==0 then
+				ae.Context.Cancelled,ae.Context.Cancelled2=true,true
+			end
+			return
+		end
+		ap=0
 		ak,al,am,aj=nil,nil,false,0
 		ae.Context.Cancelled,ae.Context.Cancelled2=true,true
 	end
 end))
-ab.Add("guiding",function()
+ab.Add("guiding",function(au)
+	au=au or ae.Context
 	if not (ad.guiding or ad.puffs_enabled or ad.quest_enabled and ad.quest_puffs or ad.winds_farm or ad.gummy_beacon) or ah.InRoboRound() then return true end
-	local ar=os.clock()
-	local as=ao()
-	if as~=an then an,aj=as,0 end
-	if ar>=aj or al and not al.Parent then
-		aj=ar+(if ad.perf_slow then 2 else 0.75)
-		aq()
+	local av=os.clock()
+	local aw=ar()
+	if aw~=an then an,aj=aw,0 end
+	if am and not al.Parent then
+
+if not aw and aq(ao,22) and af.Find(ae.Root.Position)==ak then
+			if ap==0 then ap=av+3 end
+			if av<ap then
+				if ak~=ae.FieldName then af.Set(ak,true,true) end
+				au.Origin,au.Range,au.CenterFarm=ao,26,true
+				au.Loot,au.Loot2,au.IgnoreFlower=true,true,true
+				au.IgnoreSprinklers,au.IgnoreConvert,au.IgnoreMats=true,true,true
+				return "farm"
+			end
+		end
+		ap,aj=0,0
+	end
+	if av>=aj or al and not al.Parent then
+		aj=av+(if ad.perf_slow then 2 else 0.75)
+		at()
 	end
 	if not ak or not al or not al.Parent then return true end
 	if ak~=ae.FieldName then af.Set(ak,true,true) end
+	if am then
+		au.Puff,au.CenterFarm,au.OneSprinkler=true,true,true
+		au.Origin,au.Range=ao,12
+	end
 	return "farm"
 end)
 ab.EnabledTasks.guiding=true
@@ -67567,7 +67610,9 @@ if not ad.GummyLeave() then
 		return false
 	end
 
-if aj == "Coconut Field" then
+if ag.Puff and ag.Origin and a.k().State.route_tween then
+		ak = Vector3.new(ag.Origin.X, ak.Y, ag.Origin.Z)
+	elseif aj == "Coconut Field" then
 		ak += Vector3.new(0, 0, -10)
 	end
 
@@ -67984,7 +68029,7 @@ return function(ag, ah)
 		ao += ae[af] * am
 	end
 	local ap, aq, as = math.huge, os.clock(), 0.1
-	while ab.Active and ac.autofarm and ac.center_only and ab.Root == ai and ab.Humanoid == aj and ab.FieldName == ak
+	while ab.Active and ac.autofarm and (ac.center_only or ag.Puff) and ab.Root == ai and ab.Humanoid == aj and ab.FieldName == ak
 		and not ag.Cancelled and not ag.Cancelled2 and aj.Health > 0 and aj.WalkSpeed > 0 do
 		const at = (ao - ai.Position) * an
 		const au = at.Magnitude
@@ -68011,6 +68056,12 @@ const ae = a.ep()
 const af = a.cZ()
 
 ab.Add("center", function(ag)
+	if ag.Puff then
+		if not ag.Avoid and not ag.Loot and not af(ac.Root.Position, ag.Origin, 8) then
+			ae(ag, true)
+		end
+		return not ag.Cancelled and not ag.Cancelled2
+	end
 	if not ad.center_only or ag.Loot or ag.IgnoreField or ag.Avoid
 		or ag.Origin or ag.Range or ag.ComboField then return true end
 	const ah = ac.FarmArea
