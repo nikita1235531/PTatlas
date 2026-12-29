@@ -53,4 +53,8 @@ for _, item in items do
 	if item.Kind == "switch" then assert(config.State[item.ID] == true,item.ID) end
 end
 assert(updates == 3*(#items-2))
+assert(profiles.ImportJSON('{"planters_nectar_harvest_at_percentage":true}',"atlas"))
+assert(config.State.planters_nectar_harvest_atpercentage)
+assert(profiles.ImportJSON('{"planters_nectar_harvest_at_percentage":true,"planters_nectar_harvest_atpercentage":false}',"both"))
+assert(not config.State.planters_nectar_harvest_atpercentage)
 print(#items-2,"boolean config keys, update events and profile roundtrip passed")

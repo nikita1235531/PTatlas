@@ -6,6 +6,8 @@ local field = { TokenLink = {}, TreatToken = {}, Token = {}, BuffToken = {}, Pri
 local records = {}
 local chosen, selectToken
 local modules = {
+	["@s/utils/constants/priority_items"] = require("../../src/utils/constants/priority_items"),
+	["@s/utils/constants/always_tokens"] = require("../../src/utils/constants/always_tokens"),
 	["@s/features/ai/strategy"] = require("../../src/features/ai/strategy"),
 	["@s/utils/constants/bear_morph"] = require("../../src/utils/constants/bear_morph"),
 	["@s/types"] = {},
@@ -61,6 +63,7 @@ local function loadModule(path)
 	return run()
 end
 local catalog = loadModule("src/utils/constants/priority_tokens.luau")
+for _,item in modules["@s/utils/constants/priority_items"] do assert(catalog.Identify(item.Icon), item.Name) end
 print("Built-in tokens", #catalog.Choices)
 local bears = modules["@s/utils/constants/bear_morph"]
 local variants = 0
@@ -162,3 +165,8 @@ local legacy={priority_tokens={["#4520739302"]=true},token_order="Focus|#4520739
 catalog.Migrate(legacy)
 assert(legacy.priority_tokens["Mythic Egg"] and not legacy.priority_tokens["#4520739302"])
 assert(legacy.token_order=="Focus|Mythic Egg")
+
+local imported={priority_tokens={["Smile Token"]=true,["#8054996680"]=true},token_order="Smile Token|#8054996680"}
+catalog.Migrate(imported)
+assert(imported.priority_tokens[catalog.Identify("5877939956")] and imported.priority_tokens["Smooth Dice"])
+assert(imported.token_order==catalog.Identify("5877939956").."|Smooth Dice")

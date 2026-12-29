@@ -22,6 +22,20 @@ pcall(function()
 end)
 const PlanterClient = require(ReplicatedStorage.LocalPlanters)
 const LocalPlanters = PlanterClient.CheckForNearbyHarvestablePlanters
+-- Keep live references for Atlas harvest confirmation, but never include other players' pots.
+const function GetPlanters()
+	const raw = debug.getupvalue(LocalPlanters, 1)
+	assert(type(raw) == "table", "Planter list unavailable")
+	local own = {}
+	for _, planter in raw do
+		if type(planter) == "table" and planter.IsMine == true and planter.Active ~= false then
+			assert(planter.ActorID and planter.Type and planter.Pos and type(planter.GrowthPercent) == "number",
+				"Incomplete planter data")
+			table.insert(own, planter)
+		end
+	end
+	return own
+end
 const function InRoboRound()
 	local check = require(ReplicatedStorage.ClientStatTools).CheckIfRoboBearChallengeRoundIsRunning
 	return check and check() or false
@@ -189,6 +203,7 @@ return {
 	--for planters upvalue
 	PlanterTypes = PlanterTypes,
 	LocalPlanters = LocalPlanters,
+	GetPlanters = GetPlanters,
 	PromptCollect = PlanterClient.PromptCollect,
 	InRoboRound = InRoboRound,
 

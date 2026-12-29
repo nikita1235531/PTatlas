@@ -168,6 +168,10 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 	-- stylua: ignore end
 
 	require("@s/utils/constants/priority_tokens").Migrate(content)
+	-- Atlas 3830876 spells this key differently. Keep existing Universe values.
+	if content.planters_nectar_harvest_atpercentage == nil then
+		content.planters_nectar_harvest_atpercentage = content.planters_nectar_harvest_at_percentage
+	end
 	if loaded_name then
 		State.ActiveConfig = loaded_name
 	end

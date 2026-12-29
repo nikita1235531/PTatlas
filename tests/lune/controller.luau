@@ -40,6 +40,7 @@ load("utils/format")
 local config = load("core/config")
 config.GenerateDefaults({load("ui_schema/12.ai")})
 load("features/ai/presets")(config)
+config.Set("ai_enabled",true)
 config.State.smart_hive = true
 config.State.autofarm = true
 config.GetUpdateEvent = function(k) return function(value) labels[k]=value end end

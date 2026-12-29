@@ -364,6 +364,10 @@ const function Refresh()
 
 	table.sort(list, compare)
 	table.sort(priority,compare)
+	-- Reserve limited planter slots for item and token quests before nectar.
+	table.sort(planters, function(a, b)
+		return a.Type ~= "Planter Nectar" and b.Type == "Planter Nectar"
+	end)
 	last_refresh = os.clock()
 end
 

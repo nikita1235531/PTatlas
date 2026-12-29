@@ -351,6 +351,13 @@ Manager.Add("planters", function(context)
 	if stopped(context) then return false end
 	local resumed=resume(context,list,actors,now)
 	if resumed~=nil then return resumed end
+	if cfg.atlas_planters and not (cfg.planters_enabled and cfg.planters_rewards_enabled) then
+		if incomplete or not next(Remotes.PlanterTypes) then
+			status("No local planters found",5)
+			return true
+		end
+		return require("@s/features/atlas/planters/run")(context,active or {},status)
+	end
 	local pot
 	for id, candidate in list do
 		if now >= (retry[id] or 0) and ready(candidate,active) and (not pot or candidate.percent > pot.percent) then
@@ -492,7 +499,7 @@ local function refresh()
 	if not enabled() then status("Auto harvest off") end
 end
 Policy.Bind(Config,refresh)
-for _,id in {"planters_enabled","planters_method","quest_allowed_planters","quest_planters_ignore_smoking","quest_planters"} do
+for _,id in {"atlas_planters","planters_enabled","planters_method","quest_allowed_planters","quest_planters_ignore_smoking","quest_planters"} do
 	Config.OnChange(id,refresh)
 end
 if Config.Subscribe then Config.Subscribe("quest_enabled",refresh) end

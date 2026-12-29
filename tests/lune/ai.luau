@@ -68,6 +68,8 @@ local schema = loadModule("ui_schema/12.ai")
 local config = loadModule("core/config")
 config.GenerateDefaults({ schema })
 local cfg = config.State
+assert(cfg.ai_enabled == false and cfg.atlas_extended == false)
+config.Set("ai_enabled", true)
 register(config)
 local screen = { Destroying = event() }
 loadModule("features/ai/graphics")(screen)

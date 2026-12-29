@@ -117,13 +117,15 @@ const NECTARS = {
 
 return UI.Tab("Planters", "rbxassetid://10747362748", {
 	UI.Folder("Planters", {
-		UI.Switch("Replant automatically", "pot_repeat", false),
-		UI.Switch("Maintain five nectars", "pot_all", false),
+		UI.Switch("Replant automatically", "pot_repeat", false, {ShowIf={Id="atlas_planters",Value=false}}),
+		UI.Switch("Maintain five nectars", "pot_all", false, {ShowIf={Id="atlas_planters",Value=false}}),
 
 		UI.Label("Planter forecast"),
 		UI.Label("", "pot_eta"),
 		UI.Switch("Auto Planters", "planters_enabled", false),
-		UI.Switch("Harvest all at 100%", "planters_full", true),
+		UI.Switch("Atlas planter rules", "atlas_planters", false),
+		UI.Label("Monthly rewards use Universe rules", nil, { ShowIf = {Id="atlas_planters"} }),
+		UI.Switch("Harvest all at 100%", "planters_full", true, {ShowIf={Id="atlas_planters",Value=false}}),
 		UI.Label("", "planter_status"),
 		UI.Dropdown("Method", "planters_method", { "Manual", "Nectar", "Cycles" }, "Manual", { Width = 250 }),
 	}, { Enabled = true }),

@@ -34,7 +34,9 @@ mods["@s/core/manager"].Add=function() end
 mods["@s/tasks/farm/avoid/35.flower"]=load("../../tasks/farm/avoid/35.flower")
 load("inside")
 local jobs={"tokenlink","prioritytoken","token","bubbles","flames","flower"}
-for _,k in jobs do load(k) end
+for _,k in jobs do load(k) load("original/"..k) end
+local cfg=mods["@s/core/config"].State
+cfg.atlas_extended=true
 local selectJob=load("init")
 local function custom() return "PT" end
 for _,k in jobs do
@@ -79,3 +81,16 @@ field.PriorityTokenLoot[11]=V.new(1,0,0)
 items.TokensIdMap[10]={End=math.huge,Rare=true}
 items.TokensIdMap[11]={End=math.huge}
 assert(run("prioritytoken") and calls[#calls].id==10)
+
+cfg.atlas_extended=false
+field.Token[9],field.Token[4]=nil,nil
+field.PriorityTokenLoot={}
+for _,k in jobs do
+	assert(selectJob(k,false,custom)==mods["@s/features/atlas/original/"..k])
+	assert(run(k),k)
+end
+cfg.priority_tokens={Ticket=true}
+assert(selectJob("prioritytoken",false,custom)==custom)
+state.FarmArea={field="Rose"}
+assert(selectJob("flower",false,custom)==mods["@s/features/atlas/flower"])
+print("Atlas 3830876 farm callbacks, selected tokens and area override passed")

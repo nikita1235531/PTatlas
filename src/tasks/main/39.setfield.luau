@@ -11,9 +11,12 @@ Manager.Add("setfield", function()
 		StateConfig.planters_method=="Manual" and StateConfig.planters_manual_farm_field
 		or StateConfig.planters_method=="Nectar" and StateConfig.planters_nectar_farm_field)
 	if usePot and not (StateConfig.ai_enabled and (Stats.PlanField or (StateConfig.smart_boost and Stats.ActiveBoost))) then
+		local atlasManual = StateConfig.atlas_planters and StateConfig.planters_method=="Manual" and not StateConfig.planters_rewards_enabled
 		local best=-1
 		for _,pot in State.MapPots or {} do
-			if pot.mine and pot.field and Field.FieldNames[pot.field] and pot.percent<100 and pot.percent>best then
+			local data = if atlasManual and pot.source then require("@s/remotes").PlanterTypes[pot.source.Type] else nil
+			local matches = not atlasManual or (data and data.DisplayName or pot.name)==StateConfig.planters_manual_planter1_planter
+			if matches and pot.mine and pot.field and Field.FieldNames[pot.field] and pot.percent<100 and pot.percent>best then
 				field,best=pot.field,pot.percent
 			end
 		end

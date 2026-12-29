@@ -19,16 +19,7 @@ for _, token in require("@s/utils/constants/lobs") do
 	add(token.Name, token.Icon)
 end
 -- Atlas BSS 3830876 rare drops (Chris12089, AGPL-3.0-only).
-const always = {
-	["Mythic Egg"] = "rbxassetid://4520739302",
-	["Gifted Diamond Egg"] = "rbxassetid://1987257040",
-	["Gifted Mythic Egg"] = "rbxassetid://6134473023",
-	["Star Treat"] = "rbxassetid://2028603146",
-	["Marshmallow Bee"] = "rbxassetid://3027672238",
-	["Beesmas Cheer"] = "rbxassetid://2652364563",
-	["Festive Blessing"] = "rbxassetid://2652424740",
-	Turpentine = "rbxassetid://8310376128",
-}
+const always = require("@s/utils/constants/always_tokens")
 for name, icon in always do add(name, icon) end
 add("Dark Heat", "4097473201")
 -- All bear icons share one priority. Keep individual names for map labels and search.
@@ -58,6 +49,16 @@ for name, icon in {
 } do
 	add(name, icon)
 end
+-- Add missing upstream choices after Universe names, preserving saved ranks.
+local imported = {}
+for _, token in require("@s/utils/constants/priority_items") do
+	add(token.Name, token.Icon)
+	local canonical = names[token.Icon]
+	if canonical then
+		imported["#" .. token.Icon] = canonical
+		if canonical ~= token.Name then imported[token.Name] = canonical end
+	end
+end
 local function discover(icon: string): string?
 	local id = icon:match("%d+")
 	if not id then return nil end
@@ -73,7 +74,11 @@ const function migrate(profile)
 	const selected = profile.priority_tokens
 	if type(selected) ~= "table" then return end
 	local enabled, ranked = false, false
-	local renamed = {}
+	local renamed = table.clone(imported)
+	for old, canonical in imported do
+		if selected[old] == true then selected[canonical] = true end
+		selected[old] = nil
+	end
 	for name, icon in always do
 		local old = "#" .. (icon:match("%d+") or "")
 		if selected[old] then selected[name] = true end
