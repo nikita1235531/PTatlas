@@ -65,31 +65,39 @@ if not f or #f ~= 12 or #g ~= 32 then
 	return "UNI-" .. f .. "-" .. g, f
 end
 
-c.check=function(d, e, f, g, h)
+c.check=function(d, e, f, g, h, i)
 if type(d) ~= "table" then
 		return "network"
 	end
-	local i = d[e]
+	local j = d[e]
 	if
-		type(i) ~= "table"
+		type(j) ~= "table"
 		or type(f) ~= "string"
 		or #f ~= 64
-		or i.digest ~= f
-		or type(i.expires) ~= "number"
+		or (if j.account ~= nil then j.accountDigest else j.digest) ~= f
+		or type(j.expires) ~= "number"
 	then
 		return "invalid"
 	end
-	if i.expires ~= 0 and not (i.expires > g) then
+	if j.expires ~= 0 and not (j.expires > g) then
 		return "expired"
 	end
-	if i.device ~= nil then
-		if type(i.device) ~= "string" or #i.device ~= 64 or not i.device:match"^%x+$"then
+	if j.account ~= nil then
+		if j.digest ~= nil or type(j.account) ~= "string" or #j.account ~= 64 or not j.account:match"^%x+$"then
+			return "invalid"
+		end
+		if not i or i ~= j.account then return "account" end
+	elseif j.accountDigest ~= nil then
+		return "invalid"
+	end
+	if j.device ~= nil then
+		if type(j.device) ~= "string" or #j.device ~= 64 or not j.device:match"^%x+$"then
 			return "invalid"
 		end
 		if not h then
 			return "unavailable"
 		end
-		if i.device ~= h then
+		if j.device ~= h then
 			return "device"
 		end
 	end
@@ -923,6 +931,7 @@ end a.l=function()local c=a.cache.l if not c then c={c=b()}a.cache.l=c end retur
 local c = a.b()
 local d = "https://raw.githubusercontent.com/nikita1235531/PTatlas/main/keys.json"
 local e = {
+	account = "Ключ привязан к другому аккаунту Roblox",
 	device = "Ключ привязан к другому устройству",
 	unavailable = "Идентификатор устройства недоступен",
 	invalid = "Ключ неверный или отозван",
@@ -981,50 +990,56 @@ local function h(i, j)
 end
 
 local i = ""
-local function j(k)
-	local l, m = c.parse(k)
-	if not l then
+local function j(k,l)
+	local m, n = c.parse(k)
+	if not m then
 		return "invalid"
 	end
-	local n = f(l)
-	if not n then
+	local o = f(m)
+	if not o then
 		return "hash"
 	end
+	local function p()
+		if type(l)~="number" or l<=0 or l%1~=0 then return nil end
+		return f("UNI-account:" .. n .. ":" .. string.format("%.0f",l))
+	end
 	if i ~= "" then
-		local o = request or http_request
-		if not o or not i:match"^https://"then
+		local q = request or http_request
+		if not q or not i:match"^https://"then
 			return "network"
 		end
-		local p = game:GetService"HttpService"
-local q = o{
+		local r = game:GetService"HttpService"
+local s = q{
 			Url = i,
 			Method = "POST",
 			Headers = { ["Content-Type"] = "application/json" },
-			Body = p:JSONEncode{ id = m, digest = n, device = h(l, m) },
+			Body = r:JSONEncode{ id = n, digest = o, device = h(m, n), account = p() },
 		}
-if q.StatusCode ~= 200 then
+if s.StatusCode ~= 200 then
 			return "network"
 		end
-		local r = p:JSONDecode(q.Body)
+		local t = r:JSONDecode(s.Body)
 		if
-			r.status == "expired"
-			or r.status == "invalid"
-			or r.status == "device"
-			or r.status == "unavailable"
+			t.status == "expired"
+			or t.status == "invalid"
+			or t.status == "account"
+			or t.status == "device"
+			or t.status == "unavailable"
 		then
-			return r.status
+			return t.status
 		end
-		if r.status == "ok" and type(r.expires) == "number" and r.expires >= 0 then
-			return "ok", r.expires
+		if t.status == "ok" and type(t.expires) == "number" and t.expires >= 0 then
+			return "ok", t.expires
 		end
 		return "network"
 	end
-	local o = game:HttpGet(d .. "?v=" .. tostring(math.floor(os.time() / 60)))
-	local p = game:GetService"HttpService":JSONDecode(o)
-	local q = type(p) == "table" and p[m]
-	local r = if type(q) == "table" and q.device ~= nil then h(l, m) else nil
-	local s = c.check(p, m, n, os.time(), r)
-	return s, if s == "ok" then p[m].expires else nil
+	local q = game:HttpGet(d .. "?v=" .. tostring(math.floor(os.time() / 60)))
+	local r = game:GetService"HttpService":JSONDecode(q)
+	local s = type(r) == "table" and r[n]
+	local t = if type(s) == "table" and s.device ~= nil then h(m, n) else nil
+	local u = if type(s)=="table" and s.account ~= nil then p() else nil
+	local v = c.check(r, n, o, os.time(), t, u)
+	return v, if v == "ok" then r[n].expires else nil
 end
 
 return function(k)
@@ -1303,7 +1318,7 @@ local W, X, Y = false, false, false
 		task.delay(12, function()
 			ae"network"
 end)
-		local af, ag, ah = pcall(j, ac)
+		local af, ag, ah = pcall(j, ac, k.UserId)
 		ae(af and ag or "network", ah)
 	end
 	U.Activated:Connect(ab)

@@ -1,6 +1,7 @@
 local policy = require("@s/checks/key_policy")
 local url = "https://raw.githubusercontent.com/nikita1235531/PTatlas/main/keys.json"
 local messages = {
+	account = "Ключ привязан к другому аккаунту Roblox",
 	device = "Ключ привязан к другому устройству",
 	unavailable = "Идентификатор устройства недоступен",
 	invalid = "Ключ неверный или отозван",
@@ -60,7 +61,7 @@ local function binding(key, id)
 end
 
 local licenseEndpoint = ""
-local function verify(input)
+local function verify(input,userId)
 	local key, id = policy.parse(input)
 	if not key then
 		return "invalid"
@@ -68,6 +69,10 @@ local function verify(input)
 	local hash = digest(key)
 	if not hash then
 		return "hash"
+	end
+	local function accountCode()
+		if type(userId)~="number" or userId<=0 or userId%1~=0 then return nil end
+		return digest("UNI-account:" .. id .. ":" .. string.format("%.0f",userId))
 	end
 	if licenseEndpoint ~= "" then
 		local send = request or http_request
@@ -79,7 +84,7 @@ local function verify(input)
 			Url = licenseEndpoint,
 			Method = "POST",
 			Headers = { ["Content-Type"] = "application/json" },
-			Body = http:JSONEncode({ id = id, digest = hash, device = binding(key, id) }),
+			Body = http:JSONEncode({ id = id, digest = hash, device = binding(key, id), account = accountCode() }),
 		})
 		if response.StatusCode ~= 200 then
 			return "network"
@@ -88,6 +93,7 @@ local function verify(input)
 		if
 			data.status == "expired"
 			or data.status == "invalid"
+			or data.status == "account"
 			or data.status == "device"
 			or data.status == "unavailable"
 		then
@@ -102,7 +108,8 @@ local function verify(input)
 	local records = game:GetService("HttpService"):JSONDecode(raw)
 	local entry = type(records) == "table" and records[id]
 	local device = if type(entry) == "table" and entry.device ~= nil then binding(key, id) else nil
-	local result = policy.check(records, id, hash, os.time(), device)
+	local account = if type(entry)=="table" and entry.account ~= nil then accountCode() else nil
+	local result = policy.check(records, id, hash, os.time(), device, account)
 	return result, if result == "ok" then records[id].expires else nil
 end
 
@@ -382,7 +389,7 @@ return function(player)
 		task.delay(12, function()
 			complete("network")
 		end)
-		local ok, result, expires = pcall(verify, value)
+		local ok, result, expires = pcall(verify, value, player.UserId)
 		complete(ok and result or "network", expires)
 	end
 	submit.Activated:Connect(activate)

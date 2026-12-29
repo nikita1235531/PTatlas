@@ -17,8 +17,9 @@ def panel():
             status = "Бессрочно" if not expiry else (
                 time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(expiry))
                 if expiry > time.time() else "Истёк")
-            print(f"  {idx:3}   {ident}    {status}", "HWID ✓" if "device" in row else "—")
+            print(f"  {idx:3}   {ident}    {status}", "HWID ✓" if "device" in row else "—", "UserId ✓" if "account" in row else "—")
         print("\n  1 / 7 / 30 — выдать на срок в днях     0 — бессрочно")
+        print("  a — привязать Roblox UserId     x — снять привязку UserId")
         print("  b — привязать HWID     u — сбросить HWID")
         print("  r — отозвать     q — выход")
         choice = input("> ").strip().lower()
@@ -29,6 +30,21 @@ def panel():
             folder.mkdir(mode=0o700, exist_ok=True)
             out = folder / f"key-{time.time_ns()}.txt"
             args = ["issue", "--days", choice, "--output", str(out)]
+            if choice == "0":
+                args += ["--user-id", input("Roblox UserId получателя > ").strip()]
+        elif choice in {"a", "x"}:
+            ident = input("ID ключа > ").strip().lower()
+            if ident not in records:
+                continue
+            if choice == "a":
+                owner = input("Roblox UserId получателя > ").strip()
+                if input(f"Привязать {ident} к {owner}? [да] > ").strip() != "да":
+                    continue
+                args = ["account", ident, owner]
+            else:
+                if input(f"Разрешить {ident} на всех аккаунтах? [да] > ").strip() != "да":
+                    continue
+                args = ["reset-account", ident]
         elif choice == "b":
             code = input("Код HWID из окна активации > ").strip()
             if code[:12] not in records or input(f"Привязать {code[:12]}? [да] > ").strip() != "да":

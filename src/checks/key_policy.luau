@@ -9,7 +9,7 @@ function policy.parse(input)
 	return "UNI-" .. id .. "-" .. secret, id
 end
 
-function policy.check(records, id, digest, now, device)
+function policy.check(records, id, digest, now, device, account)
 	if type(records) ~= "table" then
 		return "network"
 	end
@@ -18,13 +18,21 @@ function policy.check(records, id, digest, now, device)
 		type(entry) ~= "table"
 		or type(digest) ~= "string"
 		or #digest ~= 64
-		or entry.digest ~= digest
+		or (if entry.account ~= nil then entry.accountDigest else entry.digest) ~= digest
 		or type(entry.expires) ~= "number"
 	then
 		return "invalid"
 	end
 	if entry.expires ~= 0 and not (entry.expires > now) then
 		return "expired"
+	end
+	if entry.account ~= nil then
+		if entry.digest ~= nil or type(entry.account) ~= "string" or #entry.account ~= 64 or not entry.account:match("^%x+$") then
+			return "invalid"
+		end
+		if not account or account ~= entry.account then return "account" end
+	elseif entry.accountDigest ~= nil then
+		return "invalid"
 	end
 	if entry.device ~= nil then
 		if type(entry.device) ~= "string" or #entry.device ~= 64 or not entry.device:match("^%x+$") then

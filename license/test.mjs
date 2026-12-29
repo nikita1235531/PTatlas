@@ -35,3 +35,15 @@ assert.equal(await verify(b,{generation:"1"}),"ok");
 assert.equal(await verify(a,{generation:"1"}),"device");
 assert.equal(await verify(a,{device:b}),"device");
 sql.close();
+const account = "c".repeat(64);
+async function bound(owner) {
+  const request = new Request("https://example.org/verify",{method:"POST",
+    body:JSON.stringify({id,digest,device:a,account:owner})});
+  const response=await worker.fetch(request,{REGISTRY:JSON.stringify({
+    [id]:{accountDigest:digest,expires:0,account,device:a}
+  })});
+  return (await response.json()).status;
+}
+assert.equal(await bound(account),"ok");
+assert.equal(await bound(b),"account");
+assert.equal(await bound(undefined),"account");

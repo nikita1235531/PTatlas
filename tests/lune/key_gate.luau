@@ -7,7 +7,7 @@ local function signal()
 		end,
 	}
 end
-local function run(cancel)
+local function run(cancel, userId)
 	local ui, timers = {}, {}
 	local requests = 0
 	local clipboard
@@ -44,6 +44,9 @@ local function run(cancel)
 			return { Play = noop }
 		end,
 		JSONDecode = function()
+			if userId then
+				return { abcdef123456 = { accountDigest=string.rep("a",64), account=string.rep("b",64), expires=0 } }
+			end
 			return { abcdef123456 = { digest = string.rep("a", 64), expires = 0 } }
 		end,
 	}
@@ -101,7 +104,8 @@ local function run(cancel)
 				clipboard = value
 			end,
 			crypt = {
-				hash = function()
+				hash = function(input)
+					if input=="UNI-account:abcdef123456:12345678901" then return string.rep("b",64) end
 					return string.rep("a", 64)
 				end,
 			},
@@ -120,7 +124,7 @@ local function run(cancel)
 		}, { __index = getfenv() })
 	)
 	local main = coroutine.create(gate())
-	assert(coroutine.resume(main, { WaitForChild = noop }))
+	assert(coroutine.resume(main, { WaitForChild = noop, UserId=userId }))
 	assert(ui.UIScale.Scale < 1 and ui.Input.TextTransparency == 1)
 	ui.Submit.Activated.fire()
 	assert(requests == 0)
@@ -141,6 +145,14 @@ local function run(cancel)
 		ui.Close.Activated.fire()
 	else
 		ui.Input.FocusLost.fire(true)
+		if userId==42 then
+			assert(ui.Status.Text=="Ключ привязан к другому аккаунту Roblox" and file=="")
+			ui.Close.Activated.fire()
+			assert(coroutine.resume(pending))
+			assert(ui.BindableEvent.result==false)
+			assert(coroutine.resume(main,false))
+			return
+		end
 	end
 	assert(coroutine.resume(pending))
 	assert(#timers == (cancel and 1 or 3))
@@ -153,3 +165,6 @@ local function run(cancel)
 end
 run(true)
 run(false)
+
+run(false,12345678901)
+run(false,42)

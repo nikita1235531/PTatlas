@@ -25,3 +25,15 @@ assert(policy.check(entries, id, h, 100, h) == "device")
 assert(policy.check(entries, id, h, 100, entries[id].device) == "ok")
 entries[id].device = ""
 assert(policy.check(entries, id, h, 100, "") == "invalid")
+local owner = string.rep("c",64)
+local device = string.rep("d",64)
+entries[id] = {accountDigest=h, expires=0, account=owner, device=device}
+assert(policy.check(entries,id,h,100,device,owner)=="ok")
+assert(policy.check(entries,id,h,100,device,string.rep("e",64))=="account")
+assert(policy.check(entries,id,h,100,device)=="account")
+assert(policy.check(entries,id,h,100,h,owner)=="device")
+entries[id].expires=100
+assert(policy.check(entries,id,h,100,device,owner)=="expired")
+entries[id].expires=0
+entries[id].account=nil
+assert(policy.check(entries,id,h,100,device,owner)=="invalid")
