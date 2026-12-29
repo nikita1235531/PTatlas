@@ -325,3 +325,24 @@ assert(not shadow({Loot=true}) and not shadow({Avoid={}}))
 balloons.b=nil
 assert(not shadow({}) and tasks.flower({}))
 print("Balloon shadow, stable selection, token filter, loot and fallback passed")
+-- During the confirmation frame, start a turn only towards a valid next token.
+cfg.smooth_run=true
+humanoid.WalkSpeed=20
+humanoid.MoveDirection=V.xAxis
+root.Position=V.zero
+local source={}
+local function handoff(expired)
+	source[41],source[42]=V.zero,V.xAxis*10
+	records[41],records[42]={End=now+5},{End=now+(if expired then 0 else 5)}
+	function step:Wait()
+		assert((movement.Magnitude>0)==not expired)
+		now+=1/60
+		source[41],records[41]=nil,nil
+		return 1/60
+	end
+	assert(walk.Collect({},V.zero,source,41,{{Pos=V.zero},{Id=42,Pos=source[42],Source=source}}))
+	assert((movement.Magnitude>0)==not expired)
+end
+handoff(false)
+handoff(true)
+print("Smooth pickup confirmation and expired next-token stop passed")

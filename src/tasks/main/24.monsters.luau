@@ -146,6 +146,11 @@ Manager.Add("monsters",function(ctx)
 			lastSeen=t
 			lastPos=body.Position
 			local diff=(State.Root.Position-body.Position)*Vector3.new(1,0,1)
+			if cfg.ai_predict and body.AssemblyLinearVelocity then
+				local lead=body.AssemblyLinearVelocity*Vector3.new(1,0,1)*((cfg.ai_horizon or 350)/1000)
+				if lead.Magnitude>6 then lead=lead.Unit*6 end
+				if diff.Magnitude>7 then diff-=lead end
+			end
 			local away=if diff.Magnitude>0.1 then diff.Unit else Vector3.xAxis
 			local heading=Vector3.new(-away.Z,0,away.X)+away*math.clamp((11-diff.Magnitude)/4,-2,2)
 			-- Never steer through a pursuing mob to get back to the spawner.

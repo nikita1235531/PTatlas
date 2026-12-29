@@ -84,8 +84,23 @@ const function collect(
 	Session.Stats.TargetPos,Session.Stats.TargetEnd=target,token.End
 	Session.Stats.TravelSeconds=(target-root.Position).Magnitude/math.max(humanoid.WalkSpeed,1)
 	Session.Route(kind, points)
+	local function flow(waiting)
+		local nextToken=path and path[2]
+		if not ai or not Config.smooth_run or not nextToken or context.Cancelled or context.Cancelled2
+			or not nextToken.Source[nextToken.Id] or context.Avoid or State.Humanoid~=humanoid then return false end
+		local offset=(nextToken.Pos-root.Position)*Vector3.new(1,0,1)
+		if offset.Magnitude<0.1 or not reachable(Records[nextToken.Id],offset.Magnitude,humanoid.WalkSpeed,os.clock()) then return false end
+		local speed=1
+		if waiting then
+			local gap=((root.Position-target)*Vector3.new(1,0,1)).Magnitude
+			speed=math.clamp((radius-gap-0.1)/math.max(0.1,humanoid.WalkSpeed*math.max(dt*2,0.12)),0,0.4)
+			if speed<=0 then return false end
+		end
+		humanoid:Move(require("@s/movement/steer")(humanoid.MoveDirection,offset.Unit*speed,dt,Config.turn_ms),false)
+		return true
+	end
 	const function finish(collected: boolean)
-		if not (collected and ai and Config.smooth_run and points[2] and not context.Cancelled and not context.Cancelled2) then
+		if not collected or not flow(false) then
 			humanoid:Move(Vector3.zero,false)
 		end
 		Session.Result(
@@ -138,7 +153,7 @@ const function collect(
 			continue
 		elseif not via and distance <= radius then
 			-- Stay in pickup range until confirmation, even with a fast combo route.
-			humanoid:Move(Vector3.zero, false)
+			if not flow(true) then humanoid:Move(Vector3.zero, false) end
 			arrived = arrived or now
 			if now - arrived >= confirm then
 				if not ai or not Config.ai_correct or corrected or distance <= 0.35 then

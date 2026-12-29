@@ -176,6 +176,7 @@ return function(ui,map,panel)
 			local function boss(m)
 				if not m or not m.Parent then return end
 				local hp=m:FindFirstChildOfClass("Humanoid")
+				if hp and hp.Health<=0 then return end
 				marker(m:GetPivot().Position,"!",m.Name..(if hp then " · "..math.ceil(hp.Health).." HP" else ""),"FF718A")
 			end
 			for _,key in {"Mondo","CocoCrab","KingBeetle","TunnelBear","StumpSnail"} do boss(Items[key]) end
@@ -193,8 +194,21 @@ return function(ui,map,panel)
 		if cfg.map_pots or State.PotView then
 			for _,p in State.VisiblePots or State.MapPots or {} do marker(p.pos,"P",tostring(p.name).." "..math.floor(p.percent).."%","90FF99") end
 			end
+		if cfg.map_mobs then
+			for m in Items.Mob do
+				local hp=m:FindFirstChildOfClass("Humanoid")
+				if m.Parent and (not hp or hp.Health>0) then
+					local root=m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+					local pos=m:GetPivot().Position
+					marker(pos,"!",m.Name..(if hp then " · "..math.ceil(hp.Health).." HP" else ""),"FF6262")
+					if cfg.ai_predict and root then
+						local future=pos+root.AssemblyLinearVelocity*(cfg.ai_horizon/1000)
+						if (future-pos).Magnitude>1 then marker(future,"×",m.Name,"FFB551") end
+					end
+				end
+			end
+		end
 		if cfg.map_entities then
-			for m in Items.Mob do if m.Parent then marker(m:GetPivot().Position,"!",m.Name,"FF6262") end end
 			for _,row in {{"Bubble","○","74CFFF"},{"Flame","▲","FF903A"},{"Mark","+","ECD4FF"},{"Coconut","●","CFAB83"}} do
 				for key,v in Items[row[1]] or {} do
 					marker(if typeof(key)=="Vector3" then key else v.Pos or v.Position,row[2],Prefs.Text(row[1]),row[3])

@@ -4,6 +4,17 @@ local fields = {}
 local stats = { Attempts = 0, Pickups = 0, Detours = 0, Rate = 0, Kind = "", Route = {}, Updated = 0 }
 
 local arrivals = {}
+local previous, sweepAt = nil,0
+local function prune(now,window)
+	for field,zone in arrivals do
+		for id,r in zone do if now-r.at>60 then zone[id]=nil end end
+		if not next(zone) then arrivals[field]=nil end
+	end
+	for field,zone in fields do
+		for id,r in zone do if now-r.last>math.max(600,window*6) then zone[id]=nil end end
+		if not next(zone) then fields[field]=nil end
+	end
+end
 local nextChoice = 0
 local frames, seconds, low, recovered = 0, 0, 0, 0
 local performance = { FPS = 0, Limited = false }
@@ -17,6 +28,10 @@ local function frame(dt, cfg)
 	end
 	local fps = math.round(frames / seconds)
 	performance.FPS = fps
+	if os.clock()>=sweepAt then
+		sweepAt=os.clock()+60
+		prune(os.clock(),cfg.ai_window or 120)
+	end
 	frames, seconds = 0, 0
 	local threshold = cfg.perf_threshold
 	low = if fps < threshold then low + 1 else 0
@@ -38,6 +53,7 @@ end
 local function reset()
 	nextChoice = 0
 	table.clear(fields)
+	previous=nil
 	table.clear(arrivals)
 	stats.Loot={}
 	stats.Attempts, stats.Pickups, stats.Detours, stats.Rate = 0, 0, 0, 0
@@ -102,6 +118,16 @@ local function sample(field, pos, honey, seconds, now, window)
 	local zone = fields[field] or {}
 	fields[field] = zone
 	local id = key(pos)
+	-- Keep aggregate earnings for directed transitions, never a position log.
+	if previous and previous.field==field and previous.id~=id and now-previous.at<=3 and now>=previous.at
+		and (pos-previous.pos).Magnitude<=60 then
+		local edge=tostring(previous.id)..">"..tostring(id)
+		local record=touch(zone[edge],now,window)
+		record.time+=seconds
+		record.honey+=honey
+		zone[edge]=record
+	end
+	previous={field=field,id=id,pos=pos,at=now}
 	local cell = touch(zone[id], now, window)
 	zone[id] = cell
 	local total = touch(zone.total, now, window)
@@ -134,7 +160,7 @@ local function result(field, pos, collected, now, window)
 	end
 end
 
-local function score(field, pos, now, cfg)
+local function score(field, pos, now, cfg, start)
 	local zone = fields[field]
 	local cell = zone and zone[key(pos)]
 	if not cell then
@@ -147,6 +173,13 @@ local function score(field, pos, now, cfg)
 	if cfg.ai_honey and total and total.honey > 0 and cell.time * freshness >= cfg.ai_samples then
 		local relative = cell.honey / cell.time * total.time / total.honey
 		bonus = cfg.ai_yield * math.clamp(relative - 1, -1, 1)
+	end
+	if cfg.ai_adapt and start and total and total.honey>0 then
+		local edge=zone[tostring(key(start))..">"..tostring(key(pos))]
+		if edge and edge.time>=cfg.ai_samples then
+			local ratio=edge.honey*total.time/(edge.time*total.honey)
+			bonus+=cfg.ai_yield*math.clamp(ratio-1,-1,1)*math.exp((edge.last-now)/window)
+		end
 	end
 	if cfg.ai_adapt then
 		bonus += (cell.hits - cell.misses * cfg.ai_miss) / (cell.hits + cell.misses + 2)
@@ -172,7 +205,7 @@ local function preferred(field, start, now, cfg)
 		if distance < 5 or distance > 30 then
 			continue
 		end
-		local gain = score(field, cell.pos, now, cfg) - distance / 30
+		local gain = score(field, cell.pos, now, cfg,start) - distance / 30
 		if gain > value then
 			best, value = cell.pos, gain
 		end
@@ -199,14 +232,15 @@ local function restore(data, now, vector)
 	for field, rows in data do
 		local zone = {}
 		for _, row in rows do
-			local id = if row[1] == "total" then "total" else tonumber(row[1])
+			local id = if row[1]=="total" or tostring(row[1]):match("^%-?%d+>%-?%d+$") then row[1] else tonumber(row[1])
 			for i = 2, 9 do assert(type(row[i]) == "number" and math.abs(row[i]) < math.huge) end
 			zone[id] = { time = row[2], honey = row[3], hits = row[4], misses = row[5], last = now - row[6],
-				pos = if id ~= "total" and row[2] > 0 then vector(row[7], row[8], row[9]) else nil }
+				pos = if type(id)=="number" and row[2] > 0 then vector(row[7], row[8], row[9]) else nil }
 		end
 		loaded[field] = zone
 	end
 	fields = loaded
+	previous=nil
 end
 local function heat(field, now, cfg)
 	local cells, peak = {}, 0
@@ -227,7 +261,7 @@ local function calibrate(radius, brake, speed)
 	return math.clamp(radius + (step - 0.5) * 0.18, 0.4, 2.5), math.clamp(brake + step * 0.012, 0.03, 0.22)
 end
 return {
-	Snapshot = snapshot, Restore = restore, Heat = heat, Calibrate = calibrate,
+	Prune = prune, Snapshot = snapshot, Restore = restore, Heat = heat, Calibrate = calibrate,
 	Frame = frame,
 	Performance = performance,
 	Limited = limited,

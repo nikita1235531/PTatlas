@@ -13,9 +13,11 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 		UI.Switch("Human Movement", "smooth_run", true),
 		UI.Slider("Turn time (ms)", "turn_ms", 30, 250, 150),
 		UI.Switch("Stay under balloons", "stay_under_balloons", false),
+		UI.Switch("Best balloon overlap", "balloon_overlap", true),
 		UI.Switch("Smart Balloon", "smart_balloon", false),
 		UI.Slider("Balloon pollen (M)", "balloon_m", 1, 10000, 500),
 		UI.Switch("Token timers", "map_timers", true),
+		UI.Switch("Live mobs", "map_mobs", true),
 		UI.Switch("Map objects", "map_entities", true),
 
 			UI.Switch("Auto AI Mode", "smart_hive", false),
@@ -42,7 +44,7 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 				"Balanced"
 			),
 			UI.Button("Restore mode defaults", "ai_restore"),
-			UI.Slider("Route length", "ai_depth", 1, 7, 5),
+			UI.Slider("Route length", "ai_depth", 1, 10, 7),
 			UI.Slider("Turn penalty", "ai_turn", 0, 5, 1, { Step = 0.1 }),
 			UI.Slider("Expiring tokens", "ai_urgency", 0, 12, 3),
 			UI.Slider("Row spacing", "ai_spacing", 6, 18, 11),
@@ -169,6 +171,23 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 			UI.Label("", "report_fields"),
 		}, { Right = true, Enabled = true }),
 	}),
+	UI.NavBar("Queue", {
+		UI.Folder("Task queue", {
+			UI.Label("", "queue_now"),
+			UI.Label("", "queue_next"),
+			UI.Label("", "queue_skip"),
+			UI.Switch("Skip notifications", "skip_notices", false),
+		}, { Enabled = true }),
+		UI.Folder("Night and Memory Match", {
+			UI.Label("", "queue_night"),
+			UI.Label("", "queue_match"),
+		}, { Enabled = true }),
+		UI.Folder("Task statistics", {
+			UI.Label("Runs / seconds / errors"),
+			UI.Label("Honey and pickups per minute"),
+			UI.Label("", "queue_stats"),
+		}, { Right = true, Enabled = true }),
+	}),
 	UI.NavBar("Performance", {
 		UI.Folder("Device profile", {
 			UI.Dropdown("Performance profile", "perf_mode", { "Standard", "BlueStacks", "Low Power", "Ultra Low", "Multi-Instance" }, "Standard"),
@@ -179,6 +198,8 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 			UI.Label("", "perf_resources"),
 			UI.Label("", "perf_memory"),
 			UI.Label("", "perf_instance"),
+			UI.Slider("Route search budget (ms)", "perf_budget", 1, 8, 3),
+			UI.Slider("Planner interval (ms)", "perf_interval", 0, 250, 30),
 			UI.Slider("Candidate limit", "perf_candidates", 7, 24, 14),
 			UI.Slider("Zone refresh (ms)", "perf_zones", 100, 1000, 250),
 			UI.Slider("Map refresh (ms)", "perf_map", 100, 1500, 200),

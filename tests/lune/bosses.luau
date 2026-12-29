@@ -228,7 +228,7 @@ for key,profile in battle.Orbits do
 end
 print("Early retreat from closing bosses passed")
 
--- A spawn interrupts an in-progress job even between periodic scans.
+-- An urgent boss waits for the active sprout task to finish.
 cfg.boss_rush,cfg.route_tween,cfg.baby_love=true,false,true
 field="Mountain Top Field"
 state.Task1={Name="sprouts"}
@@ -247,7 +247,7 @@ assert(not state.Context.Cancelled)
 mods["@s/remotes"].InRoboRound=function() return false end
 items.BossRevision+=1
 heartbeat()
-assert(state.Context.Cancelled and state.Context.Cancelled2)
+assert(not state.Context.Cancelled and not state.Context.Cancelled2)
 table.clear(state.Context)
 state.Task1={Name="boss_spawn"}
 local flights=0

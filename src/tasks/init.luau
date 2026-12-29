@@ -1,3 +1,4 @@
+const Monitor = require("@s/features/ai/monitor")
 const Order = require("@s/features/order")
 const Study = require("@s/features/ai/study")
 const Stats = require("@s/features/ai/session").Stats
@@ -20,6 +21,7 @@ const Tasks = require("@s/core/tasks")
 const Services = require("@s/services")
 const Player = Services.LocalPlayer
 const RunService = Services.RunService
+
 
 const TASK_ERROR_INTERVAL = 1
 const last_task_error: { [string]: number? } = {}
@@ -60,9 +62,11 @@ const function run_task(data: Types.Task, fallback: boolean): (boolean | string)
 	end
 	const callback = if fallback and chooseFarm then chooseFarm(data.Name, universe, data.FN) else data.FN
 	Study.Active = if fallback then universe else nil
+	const begin,picked,balance=os.clock(),Stats.Pickups,Player.CoreStats.Honey.Value
 	const ok, result = xpcall(callback, function(message)
 		return debug.traceback(tostring(message), 2)
 	end, Context)
+	Monitor.record(data.Name,os.clock()-begin,ok,math.max(0,Stats.Pickups-picked),Player.CoreStats.Honey.Value-balance)
 	State.Status = nil
 	Study.Active = nil
 
@@ -144,12 +148,14 @@ const function Start(selector)
 						break
 					end
 
-					if
-						EnabledTasks[data.Name]
-						and (not State.Night or require("@s/features/night_policy").allowed(State.Night,data.Name,os.time(),StateConfig))
-						and (data.Name == "menus" or not IsPlayerFrozen())
-						and not (data.SkipConditions and should_skip(data.SkipConditions))
-					then
+					if not EnabledTasks[data.Name] then continue end
+					if State.Night and not require("@s/features/night_policy").allowed(State.Night,data.Name,os.time(),StateConfig) then
+						Monitor.skip(data.Name,"Outside night mode",os.clock())
+					elseif data.Name ~= "menus" and IsPlayerFrozen() then
+						Monitor.skip(data.Name,"Player frozen",os.clock())
+					elseif data.SkipConditions and should_skip(data.SkipConditions) then
+						Monitor.skip(data.Name,"Task condition",os.clock())
+					else
 						-- stylua: ignore start
 						const result = run_task(data, false)
 						if result == "farm" and running() and not Context.Cancelled then run_fallback() end

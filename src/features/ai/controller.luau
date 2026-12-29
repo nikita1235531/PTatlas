@@ -100,7 +100,7 @@ local function tick(now, field, dt, honey, continuous)
 	if cfg.ai_enabled and cfg.smart_hive and now >= nextScan then
 		nextScan = now + 30
 		selected = hiveMode()
-		if selected then Config.Set("ai_mode", selected) end
+		if selected and selected~=cfg.ai_mode then Config.Set("ai_mode", selected) end
 	end
 	local stats = Player.CoreStats
 	local eta = Analytics.Forecast(if cfg.smart_bag or cfg.smart_convert then field else nil, stats.Pollen.Value, stats.Capacity.Value, dt)

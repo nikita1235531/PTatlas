@@ -1,6 +1,7 @@
 -- Try every first pickup, then extend each path greedily. Replan after
 -- every pickup so a missing token never commits us to an obsolete route.
-return function(options, depth, speed, now, waitTime, blocked, combo)
+return function(options, depth, speed, now, waitTime, blocked, combo, budgetMs)
+	local deadline = budgetMs and os.clock()+budgetMs/1000
 	local count = #options
 	if count == 0 or speed <= 0 then
 		return {}
@@ -27,6 +28,7 @@ return function(options, depth, speed, now, waitTime, blocked, combo)
 	end
 	local best, bestCost = {}, math.huge
 	for i, first in options do
+		if i>1 and deadline and os.clock()>=deadline then break end
 		local path, seen = { first }, { [i] = true }
 		local current, cost = i, first.Cost
 		local time = now + first.Distance / speed

@@ -31,7 +31,11 @@ const function choose(context: Types.Context): { Candidate }
 	const pace = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
 	const speed = State.Humanoid.WalkSpeed
 	const now = os.clock()
-	const shadow = Config.ai_enabled and Config.stay_under_balloons and require("@s/features/ai/balloon")(context)
+	local shadow,group
+	if Config.ai_enabled and Config.stay_under_balloons then
+		local point,_,members=require("@s/features/ai/balloon")(context)
+		shadow,group=point,members
+	end
 	const restrict = not shadow and not context.CenterFarm and not context.Loot and not context.Avoid and (Config.balloons or Config.marks)
 	const options: { Candidate } = {}
 	const ai = Config.ai_enabled
@@ -78,8 +82,13 @@ const function choose(context: Types.Context): { Candidate }
 			then 1 - (velocity.X * dx + velocity.Z * dz) / (pace * distance)
 			else 0
 		local bonus = (if ai then Config.ai_urgency else 3) * math.clamp(1 - slack / 1.5, 0, 1)
+		if group then
+			for _,p in group do
+				if (pos.X-p.X)^2+(pos.Z-p.Z)^2<=100 then bonus+=3 end
+			end
+		end
 		if ai and fieldName then
-			bonus += (ZoneBonus(fieldName, pos, now) + Session.Score(fieldName, pos, now, Config)) * (if boost then 1.6 else 1)
+			bonus += (ZoneBonus(fieldName, pos, now) + Session.Score(fieldName, pos, now, Config,start)) * (if boost then 1.6 else 1)
 		end
 		if ai and Config.ai_buffs and buff then
 			if buffs[buff] == nil then
@@ -158,19 +167,25 @@ const function choose(context: Types.Context): { Candidate }
 		else nil
 	return Route(
 		options,
-		if ai and Config.smart_combo == false then 1 elseif ai then Config.ai_depth else 2,
+		if ai then Config.ai_depth else 2,
 		speed,
 		now,
 		if ai then Config.ai_wait / 1000 else 0.25,
 		blocked,
-		ai and Config.smart_combo
+		ai and Config.smart_combo,
+		if ai and Config.perf_budget then Config.perf_budget*(if Session.Limited(Config) then 0.5 else 1) else nil
 	)
 end
 
+local nextScan=0
 Manager.Add("token", function(context)
+	-- Throttle empty scans only. Never delay the next pickup or a loot run.
+	local throttle=Config.ai_enabled and not context.Loot and not context.IgnoreField and (Config.perf_interval or 0)>0
+	if throttle and os.clock()<nextScan then return true end
 	const path = choose(context)
 	const target = path[1]
 	if not target then
+		if throttle then nextScan=os.clock()+Config.perf_interval/1000*(if Session.Limited(Config) then 2 else 1) end
 		return true
 	end
 	if Walk.Collect(context, target.Pos, target.Source, target.Id, path) then return true end

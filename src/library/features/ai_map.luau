@@ -48,7 +48,7 @@ return function(ui, folder)
 	const player = shape(Color3.new(1, 1, 1), 8, 9)
 	Utils.AddBorder(player, Utils.BackgroundColor).Thickness = 2
 	const dots, lines = {}, {}
-	for i = 1, 7 do
+	for i = 1, 10 do
 		dots[i] = shape(if i == 1 then Utils.Pink else Utils.Ice, if i == 1 then 9 else 6, 8)
 		lines[i] = shape(Utils.Ice, 2, 3)
 		lines[i].BackgroundTransparency = 0.35
@@ -66,6 +66,9 @@ return function(ui, folder)
 	const connection = Services.RunService.PreRender:Connect(function(dt)
 		const cfg = Config.State
 		local sample = Session.Frame(dt,cfg)
+		if sample then
+			require("@s/features/ai/monitor").update(cfg,State,require("@s/core/manager"),Services,publish,Prefs.Text,require("@s/utils/format").FormatTime,require("@s/remotes"),Format)
+		end
 		if sample and os.clock() >= nextMemory then
 			nextMemory = os.clock()+10
 			pcall(function()

@@ -20,7 +20,7 @@ local farm = {
 	["White Hive"] = { depth = 6, mark = 10, buff_weight = 9, refresh = 7, urgency = 7, turn = 0.6, spacing = 9 },
 }
 local ultra = {
-	auto = true, threshold = 18, candidates = 7, zones = 1000, map = 1500, grid = 9,
+	auto = true, interval = 180, budget = 1, threshold = 18, candidates = 7, zones = 1000, map = 1500, grid = 9,
 	shadows = true, post = true, water = true, light = true, slow = true, preview = false,
 }
 local devices = {
@@ -28,6 +28,7 @@ local devices = {
 	["Multi-Instance"] = ultra,
 	Standard = {},
 	BlueStacks = {
+		interval = 100, budget = 1,
 		auto = true,
 		candidates = 9,
 		zones = 450,
@@ -40,6 +41,7 @@ local devices = {
 		slow = true,
 	},
 	["Low Power"] = {
+		interval = 150, budget = 1,
 		auto = true,
 		threshold = 22,
 		candidates = 7,

@@ -437,6 +437,12 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	local nextPickup,focus,focusedAt=0,nil,0
 	local bossHum=model:FindFirstChildOfClass("Humanoid")
 	status(key,if hover then "Hovering beside crab" else "Dodging attacks")
+	local initialTimer
+	if arenas[key] then
+		local folder=workspace:FindFirstChild("MonsterSpawners")
+		local node=folder and folder:FindFirstChild(arenas[key])
+		if node then initialTimer=readTimer(node) end
+	end
 	while running() and os.clock()-started<(if key=="crab" or key=="snail" then 7200 else 300) do
 		-- Read the latest replicated crab position after the frame boundary.
 		local dt=if hover then Services.RunService.PreSimulation:Wait() else nil
@@ -482,7 +488,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			if arenas[key] and now-missing>=1 and now-started>1 then
                 local spawners=workspace:FindFirstChild("MonsterSpawners")
                 local node=spawners and spawners:FindFirstChild(arenas[key])
-                if node and readTimer(node)==false then won=true break end
+                if initialTimer==true and node and readTimer(node)==false then won=true break end
             end
             if now-missing>(if key=="windy" then cfg.windy_reacquire or 6 else 2.5) then break end
 			if hover then
@@ -621,7 +627,7 @@ local function checkSpawn()
 	local key,model=ready(now)
 	if not key then return end
 	pending=model or key
-	if task1 and (task1.Name~="boss_spawn" or State.Task2) then
+	if task1 and task1.Name=="setfield" then
 		State.Context.Cancelled=true
 		State.Context.Cancelled2=true
 	end
