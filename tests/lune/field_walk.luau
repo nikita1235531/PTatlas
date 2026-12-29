@@ -25,7 +25,7 @@ local modules = {
 	["@s/listeners/state"] = { Items = {} },
 	["@s/services"] = { RunService = { PreRender = frame } },
 	["@s/remotes"] = {},
-	["@s/movement/shops"] = {},
+	["@s/movement/shops"] = { GummyBearShop = V.new(273, 25270, -785) },
 	["@s/movement/walk"] = {},
 	["@s/tasks/main/2.menus"] = {},
 	["@s/core/manager"] = { EnabledTasks = {}, Add = function(_, fn) moveToField = fn end },

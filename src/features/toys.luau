@@ -304,6 +304,7 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	end
 
 	if not activated then
+		if name == "Glue Dispenser" then return false end
 		--todo add a cooldown for individual toys
 		return true
 	end

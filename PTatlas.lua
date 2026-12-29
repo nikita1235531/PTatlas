@@ -56515,28 +56515,31 @@ local av
 local aw
 
 const function ax(ay, az, aA, aB)
-if ab.route_tween then
-		return am(ay, az)
-	end
-	if az == "Glue Dispenser" or az == "Gummy Mask" or az == "Gummyballer" then
+if az == "Glue Dispenser" or az == "Gummy Mask" or az == "Gummyballer" then
 		return aw(ay)
 	end
 
-if not aB and (ae.Root.Position - ay).Magnitude > 9 and not av() then
+const aC = (ay - al.GummyBearShop).Magnitude >= as
+	if aC and (not aB or ab.route_tween) and not av() then
 		return false
 	end
 
-const aC = ae.Root
-	if (aC.Position - ay).Magnitude > 9 then
+const aD = ae.Root
+	if ab.route_tween then
+
+if aC ~= ((aD.Position - al.GummyBearShop).Magnitude >= as) then return false end
+		return am(ay, az)
+	end
+	if (aD.Position - ay).Magnitude > 9 then
 		if not am(ay, az, aA) then
 			return false
 		end
 
 aj(function()
-			return aC.AssemblyLinearVelocity.Magnitude > 0.1
+			return aD.AssemblyLinearVelocity.Magnitude > 0.1
 		end, 2)
 
-if (aC.Position - ay).Magnitude > 9 then
+if (aD.Position - ay).Magnitude > 9 then
 			return false
 		end
 	end
@@ -56581,7 +56584,10 @@ while not ad.GummyBee and os.clock() < c and ah.Heartbeat:Wait() do
 			end
 		end
 
-if a.aI().Protected(ab,"Gumdrops",ak.Cache().Eggs.Gumdrops or 0) then return false end
+if not ad.GummyBee or ao(aA) or af.Cancelled or ae.Root ~= aB
+			or (aB.Position - aD.Position).Magnitude > 20 then return false end
+		const d = ak.Cache().Eggs.Gumdrops or 0
+		if d < 1 or a.aI().Protected(ab,"Gumdrops",d) then return false end
 		ak.Event.PlayerActivesCommand{
 			Name = "Gumdrops",
 		}
@@ -56599,12 +56605,12 @@ if not an.WaitUntilLanded(az, aA) then
 		end
 	end
 
-return an.WalkTo(aA, aB, ay, 8, true)
+if af.Cancelled or ae.Root ~= aB or (aB.Position - ay).Magnitude > as then return false end
+	return an.WalkTo(aA, aB, ay, 8, true)
 end
 
 av = function()
-if ab.route_tween then return true end
-	if (ae.Root.Position - al.GummyBearShop).Magnitude >= as then
+if (ae.Root.Position - al.GummyBearShop).Magnitude >= as then
 		return true
 	end
 
@@ -60666,6 +60672,7 @@ if ae.Cancelled then
 	end
 
 if not d then
+		if aA == "Glue Dispenser" then return false end
 
 return true
 	end
@@ -65410,7 +65417,7 @@ local aA = math.huge
 
 for aB, aC in aw do
 		const aD = aB == "Glue Dispenser"
-		const aE = not af.route_tween and aD and (ay - aC.Position).Magnitude > 500
+		const aE = aD and (ay - aC.Position).Magnitude > 500
 
 if aE and not an then
 			const aF = workspace.Toys:FindFirstChild"Gummy Bee Claimer"
@@ -65497,7 +65504,11 @@ const aG = aC[aF.Name]
 		const aH = aF.Name
 		aC[aH] = nil
 
-if not ak.DoToy(aH, aG, aF.Waypoints) then
+const aI = ak.DoToy(aH, aG, aF.Waypoints)
+		if aH == "Glue Dispenser" and not aw.Cancelled and not ag.GummyLeave() then
+			return false
+		end
+		if not aI then
 			if not aw.Cancelled then
 				aq(aH)
 			end

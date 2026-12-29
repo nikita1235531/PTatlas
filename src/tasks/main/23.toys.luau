@@ -109,7 +109,7 @@ const function get_next(ready: { [string]: Types.Toy }): Route?
 
 	for name, toy in ready do
 		const glue = name == "Glue Dispenser"
-		const glue_claimer = not StateConfig.route_tween and glue and (start_pos - toy.Position).Magnitude > 500
+		const glue_claimer = glue and (start_pos - toy.Position).Magnitude > 500
 
 		if glue_claimer and not gummy_platform then
 			const claimer = workspace.Toys:FindFirstChild("Gummy Bee Claimer")
@@ -196,7 +196,11 @@ Manager.Add("toys", function(context, rbc)
 		const name = route.Name
 		ready[name] = nil
 
-		if not Toys.DoToy(name, toy, route.Waypoints) then
+		const done = Toys.DoToy(name, toy, route.Waypoints)
+		if name == "Glue Dispenser" and not context.Cancelled and not Movement.GummyLeave() then
+			return false
+		end
+		if not done then
 			if not context.Cancelled then
 				toy_failed(name)
 			end

@@ -36,18 +36,21 @@ local MoveToGlueDispenser: (Vector3) -> boolean
 --todo use glider for movement
 
 const function Move(waypoint: Vector3, name: string?, waypoints: { Types.Waypoint }?, skip_cave_exit: boolean?): boolean
-	if Config.route_tween then
-		return Pathfind(waypoint, name)
-	end
 	if name == "Glue Dispenser" or name == "Gummy Mask" or name == "Gummyballer" then
 		return MoveToGlueDispenser(waypoint)
 	end
 
-	if not skip_cave_exit and (State.Root.Position - waypoint).Magnitude > 9 and not GummyLeave() then
+	const outside = (waypoint - Shops.GummyBearShop).Magnitude >= CAVE_RANGE
+	if outside and (not skip_cave_exit or Config.route_tween) and not GummyLeave() then
 		return false
 	end
 
 	const root = State.Root
+	if Config.route_tween then
+		-- Never fly across the portal boundary, even for an unnamed target.
+		if outside ~= ((root.Position - Shops.GummyBearShop).Magnitude >= CAVE_RANGE) then return false end
+		return Pathfind(waypoint, name)
+	end
 	if (root.Position - waypoint).Magnitude > 9 then
 		if not Pathfind(waypoint, name, waypoints) then
 			return false
@@ -64,7 +67,7 @@ const function Move(waypoint: Vector3, name: string?, waypoints: { Types.Waypoin
 	return true
 end
 
---todo update glue dispenser
+-- The lair is a separate map above the playfield. Enter via Gummy Bee.
 MoveToGlueDispenser = function(waypoint: Vector3): boolean
 	const character = State.Character
 	const humanoid = State.Humanoid
@@ -103,7 +106,10 @@ MoveToGlueDispenser = function(waypoint: Vector3): boolean
 			end
 		end
 
-		if require("@s/features/economy").Protected(Config,"Gumdrops",Remotes.Cache().Eggs.Gumdrops or 0) then return false end
+		if not Items.GummyBee or Stopped(humanoid) or Context.Cancelled or State.Root ~= root
+			or (root.Position - platform.Position).Magnitude > 20 then return false end
+		const drops = Remotes.Cache().Eggs.Gumdrops or 0
+		if drops < 1 or require("@s/features/economy").Protected(Config,"Gumdrops",drops) then return false end
 		Remotes.Event.PlayerActivesCommand({
 			Name = "Gumdrops",
 		})
@@ -121,11 +127,11 @@ MoveToGlueDispenser = function(waypoint: Vector3): boolean
 		end
 	end
 
+	if Context.Cancelled or State.Root ~= root or (root.Position - waypoint).Magnitude > CAVE_RANGE then return false end
 	return Walk.WalkTo(humanoid, root, waypoint, 8, true)
 end
 
 GummyLeave = function(): boolean
-	if Config.route_tween then return true end
 	if (State.Root.Position - Shops.GummyBearShop).Magnitude >= CAVE_RANGE then
 		return true
 	end
