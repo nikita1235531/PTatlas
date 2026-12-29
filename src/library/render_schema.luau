@@ -369,6 +369,9 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 		for _, child in tab_data.Children do
 			if child.Kind == "navbar" then
 				tab.AddNavGroup(child.Title, groups[child])
+                if tab_data.Title=="Quests" and child.Title=="QuestPanel" then
+                    require("@s/library/features/quest_panel")(groups[child])
+                end
 			end
 		end
 	end

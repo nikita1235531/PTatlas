@@ -1,5 +1,11 @@
 -- Only translate display strings. Keep IDs, game values and tab names stable.
 const labels: { [string]: string } = {
+	["Completed"] = "Выполнено",
+	["Progress unavailable"] = "Прогресс недоступен",
+	["No active quests"] = "Нет активных квестов",
+	["Loading quests"] = "Загрузка квестов…",
+	["Objectives"] = "Цели квеста",
+	["Active quests"] = "Активные квесты",
 	["Digital Bee · Direct to Discord"] = "Digital Bee · Напрямую в Discord",
 	["Paste Discord webhook URL"] = "Вставьте URL вебхука Discord",
 	["Webhook configured"] = "Адрес сохранён",
