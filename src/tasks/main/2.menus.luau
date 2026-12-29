@@ -146,7 +146,7 @@ Manager.Add("menus", function(context)
 		local has_match = false
 
 		for _, match_game in MinigameLayer:GetChildren() do
-			if not match_game:IsA("ImageLabel") then
+			if not match_game:IsA("GuiObject") or not match_game.Visible then
 				continue
 			end
 
@@ -162,20 +162,22 @@ Manager.Add("menus", function(context)
 				and chances_label.Text ~= "0"
 			then
 				for _, grid in grids:GetChildren() do
-					if grid:FindFirstChild("MemoryMatchGuiSlot") then
+					if grid.Name=="MemoryMatchGuiSlot" or grid:FindFirstChild("MemoryMatchGuiSlot",true) then
 						has_match = true
 
 						if os.clock() >= next_match then
 							const ok = MemoryMatch()
 
 							if not ok and not Context.Cancelled then
-								next_match = os.clock() + STALL_COOLDOWN
-								break
+								next_match = os.clock() + 2
+								return false
 							end
 
 							--in case there are other menus after like quests
 							return false
 						end
+						-- Keep the scheduler on the open board during retry.
+						return false
 					end
 				end
 			end

@@ -169,9 +169,19 @@ end
 -- Run at a scheduler boundary just after menus, independently of dispenser
 -- cooldowns and long-lived field boosts. Never interrupt a running trip.
 const NIGHT = "Night Memory Match"
+local lastStatus
+local function nightStatus(reason)
+	if lastStatus==reason then return end
+	local update=Config.GetUpdateEvent("night_match_status")
+	if update then
+		lastStatus=reason
+		update(if reason=="" then "" else require("@s/library/preferences").Text(reason))
+	end
+end
 Manager.Add("nightmatch", function(context)
 	if not StateConfig.toys_enabled or not StateConfig.memorymatch_night or not Toys.NightOpen() then
 		next_night = 0
+		nightStatus("Waiting for night")
 		return true
 	end
 	local now = os.clock()
@@ -179,9 +189,10 @@ Manager.Add("nightmatch", function(context)
 	next_night = now + 2
 	local toy = workspace.Toys:FindFirstChild(NIGHT)
 	local pad = toy and toy:FindFirstChild("Platform")
-	if not toy or not pad or not pad:IsA("BasePart") then return true end
+	if not toy or not pad or not pad:IsA("BasePart") then nightStatus("Waiting for platform") return true end
 	local remaining = Toys.GetCooldown(NIGHT, toy, Remotes.Cache(), true)
 	if remaining > 0 then
+		nightStatus(if State.Bees<30 then "Requires 30 bees" else "Memory Match cooldown")
 		next_night = now + math.min(remaining, 30)
 		return true
 	end
@@ -189,12 +200,15 @@ Manager.Add("nightmatch", function(context)
 	local entry = { Instance = toy, Position = pad.Position }
 	local route = get_next({ [NIGHT] = entry })
 	if context.Cancelled then return false end
-	if not route then return true end
+	if not route then nightStatus("No route to platform") return true end
+	nightStatus("Going to Night Memory Match")
 	local _, opened = Toys.DoToy(NIGHT, entry, route.Waypoints)
 	if opened then
+		nightStatus("Memory Match opened")
 		failures[NIGHT] = nil
 		next_night = os.clock() + 10
 	elseif not context.Cancelled then
+		nightStatus("Match did not open, retrying")
 		toy_failed(NIGHT)
 	end
 	return false
@@ -267,6 +281,7 @@ const function refresh(value: Types.ConfigValue?, _old: Types.ConfigValue?, load
 	end
 
 	next_night = 0
+	nightStatus(if not StateConfig.memorymatch_night then "" elseif not StateConfig.toys_enabled then "Enable Auto Toys" else "Waiting for check")
 	Manager.Cancel("nightmatch", StateConfig.toys_enabled and StateConfig.memorymatch_night, State.Task1, "Cancelled", true)
 	table.clear(failures)
 	table.clear(retry_at)

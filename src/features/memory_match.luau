@@ -47,8 +47,8 @@ const function get_matches(active_game: MemoryMatchGame): { Types.MemoryMatchSlo
 	const matched = active_game.MatchedTiles
 	const revealed = active_game.RevealedTiles
 
-	const blacklist = StateConfig[`memorymatch_bl_{active_game.GameType.Name}`]
-	assert(type(blacklist) == "table")
+	const configured = StateConfig[`memorymatch_bl_{active_game.GameType.Name}`]
+	const blacklist = if type(configured)=="table" then configured else {}
 
 	const flipped = active_game.LastSelectedIndex
 	if flipped and not matched[flipped] then
@@ -129,7 +129,10 @@ const function click_slot(
 	end
 
 	const ready = WaitWhile(function()
-		return not Context.Cancelled and not grid.InputActive and not active_game.Finished and grid.Alive
+		if Context.Cancelled or active_game.Finished or not grid.Alive then return false end
+		local changed = active_game.Chances~=chances or active_game.LastSelectedIndex~=last_selected
+			or active_game.RevealedTiles[slot.Index]~=revealed_before or active_game.MatchedTiles[slot.Index]
+		return not changed or active_game.WaitingForResponse or not grid.InputActive
 	end, 4)
 
 	if Context.Cancelled then
@@ -141,6 +144,7 @@ const function click_slot(
 		or active_game.Chances == chances
 			and active_game.LastSelectedIndex == last_selected
 			and active_game.RevealedTiles[slot.Index] == revealed_before
+			and not active_game.MatchedTiles[slot.Index]
 			and not active_game.Finished
 			and grid.Alive
 	then
@@ -153,7 +157,14 @@ end
 
 return function(): boolean
 	const console = assert(State.Console)
-	const active_game = debug.getupvalue(Remotes.MemoryMatchManager, 2) :: MemoryMatchGame?
+	-- The visible menu may precede the active grid by several frames.
+	local active_game: MemoryMatchGame?
+	WaitWhile(function()
+		if Context.Cancelled then return false end
+		active_game = debug.getupvalue(Remotes.MemoryMatchManager, 2) :: MemoryMatchGame?
+		return not active_game or not active_game.Grid or not active_game.Grid.Alive or active_game.Finished==true
+	end,3)
+	if Context.Cancelled then return false end
 	const grid = if active_game then active_game.Grid else nil
 
 	if not active_game or not grid then
@@ -164,7 +175,7 @@ return function(): boolean
 	console.Status(true, `Doing {map[active_game.GameType.Name]}: {active_game.Chances} chances remaining`)
 
 	const ready = WaitWhile(function()
-		return not Context.Cancelled and not grid.InputActive and not active_game.Finished and grid.Alive
+		return not Context.Cancelled and (not grid.InputActive or active_game.WaitingForResponse) and not active_game.Finished and grid.Alive
 	end, 4)
 
 	if Context.Cancelled or not ready or active_game.Finished or not grid.Alive then
@@ -212,6 +223,7 @@ return function(): boolean
 
 		if matches then
 			for _, slot in matches do
+				if Context.Cancelled or active_game.Finished or not grid.Alive or active_game.Chances<=0 then break end
 				const result = click_slot(slot, active_game)
 
 				if result == "cancelled" or result == "error" then
@@ -284,11 +296,11 @@ return function(): boolean
 	end
 
 	const rewards = {}
-	const rewards_list = table.create(#active_game.MatchedTiles / 2)
+	const rewards_list = {}
 
 	for i in active_game.MatchedTiles do
 		const reward = active_game.RevealedTiles[i]
-		rewards[reward] = true
+		if reward and active_game.MatchedTiles[i] then rewards[reward] = true end
 	end
 
 	for reward in rewards do

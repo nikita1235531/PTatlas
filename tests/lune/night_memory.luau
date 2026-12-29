@@ -8,6 +8,7 @@ local state={Bees=30,Humanoid={WalkSpeed=95},Night={},Root={Position=V.zero},Con
 local stats={ToyTimes={}}
 local layer={Visible=true,GetChildren=function() return {} end}
 local missing, drift=false,false
+local delayed=true
 local pad=V.new(155,35,-125)
 local toy={FindFirstChild=function(_,key)
 	if key=="Cooldown" then return {Value=3600,IsA=function() return true end} end
@@ -16,7 +17,7 @@ end}
 local modules={
 	["@s/types"]={},["@s/state"]=state,["@s/listeners/state"]={Items={Sprout={}}},
 	["@s/core/manager"]={Priorities={menus=2},Add=function(id,cb,_,_,rank) if id=="nightmatch" then assert(rank==3) run=cb end end,Cancel=function() end},
-	["@s/core/config"]={Values=cfg,State=cfg,OnChange=function() end},
+	["@s/core/config"]={Values=cfg,State=cfg,GetUpdateEvent=function() end,OnChange=function() end},
 	["@s/movement"]={Move=function(p,n)
 		assert(n==name and p==pad+V.new(0,2.25,0))
 		moves+=1
@@ -27,7 +28,7 @@ local modules={
 	["@s/movement/shops"]={GummyBearShop=V.new(900,0,0)},
 	["@s/remotes"]={Cache=function() return stats end,Button=function(_,query)
 		assert((state.Root.Position-pad).Magnitude<9,"queried button before arrival")
-		if query then return "Play","Green" end
+		if query then if delayed then delayed=false return nil,"Red" end return "Play","Green" end
 		clicks+=1
 		if clicks==1 then return end
 		stats.ToyTimes[name]=now

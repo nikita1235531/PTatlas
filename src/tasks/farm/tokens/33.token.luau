@@ -32,7 +32,7 @@ const function choose(context: Types.Context): { Candidate }
 	const speed = State.Humanoid.WalkSpeed
 	const now = os.clock()
 	local shadow,group
-	if Config.ai_enabled and Config.stay_under_balloons then
+	if not context.BalloonFarm and Config.ai_enabled and Config.stay_under_balloons then
 		local point,_,members=require("@s/features/ai/balloon")(context)
 		shadow,group=point,members
 	end
@@ -69,6 +69,7 @@ const function choose(context: Types.Context): { Candidate }
 		end
 		if
 			not CheckRange(pos, context.Origin, context.Range)
+			or context.BalloonFarm and not require("@s/features/ai/under")(pos)
 			or context.Avoid and Hit(context.Avoid, start, pos)
 			or shadow and not priority and (pos.X-shadow.X)^2+(pos.Z-shadow.Z)^2>100
 			or restrict and not priority and not CheckOverlap(pos)

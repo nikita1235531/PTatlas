@@ -127,6 +127,7 @@ const function collect(
 		if
 			context.Cancelled
 			or context.Cancelled2
+			or context.BalloonFarm and not require("@s/features/ai/under")(target)
 			or State.Root ~= root
 			or State.Humanoid ~= humanoid
 			or humanoid.Health <= 0

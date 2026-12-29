@@ -12,6 +12,19 @@ Manager.Add("center", function(context)
 		end
 		return not context.Cancelled and not context.Cancelled2
 	end
+	if (Config.stay_under_balloons or Config.balloons) and not context.Loot and not context.IgnoreField
+		and not context.Avoid and not context.ComboField and not context.Origin and not context.Range then
+		local shadow=require("@s/features/ai/balloon")(context)
+		if shadow then
+			context.BalloonFarm=true
+			context.CenterFarm,context.OneSprinkler=true,true
+			context.Origin,context.Range=shadow,8
+			if not CheckRange(State.Root.Position,shadow,6) then
+				if not WalkCenter(context,true) then return false end
+			end
+			return not context.Cancelled and not context.Cancelled2
+		end
+	end
 	if not Config.center_only or context.Loot or context.IgnoreField or context.Avoid
 		or context.Origin or context.Range or context.ComboField then return true end
 	const area = State.FarmArea

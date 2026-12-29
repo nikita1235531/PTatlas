@@ -41,6 +41,7 @@ Manager.Add("tokenlink", function(context)
 
 		if
 			nearestd and distance >= nearestd
+			or context.BalloonFarm and not require("@s/features/ai/under")(pos)
 			or (context.CenterFarm or context.XFlame) and not CheckRange(pos, context.Origin, context.Range)
 			or context.Avoid and Hit(context.Avoid, start_pos, pos)
 		then

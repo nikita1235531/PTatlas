@@ -14,10 +14,25 @@ return function(context, returning)
 	if not returning and ((center - root.Position) * flat).Magnitude < 2 then
 		index = index % #directions + 1
 		goal += directions[index] * distance
+		if context.BalloonFarm then
+			local area=State.FarmArea
+			if area and area.field~=field then area=nil end
+			local mid=area and area.center or State.FieldPosition
+			local size=area and area.size or State.FieldSize
+			for i=0,3 do
+				local p=center+directions[(index+i-1)%4+1]*distance
+				if math.abs(p.X-mid.X)<=size.X/2 and math.abs(p.Z-mid.Z)<=size.Z/2 and require("@s/features/ai/under")(p) then
+					goal=p
+					break
+				end
+				goal=center
+			end
+		end
 	end
 	local best, progress, dt = math.huge, os.clock(), 0.1
-	while State.Active and Config.autofarm and (Config.center_only or context.Puff) and State.Root == root and State.Humanoid == hum and State.FieldName == field
+	while State.Active and Config.autofarm and (Config.center_only or context.Puff or context.BalloonFarm) and State.Root == root and State.Humanoid == hum and State.FieldName == field
 		and not context.Cancelled and not context.Cancelled2 and hum.Health > 0 and hum.WalkSpeed > 0 do
+		if context.BalloonFarm and (not (Config.stay_under_balloons or Config.balloons) or not require("@s/features/ai/under")(goal)) then break end
 		const delta = (goal - root.Position) * flat
 		const gap = delta.Magnitude
 		if gap <= math.min(1.5, distance * 0.5) then

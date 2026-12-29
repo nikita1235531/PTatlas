@@ -349,3 +349,35 @@ end
 handoff(false)
 handoff(true)
 print("Smooth pickup confirmation and expired next-token stop passed")
+modules["@s/features/ai/under"]=loadModule("features/ai/under")
+cfg.autofarm=true
+state.Active=true
+state.FarmArea=nil
+cfg.center_only=false
+cfg.ai_enabled=false
+cfg.stay_under_balloons=true
+root.Position=V.zero
+local plain={}
+assert(tasks.center(plain) and not plain.CenterFarm)
+function step:Wait()
+	root.Position+=movement*(humanoid.WalkSpeed/60)
+	now+=1/60
+	return 1/60
+end
+balloons.mine={Body={Position=V.new(17,45,0)}}
+local anchored={}
+assert(tasks.center(anchored) and anchored.BalloonFarm and anchored.Origin.X==17)
+assert((root.Position-anchored.Origin).Magnitude<2)
+for i=1,6 do
+	assert(tasks.flower(anchored))
+	assert((root.Position-anchored.Origin).Magnitude<=8)
+end
+table.clear(field.Token)
+spawn(1,1,now+30)
+spawn(2,17,now+30)
+expect(2,anchored)
+balloons.mine=nil
+local again={}
+assert(tasks.center(again) and not again.CenterFarm and not again.Range)
+expect(1,{Origin=V.zero,Range=5})
+print("Normal farming, own balloon arrival, anchored pickups and normal farming on removal passed")

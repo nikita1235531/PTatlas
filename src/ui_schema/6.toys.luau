@@ -30,6 +30,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Switch("Auto Memory Match", "memorymatch_basic", false),
 			UI.Switch("Auto Mega Memory Match", "memorymatch_mega", false),
 			UI.Switch("Auto Night Memory Match", "memorymatch_night", false),
+			UI.Label("", "night_match_status"),
 			UI.Switch("Auto Extreme Memory Match", "memorymatch_extreme", false),
 
 			UI.Button("Configure Item Blacklist", "memorymatch_bl_open"),

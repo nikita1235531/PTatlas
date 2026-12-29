@@ -137,6 +137,10 @@ const function GetCooldown(name: string, toy: Instance, data: Types.ClientStatCa
 				const val = playtime_cooldown2.Value
 				playtime_cooldown = val
 				toy_playtime_cooldowns[name] = val
+			elseif name == "Night Memory Match" and Remotes.MemoryMatchGameTypes and Remotes.MemoryMatchGameTypes.Night then
+				-- The pad may stream in before its Cooldown value. Check the game definition.
+				cooldown = Remotes.MemoryMatchGameTypes.Night.Cooldown
+				if type(cooldown)~="number" or cooldown<=0 then return 2 end
 			else
 				return 300
 			end
@@ -146,7 +150,7 @@ const function GetCooldown(name: string, toy: Instance, data: Types.ClientStatCa
 			return 300
 		end
 
-		const last = data.ToyTimes[name]
+		const last = data.ToyTimes and data.ToyTimes[name]
 		if cooldown and last and math.floor(now) - last < cooldown then
 			return cooldown - (math.floor(now) - last)
 		end
@@ -258,7 +262,7 @@ const function matchVisible(): boolean
 	const layer = Player.PlayerGui.ScreenGui.MinigameLayer
 	if layer.Visible then
 		for _, gui in layer:GetChildren() do
-			if gui:IsA("ImageLabel") and gui.Visible and gui:FindFirstChild("GuiGrid") and gui:FindFirstChild("ChancesFrame") then
+			if gui:IsA("GuiObject") and gui.Visible and gui:FindFirstChild("GuiGrid") and gui:FindFirstChild("ChancesFrame") then
 				return true
 			end
 		end
@@ -296,8 +300,18 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): (boolean, 
 	const instance = toy.Instance
 
 	if name=="Honey Wreath" and (Context.Cancelled or not StateConfig.autofarm or not StateConfig.honey_wreath) then return false end
-	if GetCooldown(name, instance, data) > 0 then
-		return name ~= "Night Memory Match"
+	if name=="Night Memory Match" then
+		-- Landing and button readiness can be several replication frames apart.
+		local available=false
+		WaitWhile(function()
+			if Context.Cancelled or Context.Cancelled2 or not StateConfig.autofarm or not nightOpen() then return false end
+			available=GetCooldown(name,instance,Remotes.Cache())<=0
+			return not available
+		end,2)
+		if not available or not StateConfig.toys_enabled or not StateConfig.memorymatch_night
+			or (State.Root.Position-destination).Magnitude>9 then return false end
+	elseif GetCooldown(name, instance, data)>0 then
+		return true
 	end
 
 	if name == "Sticker Printer" then

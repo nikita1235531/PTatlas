@@ -1,52 +1,125 @@
-const State = require("@s/state")
-const StateConfig = require("@s/core/config").State
+local cfg = require("@s/core/config").State
+local listeners = require("@s/core/listeners")
+local player = require("@s/services").LocalPlayer.Name
+local owned = require("@s/listeners/state").Items.Balloon
+local folder
+local watched = {}
+local serial = 0
 
-const Listeners = require("@s/core/listeners")
-const PlayerName = require("@s/services").LocalPlayer.Name
-
-const Items = require("@s/listeners/state").Items
-const Balloons = Items.Balloon
-
-const function added(instance: Instance)
-	-- stylua: ignore start
-	const name = instance:WaitForChild("PlayerName", 2)
-	if not name or not name:IsA("StringValue") or name.Value ~= PlayerName or not State.Active then return end
-
-	const body = instance:WaitForChild("BalloonBody", 2)
-	if not body or not body:IsA("Part") or not State.Active then return end
-	-- stylua: ignore end
-
-	if not instance.Parent or not Listeners.Get("balloons1") then return end
-	Balloons[instance] = {
-		Body = body,
-	}
+local function forget(model)
+	owned[model] = nil
+	local record = watched[model]
+	if record then
+		listeners.Disconnect(record.key)
+		watched[model] = nil
+	end
 end
 
-const function removed(instance: Instance)
-	Balloons[instance] = nil
+local function refresh(model)
+	if not folder or model.Parent ~= folder then
+		forget(model)
+		return
+	end
+	local owner = model:FindFirstChild("PlayerName")
+	local body = model:FindFirstChild("BalloonBody")
+	local record = watched[model]
+	if record and record.owner ~= owner then
+		forget(model)
+	end
+	if not owner or not owner:IsA("StringValue") then
+		owned[model] = nil
+		return
+	end
+	if not watched[model] then
+		serial += 1
+		local key = "balloonOwner" .. serial
+		watched[model] = { owner = owner, key = key }
+		listeners.Add(
+			key,
+			owner:GetPropertyChangedSignal("Value"):Connect(function()
+				refresh(model)
+			end)
+		)
+	end
+	if owner.Value == player and body and body:IsA("BasePart") then
+		owned[model] = { Body = body }
+	else
+		owned[model] = nil
+	end
+end
+
+local function bind(nextFolder)
+	if folder == nextFolder then
+		return
+	end
+	listeners.Disconnect("balloons1")
+	listeners.Disconnect("balloons2")
+	for model in watched do
+		forget(model)
+	end
+	table.clear(owned)
+	folder = nextFolder
+	if not folder then
+		return
+	end
+	listeners.Add(
+		"balloons1",
+		folder.DescendantAdded:Connect(function(child)
+			if child.Parent == folder then
+				refresh(child)
+			elseif child.Name == "BalloonBody" or child.Name == "PlayerName" then
+				if child.Parent and child.Parent.Parent == folder then
+					refresh(child.Parent)
+				end
+			end
+		end)
+	)
+	listeners.Add(
+		"balloons2",
+		folder.DescendantRemoving:Connect(function(child)
+			if child.Parent == folder then
+				forget(child)
+			elseif child.Parent and (child.Name == "PlayerName" or child.Name == "BalloonBody") then
+				forget(child.Parent)
+			end
+		end)
+	)
+	for _, model in folder:GetChildren() do
+		refresh(model)
+	end
 end
 
 return function()
-	const enabled = StateConfig.balloons
-		or (StateConfig.ai_enabled and (StateConfig.stay_under_balloons or StateConfig.ai_balloon > 0))
-		or StateConfig.face_balloons
-		or StateConfig.face_gballoons
-		or StateConfig.hide_balloons
-
-	if enabled and not Listeners.Get("balloons1") then
-		const balloons = workspace.Balloons:FindFirstChild("FieldBalloons")
-
-		if balloons then
-			Listeners.Add("balloons1", balloons.ChildAdded:Connect(added))
-			Listeners.Add("balloons2", balloons.ChildRemoved:Connect(removed))
-
-			for _, instance in balloons:GetChildren() do
-				task.spawn(added, instance)
-			end
-		end
-	elseif not enabled then
-		Listeners.Disconnect("balloons1")
-		Listeners.Disconnect("balloons2")
-		table.clear(Balloons)
+	local enabled = cfg.balloons
+		or cfg.stay_under_balloons
+		or (cfg.ai_enabled and cfg.ai_balloon > 0)
+		or cfg.face_balloons
+		or cfg.face_gballoons
+		or cfg.hide_balloons
+	if not enabled then
+		listeners.Disconnect("balloonFolderAdded")
+		listeners.Disconnect("balloonFolderRemoved")
+		bind(nil)
+		return
 	end
+	local parent = workspace.Balloons
+	if not listeners.Get("balloonFolderAdded") then
+		listeners.Add(
+			"balloonFolderAdded",
+			parent.ChildAdded:Connect(function(child)
+				if child.Name == "FieldBalloons" then
+					bind(child)
+				end
+			end)
+		)
+		listeners.Add(
+			"balloonFolderRemoved",
+			parent.ChildRemoved:Connect(function(child)
+				if child == folder then
+					bind(nil)
+				end
+			end)
+		)
+	end
+	bind(parent:FindFirstChild("FieldBalloons"))
 end

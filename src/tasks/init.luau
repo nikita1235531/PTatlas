@@ -60,7 +60,7 @@ const function run_task(data: Types.Task, fallback: boolean): (boolean | string)
 	if fallback and universe and StateConfig.compare_farms and State.FieldName and State.Task1 and State.Task1.Name=="setfield" then
 		universe=Study.UseAI(State.FieldName,Stats.Boost==State.FieldName)
 	end
-	const callback = if fallback and chooseFarm then chooseFarm(data.Name, universe, data.FN) else data.FN
+	const callback = if fallback and chooseFarm and not Context.BalloonFarm then chooseFarm(data.Name, universe, data.FN) else data.FN
 	Study.Active = if fallback then universe else nil
 	const begin,picked,balance=os.clock(),Stats.Pickups,Player.CoreStats.Honey.Value
 	const ok, result = xpcall(callback, function(message)
@@ -93,6 +93,8 @@ const function run_task(data: Types.Task, fallback: boolean): (boolean | string)
 	return nil
 end
 
+-- While anchored, only run jobs that respect the balloon radius.
+const underJobs={token=true,prioritytoken=true,tokenlink=true,flower=true,sprinklers=true,preciseavoid=true}
 const function run_fallback(): boolean
 	if appliedOrder ~= StateConfig.farm_order then
 		appliedOrder = StateConfig.farm_order
@@ -105,6 +107,7 @@ const function run_fallback(): boolean
 
 		if
 			EnabledTasks[data.Name]
+			and (not Context.BalloonFarm or underJobs[data.Name])
 			and not (data.SkipConditions and should_skip(data.SkipConditions))
 			and not run_task(data, true)
 		then
