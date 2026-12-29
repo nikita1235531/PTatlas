@@ -50,3 +50,22 @@ events.close()
 table.remove(queue,1)[2]()
 assert(count==3 and saves==4 and not events.error)
 print("Rejoin: opt-in, network codes, cancellation, backoff, deduplication and shutdown passed")
+local state=modules["@s/state"]
+local saved=0
+state.Night={deadline=os.time()+3600,retries=0}
+state.SaveNight=function() saved+=1 end
+chunk()({Destroying=bind("close")})
+events.error("lost")
+for _,seconds in {3,6,12,24,48,96,120,120} do
+	assert(#queue==1 and queue[1][1]==seconds)
+	table.remove(queue,1)[2]()
+	events.failed(1,nil,"offline")
+end
+assert(#queue==0 and state.Night.retries==8 and saved==8)
+events.reset()
+events.error("lost")
+state.Night.deadline=os.time()-1
+table.remove(queue,1)[2]()
+assert(count==11 and saved==8)
+events.close()
+print("Night reconnect backoff, checkpoint and deadline passed")

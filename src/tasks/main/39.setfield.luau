@@ -35,6 +35,7 @@ Manager.Add("setfield", function()
 		end
 	end
 
+	if State.Night then field=State.Night.field end
 	if field ~= State.FieldName then
 		Field.Set(field, true, true)
 	end

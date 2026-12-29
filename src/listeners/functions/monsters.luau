@@ -13,6 +13,8 @@ const function on_event(data: Types.MonsterEventData, ...: unknown): ...unknown
 	const action = data.Action
 
 	if action == "Kill" then
+		local night=require("@s/state").Night
+		if night then night.kills+=data.Amount or 1 end
 		local at = os.clock()
 		if data.MonsterType then StateHooks.Items.LastKill[data.MonsterType] = at end
 		if data.Spawner then StateHooks.Items.LastKill[data.Spawner] = at end

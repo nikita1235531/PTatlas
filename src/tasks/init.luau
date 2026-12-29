@@ -138,6 +138,7 @@ const function Start(selector)
 			if running() then
 				table.clear(Context)
 
+				if State.Night then State.NightRevision=(State.NightRevision or 0)+1 end
 				for _, data in Queue do
 					if not running() then
 						break
@@ -145,6 +146,7 @@ const function Start(selector)
 
 					if
 						EnabledTasks[data.Name]
+						and (not State.Night or require("@s/features/night_policy").allowed(State.Night,data.Name,os.time()))
 						and (data.Name == "menus" or not IsPlayerFrozen())
 						and not (data.SkipConditions and should_skip(data.SkipConditions))
 					then

@@ -162,6 +162,7 @@ end
 --- Replaces loaded config when pasting json into textbox.
 --- If called from LoadConfig then old config is already saved.
 const function ImportJSON(json_string: string, loaded_name: string?): (boolean, string?)
+	if State.Night then return false,"Stop Night Mode before changing profiles" end
 	-- stylua: ignore start
 	const ok, content = pcall(HttpService.JSONDecode, HttpService, json_string)
 	if not ok or type(content) ~= "table" then return false, `Failed to decode JSON: {content}` end

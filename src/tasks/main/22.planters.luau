@@ -146,6 +146,7 @@ local function saveCycle()
 end
 
 local function forecast(list,now,active)
+	local schedule={}
 	local rows={}
 	for id in samples do if not list[id] then samples[id]=nil end end
 	for id,p in list do
@@ -159,8 +160,12 @@ local function forecast(list,now,active)
 		local wax,quest=protected(p,active)
 		local left=Rules.ETA(cfg,p,rate,wax or quest)
 		local eta=if left then string.format("%02d:%02d:%02d",left//3600,left//60%60,math.floor(left)%60) else "..."
+		if State.Night and left and left>=0 and left<math.huge then
+			schedule[tostring(id)]={name=tostring(p.name),field=tostring(p.field),at=os.time()+math.ceil(left)}
+		end
 		table.insert(rows,tostring(p.name or "Planter").." / "..tostring(p.field).." "..eta)
 	end
+	if State.Night then State.Night.schedule=schedule end
 	table.sort(rows)
 	local fn=Config.GetUpdateEvent("pot_eta")
 	if fn then fn(table.concat(rows,"\n")) end
@@ -267,6 +272,11 @@ local function complete(context,job)
 	local id=pot.id
 	status("Planter harvested",4)
 	cursor.harvested[pot.field]=os.clock()
+	if State.Night then
+		State.Night.pots+=1
+		State.Night.rest[pot.field]=os.time()
+		if State.SaveNight then State.SaveNight() end
+	end
 	if cfg.planters_enabled and not job.quest and cfg.pot_repeat and cfg.planters_method=="Manual" then cursor.replant[potKey(pot.name)]=pot.field end
 	retry[id], seen[id], samples[id] = nil, nil, nil
 	job.confirmed=true
@@ -325,7 +335,16 @@ local function resume(context,list,actors,now)
 	return nil
 end
 
+local lastNight
 Manager.Add("planters", function(context)
+	if lastNight~=State.Night then
+		lastNight=State.Night
+		if lastNight then
+			for zone,at in lastNight.rest do
+				if type(at)=="number" then cursor.harvested[zone]=os.clock()-math.max(0,os.time()-at) end
+			end
+		end
+	end
 	local now = os.clock()
 	if not cfg.autofarm or not enabled() or now < nextCheck then return true end
 	nextCheck = now + 1
@@ -350,7 +369,7 @@ Manager.Add("planters", function(context)
 			saveCycle()
 		end
 	end
-	if not State.SelectedTab then forecast(list,now,active) end
+	if State.Night or not State.SelectedTab then forecast(list,now,active) end
 	if cfg.planters_enabled and cfg.planters_rewards_enabled and not cfg.reward_recipes then waxTimers() end
 	if Remotes.InRoboRound and Remotes.InRoboRound() then
 		status("Harvest blocked during Robo Bear",5)

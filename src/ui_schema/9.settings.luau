@@ -1,7 +1,26 @@
+const Field = require("@s/movement/field")
 const UI = require("@s/ui_schema/builder")
 const Utils = require("@s/library/utils")
 
 return UI.Tab("Settings", Utils.SettingsIcon, {
+	UI.Folder("Night Mode", {
+		UI.Dropdown("Night field","night_field",nil,"Dandelion Field",{Field=true,Values=Field.List}),
+		UI.Slider("Duration (hours)","night_hours",1,12,8),
+		UI.Switch("Recover stalled tasks","night_recover",true),
+		UI.Switch("Reconnect on network errors","night_rejoin",true),
+		UI.Switch("Resume on script launch","night_resume",true),
+		UI.Switch("Maintain five nectars overnight","night_planters",false),
+		UI.Switch("Hunt selected mobs","night_mobs",false),
+		UI.Slider("Consumable limit per night","night_limit",0,500,0),
+		UI.Switch("Night power saving","night_low",true),
+		UI.Slider("Night FPS cap","night_fps",20,60,30),
+		UI.Switch("Night Discord alerts","night_alerts",false),
+		UI.Button("Start night farm","night_start"),
+		UI.Button("Stop night farm","night_stop"),
+		UI.Label("", "night_status"),
+		UI.Button("Morning report","night_report"),
+	}, { Enabled=true, Right=true }),
+
 	UI.Folder("Movement", {
 		UI.Dropdown("Flight model", "flight_model", {"Storm Shadow", "Glider", "Delta"}, "Storm Shadow"),
 		UI.Slider("Model scale", "flight_scale", 1, 10, 3),

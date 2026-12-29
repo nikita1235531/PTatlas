@@ -101,11 +101,13 @@ const function GenerateDefaults(schema: Types.Schema)
 	end
 end
 
+-- Export day settings even when a delayed save runs during the night.
+local temporary = {}
 const function Export()
 	const config = {}
 
 	for id, default in Defaults do
-		const current = StateConfig[id]
+		const current = if temporary[id] ~= nil then temporary[id] else StateConfig[id]
 
 		if not values_equal(current, default) then
 			config[id] = current
@@ -262,7 +264,23 @@ const function Subscribe(id: string, fn: (value: ConfigValue) -> ())
 	end
 end
 
+local function override(id,value)
+	if StateConfig[id]==nil then return end
+	if temporary[id]==nil then temporary[id]=StateConfig[id] end
+	local old=StateConfig[id]
+	if Set(id,value,true) then RunAction(id,value,old) end
+end
+local function restore()
+	local saved=temporary
+	temporary={}
+	for id,value in saved do
+		local old=StateConfig[id]
+		if Set(id,value,true) then RunAction(id,value,old) end
+	end
+end
+
 return {
+	Override=override, Restore=restore,
 	State = StateConfig :: Types.StateConfig,
 	Values = StateConfig,
 	Defaults = Defaults,

@@ -48,4 +48,5 @@ ClaimHive()
 
 require("@s/listeners/hooks")
 require("@s/tasks/setup")
+require("@s/features/night")(Library)
 require("@s/tasks").Start(require("@s/features/atlas"))

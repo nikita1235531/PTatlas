@@ -262,6 +262,7 @@ end
 local hive: typeof(workspace.Honeycombs.Hive1)?
 
 Manager.Add("convert", function(context, rbc: boolean?)
+	if State.Night and hive ~= Player.Honeycomb.Value then hive=nil end
 	if not hive then
 		hive = Player.Honeycomb.Value
 	end
@@ -284,6 +285,7 @@ Manager.Add("convert", function(context, rbc: boolean?)
 	console.Status(true, "Converting", if rbc then "honey for rbc" else item)
 
 	while should_convert(nil, true) and RunService.Heartbeat:Wait() do
+		if context.Cancelled or context.Cancelled2 or not StateConfig.autofarm then return false end
 		if not Move(Player.SpawnPos.Value.Position, "Hive") then
 			return false
 		end

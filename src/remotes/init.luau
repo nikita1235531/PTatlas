@@ -77,6 +77,15 @@ const StatTools: Types.StatTools = setmetatable({}, {
 const Event: Types.Events = setmetatable({}, {
 	__index = function(_, name: string)
 		return function(...: unknown): ...unknown
+			if name=="PlayerActivesCommand" then
+				local state=require("@s/state")
+				if state.Night then
+					local item=...
+					local previous=state.Night.spent
+					if not require("@s/features/night_policy").spend(state.Night,item) then return false end
+					if previous~=state.Night.spent and state.SaveNight and not state.SaveNight() then return false end
+				end
+			end
 			return SecureCall(ClientCall, ReplicatedStorage.ClientStatTools, name, ...)
 		end
 	end,

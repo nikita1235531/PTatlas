@@ -129,6 +129,7 @@ const function on_event(name: string, t: unknown): ...unknown
 	elseif name == "Collect" then
 		const data = t :: Types.TokenCollectData
 		const id = data.ID
+		if State.Night then State.Night.tokens+=1 end
 		Watch.Removed(id,true)
 		if State.Root then Recorder.TokenGone(id,true,State.Root.Position) end
 		const token = TokensIdMap[id]

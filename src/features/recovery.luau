@@ -24,11 +24,17 @@ return function(screen)
 		Config.SaveConfig(true)
 	end)
 	local function retry()
-		if not alive or not Config.State.auto_rejoin or pending or attempts >= 3 then return end
+		if not alive or not Config.State.auto_rejoin or pending or attempts >= (if State.Night then 8 else 3) then return end
 		pending = true
 		local ticket = generation
-		task.delay(3 * 2^attempts, function()
+		task.delay(math.min(120,3 * 2^attempts), function()
 			if not alive or generation ~= ticket or not Config.State.auto_rejoin then return end
+			if State.Night then
+				if os.time()>=State.Night.deadline then pending=false return end
+				State.Night.retries+=1
+				if State.NightNetworkAlert then State.NightNetworkAlert() end
+				if State.SaveNight then State.SaveNight() end
+			end
 			attempts += 1
 			Config.SaveConfig(true)
 			if not alive or ticket ~= generation then return end
@@ -41,6 +47,14 @@ return function(screen)
 			end
 		end)
 	end
+	local function checkNetwork()
+		if not Config.State.auto_rejoin then return end
+		local ok,code=pcall(function() return gui:GetErrorCode().Value end)
+		if not ok then Log.Record("Rejoin",code) return end
+		if code==266 or code==277 or code==279 then retry() end
+	end
+	State.CheckNightNetwork=checkNetwork
+	State.ResetNightNetwork=reset
 	local supported, reason = pcall(function()
 		table.insert(connections, teleport.TeleportInitFailed:Connect(function(player, _, message)
 			if player == Player and inFlight then
@@ -51,10 +65,7 @@ return function(screen)
 		end))
 		table.insert(connections, gui.ErrorMessageChanged:Connect(function(message)
 			if not message or message == "" then reset() return end
-			if not Config.State.auto_rejoin then return end
-			local ok, code = pcall(function() return gui:GetErrorCode().Value end)
-			if not ok then Log.Record("Rejoin", code) return end
-			if code == 266 or code == 277 or code == 279 then retry() end
+			checkNetwork()
 		end))
 	end)
 	if not supported then Log.Record("Rejoin", reason) end
