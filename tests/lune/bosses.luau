@@ -527,6 +527,12 @@ items.LastKill["Vicious Bee"]=nil
 items.LastKill["Gifted Vicious Bee"]=now
 items.Vicious={Instance=table.clone(model),Field=field,Lvl=5,Gifted=false}
 assert(not wakes(),"Gifted kill must count toward daily reward")
+local other=table.clone(model)
+items.ViciousTargets={[other]={Instance=other,Field=field,Lvl=8,Gifted=true}}
+cfg.vicious_ignore,cfg.vicious_gifted=true,true
+assert(wakes(),"A second eligible Gifted must be considered when the current target is normal")
+items.ViciousTargets={}
+cfg.vicious_ignore,cfg.vicious_gifted=false,false
 items.Vicious.Gifted=true
 for _,first in {true,false} do
 	cfg.gifted_first=first

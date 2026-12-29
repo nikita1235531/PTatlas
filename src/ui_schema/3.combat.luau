@@ -14,7 +14,9 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 				Tooltip = "Fly directly to enabled bosses on spawn or Ready, even with Route Tween off. Skips waiting for Baby Love.",
 			}),
 			UI.Switch("Boss dodge Tween", "boss_tween", true),
-			UI.Slider("Dodge speed", "boss_speed", 15, 75, 42),
+			UI.Switch("Avoid walls during combat","boss_walls",true),
+            UI.Switch("Avoid nearby enemies","boss_multi",true),
+            UI.Slider("Dodge speed", "boss_speed", 15, 75, 42),
 			UI.Slider("Loot time (s)", "boss_loot_time", 8, 60, 30),
 			UI.Label("", "boss_status"),
 			UI.Switch("Wait For Baby Love", "baby_love", false),
@@ -67,6 +69,7 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 
 		UI.Folder("Vicious Bee", {
 			UI.Switch("Auto Kill Vicious Bee", "vicious", false),
+            UI.Switch("Collect nearby Vicious drops","vicious_loot",false),
 			UI.Switch("Daily Reward Only", "vicious_daily", false, { Indent = true }),
 			UI.Switch("Gifted Vicious Only", "vicious_gifted", false, { Indent = true }),
 			UI.Switch("Ignore Daily If Gifted", "vicious_ignore", false, { Indent = true }),
@@ -76,6 +79,7 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 
 		UI.Folder("Windy Bee", {
 			UI.Switch("Auto Kill Windy Bee", "windy", false),
+            UI.Slider("Reacquire Windy (s)","windy_reacquire",2,15,6),
 			UI.Switch("Predict next field", "windy_prediction", true),
 			UI.Label("", "windy_forecast"),
 			UI.Slider("Min Level", "windy_min", 1, 25, 1),

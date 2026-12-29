@@ -61,7 +61,7 @@ const function added(instance: Instance)
 	end
 
 	const name = instance.Name
-	if name == "Mondo Chick (Lvl 8)" then
+	if name:match("^Mondo Chick") then
 		Items.Mondo = instance
 		spawned(instance)
 		EnabledTasks.avoidmondo = true
@@ -151,6 +151,7 @@ const function added(instance: Instance)
 				Root = root,
 			}
 
+			Items.ViciousTargets[instance]=Items.Vicious
 			EnabledTasks.vicious = StateConfig.vicious
 			spawned(instance)
 			EnabledTasks.avoidvicious = true
@@ -200,6 +201,7 @@ const function removed(instance: Instance)
 	if Items.NewBoss == instance then Items.NewBoss = nil end
 	const key = tracked_bosses[instance]
 	const vicious = Items.Vicious
+	if Items.ViciousTargets then Items.ViciousTargets[instance]=nil end
 
 	if key then
 		tracked_bosses[instance] = nil
@@ -208,9 +210,10 @@ const function removed(instance: Instance)
 		Items.Mondo = nil
 		EnabledTasks.avoidmondo = nil
 	elseif vicious and vicious.Instance == instance then
-		Items.Vicious = nil
-		EnabledTasks.avoidvicious = nil
-		EnabledTasks.vicious = nil
+		local _,remaining=next(Items.ViciousTargets)
+        Items.Vicious=remaining
+        EnabledTasks.avoidvicious=if remaining then true else nil
+        EnabledTasks.vicious=if remaining then StateConfig.vicious else nil
 	elseif Items.Aphid[instance] then
 		Items.Aphid[instance] = nil
 		if not next(Items.Aphid) then

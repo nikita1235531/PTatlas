@@ -1,5 +1,9 @@
 -- Only translate display strings. Keep IDs, game values and tab names stable.
 const labels: { [string]: string } = {
+    ["Avoid walls during combat"]="Обходить стены в бою",
+    ["Avoid nearby enemies"]="Уклоняться от соседних врагов",
+    ["Collect nearby Vicious drops"]="Собирать награды Vicious рядом",
+    ["Reacquire Windy (s)"]="Повторный поиск Windy (с)",
 	["Workshop"] = "Мастерская",
 	["Hive tools"] = "Работа с ульем",
 	["Operation"] = "Операция",

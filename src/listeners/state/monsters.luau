@@ -30,6 +30,7 @@ export type MonstersState = {
 	NewBoss: Model?,
 	Mondo: Model?,
 	Vicious: ViciousData?,
+    ViciousTargets: {[Model]: ViciousData},
 
 	CocoCrab: Model?,
 	KingBeetle: Model?,
@@ -55,6 +56,7 @@ return function(items: Types.ItemsState)
 
 	items.Aphid = {}
 	items.StickBug = {}
+    items.ViciousTargets = {}
 	items.Snowbear = {}
 	items.WindyMob = {}
 	items.Commando = {}

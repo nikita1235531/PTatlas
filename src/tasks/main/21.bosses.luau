@@ -79,10 +79,10 @@ local function body(model)
 	if model and model.Parent then return model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart end
 end
 
-local function zoneFor(model)
+local function zoneFor(model,near)
 	local part=body(model)
 	if not part then return end
-	local field=Field.Find(part.Position)
+	local field=if near then Battle.Nearest(part.Position,Field) else Field.Find(part.Position)
 	if field and Field.FieldNames[field] then return field end
 end
 
@@ -148,11 +148,17 @@ local function choose(now,liveOnly,only)
 		local hp=model:FindFirstChildOfClass("Humanoid")
 		return not hp or hp.Health>0
 	end
-	local v=items.Vicious
-	local eligible=cfg.vicious and v and available(v.Instance)
-		and (not cfg.vicious_gifted or v.Gifted) and v.Lvl>=cfg.vicious_min and v.Lvl<=cfg.vicious_max
-		and dailyAllowed(v,now)
-	if eligible and cfg.gifted_first and v.Gifted then return "vicious",v.Instance,v.Field end
+    local v
+    local function consider(candidate)
+        if not candidate or not available(candidate.Instance) then return end
+        if cfg.vicious_gifted and not candidate.Gifted or candidate.Lvl<cfg.vicious_min or candidate.Lvl>cfg.vicious_max or not dailyAllowed(candidate,now) then return end
+        if not v or cfg.gifted_first and candidate.Gifted and not v.Gifted then v=candidate end
+    end
+    if cfg.vicious then
+        consider(items.Vicious)
+        for _,candidate in items.ViciousTargets or {} do consider(candidate) end
+    end
+    if v and cfg.gifted_first and v.Gifted then return "vicious",v.Instance,v.Field end
 	for _,key in {"snowbear","stick_bug","commando","king_beetle","tunnel_bear"} do
 		if not cfg[key] then continue end
 		local model=active(key,available)
@@ -166,13 +172,13 @@ local function choose(now,liveOnly,only)
 	if cfg.windy and (not cfg.windy_degrade or wins<cfg.windy_max_kills) then
 		for model in items.WindyMob do
 			local level=tonumber(model.Name:match("%d+"))
-			local field=zoneFor(model)
+			local field=zoneFor(model,true)
 			if field and available(model) and (not level or level>=cfg.windy_min and level<=cfg.windy_max) then
 				return "windy",model,field
 			end
 		end
 	end
-	if eligible then return "vicious",v.Instance,v.Field end
+	if v then return "vicious",v.Instance,v.Field end
 	if cfg.mondo and available(items.Mondo) and os.time()%3600<(cfg.mondo_time or 15)*60 then
 		return "mondo",items.Mondo,"Mountain Top Field"
 	end
@@ -205,14 +211,14 @@ end
 local function collectAndReturn(ctx,key,origin,field,since,hpOnly)
 	local root,hum=State.Root,State.Humanoid
 	local count=0
-	if key=="vicious" then
-		viciousDay=killDay(since,os.clock())
+	if key=="vicious" then viciousDay=killDay(since,os.clock()) end
+ if (key=="vicious" and not cfg.vicious_loot) or (key=="mondo" and cfg.mondo_loot==false) then
 		-- Skip field tokens and deduplicate a delayed Kill event after HP reached zero.
 		handled[key]=os.clock()+7
 		status(key,"Boss defeated")
 	else
 		status(key,"Collecting boss rewards")
-		count=rewards(ctx,origin,field,true,since,cfg.boss_loot_time)
+		count=rewards(ctx,origin,field,key~="vicious",since,cfg.boss_loot_time)
 		handled[key]=if hpOnly and killTime(key)<=since then math.max(os.clock(),since+7) else os.clock()
 		status(key,"Rewards collected",count)
 	end
@@ -251,6 +257,56 @@ local function hoverStep(root,hum,goal,running,frameTime)
 	root.CFrame=root.CFrame+(if delta.Magnitude>travel then delta.Unit*travel else delta)
 end
 
+-- BSSX territory lookup. Keep the actual orientation of the cave/tunnel.
+local function territory(key)
+ local folder=workspace:FindFirstChild("MonsterSpawners")
+ local node=folder and folder:FindFirstChild(arenas[key])
+ local ref=node and node:FindFirstChild("Territory")
+ local area=ref and ref:IsA("ObjectValue") and ref.Value
+ if area and not area:IsA("BasePart") then area=area:FindFirstChildWhichIsA("BasePart",true) end
+ if area and area.Size.X>10 and area.Size.Z>10 then return area end
+end
+
+local function wallCheck()
+ if not RaycastParams or cfg.boss_walls==false then return nil end
+ local params=RaycastParams.new()
+ params.FilterType=Enum.RaycastFilterType.Exclude
+ params.RespectCanCollide=true
+ local ignore={State.Character,workspace.Monsters,workspace.FlowerZones}
+ for _,name in {"Bees","Particles"} do
+  local folder=workspace:FindFirstChild(name)
+  if folder then table.insert(ignore,folder) end
+ end
+ params.FilterDescendantsInstances=ignore
+ return function(pos,offset)
+  return not workspace:Raycast(pos,offset,params)
+ end
+end
+
+local function nearby(model,origin)
+ if cfg.boss_multi==false then return nil end
+ local list={}
+ local function add(other,radius)
+  if not other or other==model then return end
+  local part=body(other)
+  if part and (origin-part.Position).Magnitude<70 then table.insert(list,{pos=part.Position,radius=radius}) end
+ end
+ add(items.Mondo,40)
+ add(items.CocoCrab,26)
+ add(items.StumpSnail,25)
+ if items.ViciousTargets then
+  for instance in items.ViciousTargets do add(instance,16) end
+ else
+  add(items.Vicious and items.Vicious.Instance,16)
+ end
+ for _,group in {"Snowbear","StickBug","WindyMob","Commando"} do
+  for other in items[group] or {} do
+   add(other,if group=="Snowbear" then 20 else 12)
+  end
+ end
+ return list
+end
+
 local function hunt(ctx,key,model,field,anchor,rush)
 	local root,hum=State.Root,State.Humanoid
 	local function running()
@@ -267,17 +323,21 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	if not zone and not field then
 		anchor=anchor or (body(model) and body(model).Position)
 		if not anchor then return end
-		zone={Position=anchor,Size=Vector3.new(46,8,46)}
+		zone=(arenas[key] and territory(key)) or {Position=anchor,Size=Vector3.new(46,8,46)}
 	elseif not zone or not Field.FieldNames[field] then return end
+    if not field and key=="tunnel_bear" and not zone.CFrame then
+        zone.Size=Vector3.new(120,8,26)
+    end
 	local mode=cfg["tactic_"..key]
 	local tween=mode=="Tween" or (mode~="Walk" and cfg.boss_tween)
 	local hover=key=="crab" and tween
 	local lastDisplay=0
 	local started=os.clock()
 	local side=1
+	local open=wallCheck()
 	local function approach(part,entering)
 		return Battle.Dodge(root.Position,part.Position,part.AssemblyLinearVelocity,zone,key,items,os.clock(),
-			if tween then cfg.boss_speed else hum.WalkSpeed,side,cfg["radius_"..key],entering)
+			if tween then cfg.boss_speed else hum.WalkSpeed,side,cfg["radius_"..key],entering,if entering then nil else open,nearby(model,root.Position))
 	end
 	local function arrive()
 		local part=body(model)
@@ -303,10 +363,27 @@ local function hunt(ctx,key,model,field,anchor,rush)
 		if rush then
 			status(key,"Flying to boss")
 			local hp=model and model:FindFirstChildOfClass("Humanoid")
-			local arrived=require("@s/movement/pathfinding/route_tween").ToBoss(target,function()
-				return running() and (not model or body(model)~=nil) and (not hp or hp.Health>0)
-			end)
-			return arrived and (not field or Field.Find(root.Position)==field)
+            local route=require("@s/movement/pathfinding/route_tween")
+            -- Interrupt a stale intercept before the player lands on a moving boss.
+            for attempt=1,4 do
+                local stale=false
+                local arrived=route.ToBoss(target,function()
+                    if not running() or hp and hp.Health<=0 then return false end
+                    local live=body(model)
+                    if model and not live then return false end
+                    if live and part and field then
+                        stale=not Battle.SafeEntry(root.Position,target,live.Position,key)
+                    end
+                    return not stale
+                end)
+                if arrived then return not field or Field.Find(root.Position)==field end
+                if not stale or not running() or not body(model) then return false end
+                if Field.Find(root.Position)==field and math.abs(root.Position.Y-zone.Position.Y)<8 then return true end
+                local updated=approach(body(model),true)
+                if not updated then return false end
+                target=Vector3.new(updated.X,zone.Position.Y,updated.Z)
+            end
+            return false
 		end
 		return Movement.Move(target,field or names[key]) and (not field or Field.Find(root.Position)==field)
 	end
@@ -339,6 +416,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 	local lastMove,previous=os.clock(),root.Position
 	local lastY,holdUntil,nextDodge,escape=origin.Y,0,0,nil
 	local health=hum.Health
+	local nextReverse=0
 	local missing,won=nil,false
 	local bossHum=model:FindFirstChildOfClass("Humanoid")
 	status(key,if hover then "Hovering beside crab" else "Dodging attacks")
@@ -348,7 +426,19 @@ local function hunt(ctx,key,model,field,anchor,rush)
 		if not running() then break end
 		local now=os.clock()
 		local kill=killTime(key)
-		if kill>started or bossHum and bossHum.Health<=0 then won=true break end
+		local totem=key=="stick_bug" and model.Name:find("Defense Totem",1,true)
+        if totem and (not body(model) or bossHum and bossHum.Health<=0) then
+            cooldown[model]=now+10
+            return
+        end
+        if kill>started or bossHum and bossHum.Health<=0 then won=true break end
+        if key=="stick_bug" and cfg.work_totem and not totem then
+            local priority=active(key,function(m)
+                local hp=m:FindFirstChildOfClass("Humanoid")
+                return body(m) and (not hp or hp.Health>0) and now>=(cooldown[m] or 0)
+            end)
+            if priority and priority.Name:find("Defense Totem",1,true) then return end
+        end
 		enemy=body(model)
 		if hover and not enemy and items.CocoCrab~=model and body(items.CocoCrab) then
 			model=items.CocoCrab
@@ -360,7 +450,8 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			if key=="windy" then
 				for nextModel in items.WindyMob do
 					local lvl=tonumber(nextModel.Name:match("%d+"))
-					if nextModel~=model and zoneFor(nextModel) and lvl and lvl>=cfg.windy_min and lvl<=cfg.windy_max and now>=(cooldown[nextModel] or 0) then
+                    local nextHP=nextModel:FindFirstChildOfClass("Humanoid")
+					if nextModel~=model and (not nextHP or nextHP.Health>0) and body(nextModel) and zoneFor(nextModel,true) and lvl and lvl>=cfg.windy_min and lvl<=cfg.windy_max and now>=(cooldown[nextModel] or 0) then
 						cooldown[model]=now+10
 						model=nextModel
 						bossHum=model:FindFirstChildOfClass("Humanoid")
@@ -371,7 +462,12 @@ local function hunt(ctx,key,model,field,anchor,rush)
 				if body(model) then continue end
 			end
 			if not missing then missing=now hum:Move(Vector3.zero,false) end
-			if now-missing>2.5 then break end
+			if arenas[key] and now-missing>=1 and now-started>1 then
+                local spawners=workspace:FindFirstChild("MonsterSpawners")
+                local node=spawners and spawners:FindFirstChild(arenas[key])
+                if node and readTimer(node)==false then won=true break end
+            end
+            if now-missing>(if key=="windy" then cfg.windy_reacquire or 6 else 2.5) then break end
 			if hover then
 				local p=root.Position
 				hoverStep(root,hum,Vector3.new(p.X,zone.Position.Y+math.clamp(cfg.crab_hover_height or 14,8,18),p.Z),running,dt)
@@ -381,8 +477,9 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			continue
 		end
 		missing=nil
+        if key=="tunnel_bear" and not field and not zone.CFrame then zone.Position=enemy.Position end
 		origin=enemy.Position
-		local current=zoneFor(model)
+		local current=zoneFor(model,key=="windy" or key=="stick_bug")
 		if (key=="windy" or key=="stick_bug") and current and current~=field then
 			field=current
 			zone=workspace.FlowerZones:FindFirstChild(field)
@@ -402,7 +499,7 @@ local function hunt(ctx,key,model,field,anchor,rush)
 				local radius=math.clamp(cfg.radius_crab or Battle.Orbits.crab.default,28,36)
 				if now<holdUntil then radius=math.min(40,radius+6) end
 				escape=Battle.Dodge(root.Position,origin,enemy.AssemblyLinearVelocity,zone,key,items,
-					now,cfg.boss_speed,side,radius,true) or approach(enemy,false)
+					now,cfg.boss_speed,side,radius,true,open,nearby(model,root.Position)) or approach(enemy,false)
 				nextDodge=now+0.08
 			end
 			local point=escape or root.Position
@@ -410,13 +507,17 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			above=Vector3.new(point.X,zone.Position.Y+height,point.Z)
 		end
 		local moved=if hover then (root.Position-previous).Magnitude else Battle.Distance(root.Position,previous)
-		if moved>1 or (above and (above-root.Position).Magnitude<3) then
+		if moved>1 or (key=="tunnel_bear" and Battle.Distance(root.Position,origin)>=Battle.Orbits[key].min) or (above and (above-root.Position).Magnitude<3) then
 			lastMove,previous=now,root.Position
 		elseif now-lastMove>5 then
 			-- Yield if the target is unreachable or the character cannot move.
 			break
 		end
-		if hum.Health<health then side=-side end
+		if now>=nextReverse and (hum.Health<health or now-lastMove>1) then
+            side=-side
+            nextReverse=now+0.8
+            nextDodge=0
+        end
 		health=hum.Health
 		if now-lastDisplay>=1 then
 			lastDisplay=now
