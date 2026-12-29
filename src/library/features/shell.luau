@@ -101,7 +101,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	local refresh_cursor: () -> ()
 	const window = SetupWindow(main, title, screen, Prefs.WindowSize(), Vector2.new(320, 240), {
 		HeaderHeight = HEADER,
-		CompactWidth = 212,
+		CompactWidth = 278,
 		OnResizeEnd = Prefs.SetWindowSize,
 		OnSizeChanged = function(size)
 			layout(size)
@@ -115,7 +115,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 			refresh_cursor()
 		end,
 	})
-	main.Position = Utils.CenteredPosition(screen.AbsoluteSize, window.GetExpandedSize())
+	main.Position = Utils.CenteredPosition(screen.AbsoluteSize, window.GetPhysicalSize())
 	const bar = window.Bar
 	bar.BackgroundTransparency = 1
 	bar.ImageButton.Size = UDim2.fromOffset(14, 14)
@@ -165,6 +165,10 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	language.Activated:Connect(Prefs.ToggleLanguage)
 
 	const mini = CreatePill(bar)
+	-- A sibling of the draggable bar keeps a tap from expanding the window.
+	const toggle = require("@s/library/elements/farm_toggle")(main)
+	toggle.Position = UDim2.new(1,-8,0,HEADER/2)
+	toggle.Visible = false
 	-- Roblox releases the cursor for a visible modal GuiButton without
 	-- changing MouseBehavior, which the camera and Shift Lock still own.
 	const cursor = CreateBarButton(bar, "", UDim2.new(1, -121, 0, 15))
@@ -178,6 +182,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		cursor.Modal = active and free and Services.UserInputService.MouseEnabled
 		cursor.Text = Prefs.Text(if free then "Cursor F8" else "Camera F8")
 		mini.Visible = collapsed
+		toggle.Visible = collapsed
 		mark.Visible = not collapsed
 		bar.ImageButton.Visible = not collapsed
 		heading.Visible = not collapsed
@@ -265,7 +270,6 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		const size = Prefs.WindowSize()
 		window.SetSize(size.X, size.Y)
 	end
-	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit_preferred_size)
 
 	const function change_dimension(axis: string, value: Config.ConfigValue?)
 		const size = window.GetExpandedSize()
@@ -285,7 +289,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	Config.OnChange("reset_window_size", function()
 		Prefs.SetWindowSize(nil)
 		fit_preferred_size()
-		main.Position = Utils.CenteredPosition(screen.AbsoluteSize, window.GetExpandedSize())
+		main.Position = Utils.CenteredPosition(screen.AbsoluteSize, window.GetPhysicalSize())
 	end)
 
 	return {

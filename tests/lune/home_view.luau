@@ -24,6 +24,7 @@ local function create(class)
 	return node
 end
 local modules = {
+	["@s/library/features/scale"] = { Of = function() return 1 end },
 	["@s/library/features/home_layout"] = require("../../src/library/features/home_layout"),
 	["@s/library/preferences"] = { Text = tostring, Bind = noop, Watch = noop, Pins = {} },
 	["@s/library/features/metrics"] = { Bind = noop },

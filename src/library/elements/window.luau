@@ -1,3 +1,4 @@
+const Scale = require("@s/library/features/scale")
 const Bounds = require("@s/library/elements/bounds")
 const Motion = require("@s/library/motion")
 const CreateBar = require("@s/library/elements/bar")
@@ -35,7 +36,15 @@ return function(
 	minimum_size: Vector2,
 	options: Options?
 )
-	local expanded_size = clamp_size(viewport.AbsoluteSize, minimum_size, initial_size)
+	local zoom = Instance.new("UIScale",window)
+	zoom.Name = "UniverseScale"
+	zoom.Scale = Scale.Fit(viewport.AbsoluteSize,minimum_size)
+	local preferred = initial_size
+	local function available()
+		local v = viewport.AbsoluteSize
+		return Vector2.new(math.max(0,v.X-16), math.max(0,v.Y-16))/zoom.Scale + Vector2.new(16,16)
+	end
+	local expanded_size = clamp_size(available(), minimum_size, initial_size)
 	local collapsed = false
 	const header_height = if options and options.HeaderHeight then options.HeaderHeight else 25
 
@@ -94,7 +103,7 @@ return function(
 
 	const function fit(position: UDim2, target: UDim2): UDim2
 		const screen = viewport.AbsoluteSize
-		const x, y = Bounds(position.X.Offset, position.Y.Offset, target.X.Offset, target.Y.Offset, screen.X, screen.Y, 8)
+		const x, y = Bounds(position.X.Offset, position.Y.Offset, target.X.Offset*zoom.Scale, target.Y.Offset*zoom.Scale, screen.X, screen.Y, 8)
 		return UDim2.fromOffset(x, y)
 	end
 
@@ -166,7 +175,8 @@ return function(
 
 	const function SetSize(width: number, height: number): Vector2
 		settle()
-		expanded_size = clamp_size(viewport.AbsoluteSize, minimum_size, Vector2.new(width, height))
+		preferred = Vector2.new(width,height)
+		expanded_size = clamp_size(available(), minimum_size, preferred)
 		const target = window_size()
 		window.Size = target
 		window.Position = fit(window.Position, target)
@@ -203,7 +213,7 @@ return function(
 
 	const function resize_to(position: Vector2)
 		if not dragging then return end
-		const size = size_start + (position - drag_start)
+		const size = size_start + (position - drag_start)/zoom.Scale
 		SetSize(size.X, size.Y)
 		show_size()
 	end
@@ -219,6 +229,17 @@ return function(
 		end
 	end)
 
+	local function refit()
+		zoom.Scale = Scale.Fit(viewport.AbsoluteSize, minimum_size)
+		SetSize(preferred.X,preferred.Y)
+	end
+	-- Layout callbacks are created after SetupWindow returns.
+	local ready = false
+	Scale.Bind(window,viewport,function()
+		if ready then refit() end
+	end)
+	ready = true
+
 	const function GetExpandedSize(): Vector2
 		return expanded_size
 	end
@@ -230,5 +251,6 @@ return function(
 		Present = present,
 		SetSize = SetSize,
 		GetExpandedSize = GetExpandedSize,
+		GetPhysicalSize = function() return expanded_size * zoom.Scale end,
 	}
 end

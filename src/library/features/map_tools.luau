@@ -62,10 +62,18 @@ return function(ui,map,panel)
 		map:SetAttribute("Selecting",on)
 		pick.BackgroundColor3=if on then Color3.fromRGB(26,116,94) else Color3.fromRGB(28,30,38)
 	end
+	local Scale=require("@s/library/features/scale")
+	local zoom=Instance.new("UIScale",map)
+	local function fit()
+		zoom.Scale=if full then Scale.Factor() else 1
+		map.Size=if full then UDim2.fromScale(1/zoom.Scale,1/zoom.Scale) else size
+	end
+	Scale.Bind(map,ui.Screen,fit)
 	local function toggle()
 		full=not full
 		map.Parent=if full then ui.Screen else panel
-		map.Size=if full then UDim2.fromScale(1,1) else size
+		zoom.Name=if full then "UniverseScale" else "MapScale"
+		fit()
 		map.ZIndex=if full then 100 else 1
 		expand.Text=if full then "↙" else "↗"
 	end
@@ -74,13 +82,16 @@ return function(ui,map,panel)
 	pick.Activated:Connect(function() mode(not selecting) end)
 	clear.Activated:Connect(function() mode(false) State.FarmArea=nil rect.Visible=false end)
 	local finger,tap,inspect
+	local function localPoint(p)
+		return (p-map.AbsolutePosition)/Scale.Of(map)
+	end
 	local function mouse()
-		if finger then return Vector2.new(finger.Position.X,finger.Position.Y)-map.AbsolutePosition end
-		return input:GetMouseLocation()-map.AbsolutePosition
+		if finger then return localPoint(Vector2.new(finger.Position.X,finger.Position.Y)) end
+		return localPoint(input:GetMouseLocation())
 	end
 	map.InputBegan:Connect(function(i)
 		if inspect and not selecting and (i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1) then
-			tap=Vector2.new(i.Position.X,i.Position.Y)-map.AbsolutePosition
+			tap=localPoint(Vector2.new(i.Position.X,i.Position.Y))
 		end
 		if not selecting or not world or start then return end
 		if i.UserInputType==Enum.UserInputType.Touch then finger=i
@@ -90,7 +101,7 @@ return function(ui,map,panel)
 	map.InputEnded:Connect(function(i)
 		if not tap or not inspect or not world or selecting then return end
 		if i.UserInputType~=Enum.UserInputType.Touch and i.UserInputType~=Enum.UserInputType.MouseButton1 then return end
-		local p=Vector2.new(i.Position.X,i.Position.Y)-map.AbsolutePosition
+		local p=localPoint(Vector2.new(i.Position.X,i.Position.Y))
 		local origin=tap
 		tap=nil
 		if p.Y<=32 or (p-origin).Magnitude>5 then return end

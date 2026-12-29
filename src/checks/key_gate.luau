@@ -398,9 +398,18 @@ return function(player)
 	gui.Destroying:Connect(function()
 		finish(false)
 	end)
+	-- The activation panel appears before the profile and main UI are loaded.
+	local preferredScale = 1
+	pcall(function()
+		local prefsPath = require("@s/core/storage").Folder .. "/_pt_ui.json"
+		if isfile(prefsPath) then
+			local prefs = game:GetService("HttpService"):JSONDecode(readfile(prefsPath))
+			preferredScale = math.clamp(tonumber(prefs.extra.ui_scale) or 100,60,160)/100
+		end
+	end)
 	local function resize()
 		local size = shade.AbsoluteSize
-		scale.Scale = math.max(0.01, math.min(1, (size.X - 20) / 420, (size.Y - 16) / 342))
+		scale.Scale = math.max(0.01, math.min(preferredScale, (size.X - 20) / 420, (size.Y - 16) / 342))
 	end
 	shade:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	gui.Parent = player:WaitForChild("PlayerGui")

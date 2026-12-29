@@ -208,7 +208,7 @@ return function(
 	const value_label = button.Value
 	local desired_width = 0
 	const function layout()
-		const available = math.max(0, button.AbsoluteSize.X - 36)
+		const available = math.max(0, button.AbsoluteSize.X / require("@s/library/features/scale").Of(button) - 36)
 		const width = math.min(desired_width, available * 0.62)
 		caption.Size = UDim2.new(1, -36 - width, 1, 0)
 		value_label.Size = UDim2.new(0, width, 1, 0)

@@ -101,6 +101,7 @@ local mods = {
 			end,
 		},
 	},
+	["@s/library/features/scale"] = { Of = function() return 1 end },
 	["@s/library/utils"] = { AddCorner = noop, BindMainColor = noop },
 	["@s/library/preferences"] = { Text = tostring, Watch = noop },
 	["@s/library/motion"] = {

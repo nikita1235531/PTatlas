@@ -41,6 +41,12 @@ return function(parent: ScreenGui): Notify
 	const size_limit = Instance.new("UISizeConstraint")
 	size_limit.MaxSize = Vector2.new(390, math.huge)
 	size_limit.Parent = container
+	const Scale = require("@s/library/features/scale")
+	const zoom = Instance.new("UIScale",container)
+	Scale.Bind(container,parent,function()
+		zoom.Scale = Scale.Factor()
+		container.Size = UDim2.new(1/zoom.Scale,-24/zoom.Scale,1/zoom.Scale,-24/zoom.Scale)
+	end)
 
 	const layout = Instance.new("UIListLayout")
 	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom

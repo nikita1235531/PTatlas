@@ -51,23 +51,58 @@ end
 return function(ui)
 	local screen=ui.Screen
 	local extra=Prefs.Extra
-	for _,id in {"theme","theme_field","hud_scale","farm_hud","rare_alert","hud_compact","hud_fps","hud_opacity"} do
+	for _,id in {"theme","theme_field","ui_scale","hud_scale","farm_hud","rare_alert","hud_compact","hud_fps","hud_opacity"} do
 		if id=="theme" and extra.theme=="Dark" then extra.theme="Red" end
 		if extra[id]~=nil and type(extra[id])==type(cfg[id]) then Config.Set(id,extra[id],true) end
 		screen.Destroying:Once(Config.Subscribe(id,function(v) extra[id]=v Prefs.Save() end))
 	end
-	local hud=Instance.new("TextLabel")
-	hud.Size=UDim2.fromOffset(244,46)
-	hud.Position=UDim2.new(0.5,-122,0,50)
+	local Scale=require("@s/library/features/scale")
+	local bounds=require("@s/library/elements/bounds")
+	local hud=Instance.new("Frame")
+	hud.Name="FarmHUD"
+	hud.Position=UDim2.new(0.5,-153,0,50)
 	hud.BackgroundColor3=Color3.fromRGB(28,28,30)
-	hud.TextColor3=Color3.new(1,1,1)
-	hud.TextSize=14
-	hud.Text=""
+	hud.BorderSizePixel=0
 	hud.Visible=false
 	hud.Parent=screen
 	Instance.new("UICorner",hud)
-	Instance.new("UIDragDetector",hud)
+	local info=Instance.new("TextLabel")
+	info.Name="DragArea"
+	info.BackgroundTransparency=1
+	info.TextColor3=Color3.new(1,1,1)
+	info.Font=Enum.Font.BuilderSansMedium
+	info.TextSize=14
+	info.TextTruncate=Enum.TextTruncate.AtEnd
+	info.Text=""
+	info.Active=true
+	info.Size=UDim2.new(1,-72,1,0)
+	info.Parent=hud
+	require("@s/library/elements/farm_toggle")(hud)
 	local scale=Instance.new("UIScale",hud)
+	local function move(x,y)
+		local size=hud.Size
+		local v=screen.AbsoluteSize
+		if v.X<=0 or v.Y<=0 then return end
+		hud.Position=UDim2.fromOffset(bounds(x,y,size.X.Offset*scale.Scale,size.Y.Offset*scale.Scale,v.X,v.Y,4))
+	end
+	local drag=Instance.new("UIDragDetector",info)
+	drag.ResponseStyle=Enum.UIDragDetectorResponseStyle.CustomOffset
+	local origin
+	drag.DragStart:Connect(function(p) origin=hud.AbsolutePosition-p end)
+	drag.DragContinue:Connect(function(p)
+		if origin then move(origin.X+p.X,origin.Y+p.Y) end
+	end)
+	drag.DragEnd:Connect(function() origin=nil end)
+	local function resize()
+		local width=if cfg.hud_compact then 278 else 316
+		local height=if cfg.hud_compact then 36 else 50
+		hud.Size=UDim2.fromOffset(width,height)
+		local v=screen.AbsoluteSize
+		scale.Scale=math.min(Scale.Factor()*(cfg.hud_scale or 100)/100,math.max(.1,(v.X-8)/width),math.max(.1,(v.Y-8)/height))
+		local pos=hud.Position
+		move(v.X*pos.X.Scale+pos.X.Offset,v.Y*pos.Y.Scale+pos.Y.Offset)
+	end
+	resize()
 	local function persist(node,key)
 		local v=extra[key]
 		if type(v)=="table" and #v==4 then
@@ -84,6 +119,10 @@ return function(ui)
 	end
 	persist(ui.Main,"mainPos")
 	persist(hud,"hudPos")
+	Scale.Bind(hud,screen,resize)
+	for _,id in {"hud_scale","hud_compact"} do
+		hud.Destroying:Once(Config.Subscribe(id,resize))
+	end
 	local mobile=screen:FindFirstChild("MobileToggle")
 	if mobile then persist(mobile,"mobilePos") end
 	local refresh=require("@s/library/features/theme")(screen)
@@ -141,13 +180,10 @@ return function(ui)
 		hud.Visible=cfg.farm_hud
 		if hud.Visible then
 			local compact=cfg.hud_compact
-			local width=if compact then 210 else 244
-			hud.Size=UDim2.fromOffset(width,if compact then 34 else 50)
-			scale.Scale=math.min(cfg.hud_scale/100,math.max(.5,(screen.AbsoluteSize.X-12)/width))
 			hud.BackgroundTransparency=cfg.hud_opacity/100
 			local rate=format(hour)..(if ru then " мёда/ч" else " honey/h")
 			local fps=if cfg.hud_fps then "   ·   "..session.Performance.FPS.." FPS" else ""
-			hud.Text=if compact then rate..fps else (State.FieldName or cfg.field).." · "..target.."\n"..rate..fps
+			info.Text=if compact then rate..fps else (State.FieldName or cfg.field).." · "..target.."\n"..rate..fps
 		end
 		if cfg.rare_alert and State.Notify then
 			for _,t in Items.TokensIdMap do

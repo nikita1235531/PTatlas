@@ -9,7 +9,7 @@ return function(bar: Frame)
 	const pill = Instance.new("Frame")
 	pill.Name = "MiniStats"
 	pill.BackgroundTransparency = 1
-	pill.Size = UDim2.fromScale(1,1)
+	pill.Size = UDim2.new(1,-66,1,0)
 	pill.Visible = false
 	pill.Parent = bar
 

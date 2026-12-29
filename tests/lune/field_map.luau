@@ -32,6 +32,7 @@ local function new(kind)
 	return obj
 end
 local modules = {
+	["@s/library/features/scale"] = { Of = function() return 1 end },
 	["@s/features/ai/field_plot"]=plot,
 	["@s/listeners/state"]={Items=items},
 	["@s/utils/constants/priority_tokens"]={Identify=function() return nil end,
@@ -46,7 +47,8 @@ setfenv(load,setmetatable({
 	os={clock=function() return 5 end}, workspace={FindFirstChild=function() return nil end},
 },{__index=getfenv()}))
 local info
-local draw = load()({AbsoluteSize=V2.new(324,224)},function(_,v) info=v end)
+local canvas={AbsoluteSize=V2.new(324,224)}
+local draw = load()(canvas,function(_,v) info=v end)
 local cfg = {smart_icons=true, priority_tokens={Focus=true}}
 for i = 1, 6 do draw("A",center,size,i,cfg) end
 assert(#instances==628 and info=="A   ·   625 flowers")
@@ -84,3 +86,10 @@ assert(not focus.Visible and instances[2].BackgroundTransparency==0.42)
 draw("B",V.new(400,0,500),size,1001,cfg)
 for _, obj in instances do if obj.kind~="Frame" then assert(not obj.Visible) end end
 print("625 flowers, hidden geometry, live icons, priority rings, crowded taps and field switches passed")
+for _,factor in {0.6,1.25,1.6} do
+	modules["@s/library/features/scale"].Of=function() return factor end
+	canvas.AbsoluteSize=V2.new(324,224)*factor
+	local projection=draw("A",center,size,20,cfg)
+	local x,y=projection(center)
+	assert(math.abs(x-162)<0.01 and math.abs(y-112)<0.01)
+end

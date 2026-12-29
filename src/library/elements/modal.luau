@@ -68,9 +68,9 @@ return function(parent: ScreenGui, main_window: GuiObject?, title: string, min_s
 	const main = clone_modal()
 	const box = main.ScrollingFrame
 
-	const size = Vector2.new(300, if main_window then main_window.AbsoluteSize.Y else 520)
+	const size = Vector2.new(300, if main_window then main_window.Size.Y.Offset else 520)
 	const window = SetupWindow(main, title, parent, size, min_size or Vector2.new(300, 200))
-	const fit = window.GetExpandedSize()
+	const fit = window.GetPhysicalSize()
 	const viewport = parent.AbsoluteSize
 	const right = if main_window then main_window.AbsolutePosition.X + main_window.AbsoluteSize.X + GAP else GAP
 	const top = if main_window then main_window.AbsolutePosition.Y else GAP

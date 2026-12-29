@@ -18,7 +18,7 @@ return function(parent: ScreenGui, main_window: GuiObject): Console
 	const console = Prefabs.CreateConsole()
 	const main = console.Main
 
-	const size = Vector2.new(450, main_window.AbsoluteSize.Y)
+	const size = Vector2.new(450, main_window.Size.Y.Offset)
 	const window = SetupWindow(main, "Universe Console", parent, size, Vector2.new(300, 180))
 
 	const restore=require("@s/library/features/remember")(main,window,parent,"console")
@@ -32,7 +32,8 @@ return function(parent: ScreenGui, main_window: GuiObject): Console
 		elseif restore() then
 			main.Visible=true
 		else
-			const size = window.SetSize(window.GetExpandedSize().X, main_window.AbsoluteSize.Y)
+			window.SetSize(window.GetExpandedSize().X, main_window.Size.Y.Offset)
+			const size = window.GetPhysicalSize()
 			const viewport = parent.AbsoluteSize
 			const right = main_window.AbsolutePosition.X + main_window.AbsoluteSize.X + GAP
 			const x, y = Bounds(right, main_window.AbsolutePosition.Y, size.X, size.Y, viewport.X, viewport.Y, GAP)

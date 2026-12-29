@@ -71,7 +71,7 @@ return function(map, publish)
 	end
 	local painted,nextPaint,version,threshold,paintedCount=nil,0,0,0,0
 	local function update(field, center, size, now, cfg, view, replay)
-		local dimensions = map.AbsoluteSize
+		local dimensions = map.AbsoluteSize / require("@s/library/features/scale").Of(map)
 		local base, scale = Plot.Layout(center, size, dimensions.X, dimensions.Y)
 		local zoom = if view then view.zoom else 1
 		local dx = dimensions.X * (1-zoom)/2 + (if view then view.x else 0)

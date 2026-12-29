@@ -308,6 +308,7 @@ const labels: { [string]: string } = {
 	["Theme"] = "Тема",
 	["Theme by field"] = "Тема по цвету поля",
 	["Farm HUD"] = "Панель фарма",
+	["Interface scale (%)"] = "Масштаб интерфейса (%)",
 	["HUD scale (%)"] = "Масштаб панели (%)",
 	["Rare token alerts"] = "Уведомления о редких токенах",
 	["Flight model"] = "Модель полёта",

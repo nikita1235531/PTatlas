@@ -6,7 +6,8 @@ return function(node,window,screen,key)
 	local saved=data[key]
 	local function restore()
 		if type(saved)~="table" or #saved~=4 then return false end
-		local size=window.SetSize(saved[3],saved[4])
+		window.SetSize(saved[3],saved[4])
+		local size=window.GetPhysicalSize()
 		local v=screen.AbsoluteSize
 		node.Position=UDim2.fromOffset(bounds(saved[1],saved[2],size.X,size.Y,v.X,v.Y,8))
 		return true

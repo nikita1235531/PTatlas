@@ -90,6 +90,9 @@ return function(library: Types.UI, mode: "stacker" | "discard")
 	Utils.AddCorner(tooltip, 4)
 	Utils.AddPadding(tooltip, { Left = 5, Right = 5, Top = 3, Bottom = 3 })
 	tooltip.Parent = screen
+	const Scale = require("@s/library/features/scale")
+	const zoom = Instance.new("UIScale",tooltip)
+	Scale.Bind(tooltip,screen,function() zoom.Scale=Scale.Factor() end)
 
 	const function hide_tooltip(tile: Tile)
 		TweenService:Create(tile.Icon, Utils.Tween10, { Size = ICON_SIZE }):Play()

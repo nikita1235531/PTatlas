@@ -1,3 +1,4 @@
+const Bounds = require("@s/library/elements/bounds")
 const CreateLogo = require("@s/library/elements/logo")
 const Utils = require("@s/library/utils")
 
@@ -32,6 +33,16 @@ return function(parent: ScreenGui, main: GuiObject): (boolean) -> ()
 	end)
 
 	button.Parent = parent
+	const Scale = require("@s/library/features/scale")
+	const zoom = Instance.new("UIScale",button)
+	Scale.Bind(button,parent,function()
+		zoom.Scale = Scale.Factor()
+		const p,v = button.Position,parent.AbsoluteSize
+		const side = 44*zoom.Scale
+		if v.X>0 and v.Y>0 then
+			button.Position=UDim2.fromOffset(Bounds(p.X.Scale*v.X+p.X.Offset,p.Y.Scale*v.Y+p.Y.Offset,side,side,v.X,v.Y,4))
+		end
+	end)
 
 	return function(enabled: boolean)
 		-- without the button there would be no way to reopen the window on mobile

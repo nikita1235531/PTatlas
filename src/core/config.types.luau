@@ -653,6 +653,7 @@ export type StateConfig = {
 	enable_websocket: boolean,
 	theme: "Standard" | "Blue" | "Red" | "Gummy" | "Ultra Black" | "Custom",
 	theme_field: boolean,
+	ui_scale: number,
 	farm_hud: boolean,
 	hud_compact: boolean,
 	hud_fps: boolean,

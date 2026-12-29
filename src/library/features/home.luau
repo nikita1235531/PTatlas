@@ -382,7 +382,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	-- provide its own initial measurements while the tab is detached.
 	local lastWidth = 0
 	const function layout()
-		const width = math.floor(host.AbsoluteSize.X)
+		const width = math.floor(host.AbsoluteSize.X / require("@s/library/features/scale").Of(host) + 0.5)
 		if width <= 0 or width == lastWidth then return end
 		lastWidth = width
 		const dims = HomeLayout(width)

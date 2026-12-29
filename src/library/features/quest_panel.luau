@@ -81,7 +81,7 @@ local function card(col, index, click)
 end
 local function render(col, list, selected, click)
 	local y = 23
-	local width = math.max(65, col.root.AbsoluteSize.X - 68)
+	local width = math.max(65, col.root.AbsoluteSize.X / require("@s/library/features/scale").Of(col.root) - 68)
 	for i, row in list do
 		local c = col.pool[i] or card(col, i, click)
 		local active = click ~= nil and row.id == selected

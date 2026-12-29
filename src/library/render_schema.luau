@@ -102,7 +102,7 @@ const function bind_status(tab: Types.Tab, title: string)
 	const dot = Instance.new("Frame")
 	dot.Size = UDim2.fromOffset(6, 6)
 	const function place()
-		dot.Position = if tab.Button.AbsoluteSize.X < 60 then UDim2.new(1, -7, 0, 3) else UDim2.new(1, -15, 0, 10)
+		dot.Position = if tab.Button.AbsoluteSize.X / require("@s/library/features/scale").Of(tab.Button) < 60 then UDim2.new(1, -7, 0, 3) else UDim2.new(1, -15, 0, 10)
 	end
 	place()
 	tab.Button:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
@@ -236,7 +236,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 						local function resize()
 							if not label.Visible then return end
 							local size = game:GetService("TextService"):GetTextSize(label.Text, label.TextSize, label.Font,
-								Vector2.new(math.max(80, label.AbsoluteSize.X), 10000))
+								Vector2.new(math.max(80, label.AbsoluteSize.X / require("@s/library/features/scale").Of(label)), 10000))
 							local h = math.ceil(size.Y) + 6
 							if h == label.Size.Y.Offset then return end
 							label.Size = UDim2.new(1, -11, 0, h)
