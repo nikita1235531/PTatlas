@@ -53,7 +53,14 @@ return function(ui)
 	local extra=Prefs.Extra
 	for _,id in {"theme","theme_field","ui_scale","hud_scale","farm_hud","rare_alert","hud_compact","hud_fps","hud_opacity"} do
 		if id=="theme" and extra.theme=="Dark" then extra.theme="Red" end
-		if extra[id]~=nil and type(extra[id])==type(cfg[id]) then Config.Set(id,extra[id],true) end
+		local value=extra[id]
+		if value~=nil and type(value)==type(cfg[id]) then
+			local slider=Config.Sliders[id]
+			if slider and type(value)=="number" then
+				value=Config.GetSliderValue(value,slider.Min,slider.Max,slider.Options and slider.Options.Step)
+			end
+			if not Config.Choices[id] or Config.Choices[id][value] then Config.Set(id,value,true) end
+		end
 		screen.Destroying:Once(Config.Subscribe(id,function(v) extra[id]=v Prefs.Save() end))
 	end
 	local Scale=require("@s/library/features/scale")

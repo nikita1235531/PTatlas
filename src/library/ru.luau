@@ -1,5 +1,12 @@
 -- Only translate display strings. Keep IDs, game values and tab names stable.
 const labels: { [string]: string } = {
+	["Amulet"] = "Амулет",
+	["Compare amulets"] = "Сравнивать амулеты",
+	["Turn on"] = "Включить",
+	["Turn off"] = "Выключить",
+	["Shared replacement setting in Combat → Bosses → Additional targets"] = "Общая настройка замены находится в разделе Бой → Боссы → Дополнительные цели",
+	["Shared material settings"] = "Общие настройки расходников",
+	["Automatic deletion is unavailable"] = "Автоудаление пока недоступно",
 	["Admin"] = "Админ",
 	["Local effects only"] = "Эффекты видны только тебе",
 	["Storm flyby"] = "Пролёт и взрыв",
@@ -330,7 +337,6 @@ const labels: { [string]: string } = {
 	["Forward 30s"] = "Вперёд на 30 с",
 	["Return to live map"] = "Вернуться к текущей карте",
 	["No recorded movement"] = "Нет записи движения",
-	["Outside field"] = "Вне поля",
 	["Compare Atlas and Universe"] = "Сравнивать Atlas и Universe",
 	["Testing"] = "Тест",
 	["Selected"] = "Выбран",

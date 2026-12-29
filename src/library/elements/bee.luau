@@ -49,6 +49,7 @@ return function(parent: GuiObject, size: number, isIntro: boolean?)
 	local bee = Instance.new("Frame")
 	bee.Name = "DigitalBee"
 	bee.BackgroundTransparency = 1
+	bee.Active = not isIntro
 	bee.Size = UDim2.fromOffset(math.floor(size * 1.5), size)
 	local art = Instance.new("ImageLabel")
 	art.Name = "Sprite"
@@ -93,6 +94,8 @@ return function(parent: GuiObject, size: number, isIntro: boolean?)
 	end
 	local function refresh()
 		local nextName = bee:GetAttribute("BeeTheme") or cfg.theme or "Standard"
+		if nextName == "Dark" then nextName = "Red" end
+		if not tiles[nextName] then nextName = "Standard" end
 		stopFade()
 		local previous
 		if name and name ~= nextName and motion.Enabled() then
@@ -149,7 +152,8 @@ return function(parent: GuiObject, size: number, isIntro: boolean?)
 	bee:GetAttributeChangedSignal("BeeTheme"):Connect(refresh)
 	bee.MouseEnter:Connect(replay)
 	bee.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.Touch then
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.MouseMovement then
 			replay()
 		end
 	end)

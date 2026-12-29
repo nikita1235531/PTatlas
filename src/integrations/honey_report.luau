@@ -11,14 +11,14 @@ local pots={Paper="📄",Ticket="🎟️",Sticker="🏷️",Festive="🎁",Plast
 local gear={Bandage="🩹",Thimble="🪡",["Pink Eraser"]="🧼",["Autumn Sunhat"]="👒",["Rose Headband"]="🌹",
 	Pinecone="🌲",["Candy Ring"]="💍",["Toy Drum"]="🥁",["Pink Shades"]="🕶️",["Safety Cone"]="🚧"}
 local function shop(offers,now)
-	local lines,reset={}
+	local lines,reset={},nil
 	for i=1,6 do
-		local offer=offers["Dapper Bundle "..i]
+		local offer=if type(offers)=="table" then offers["Dapper Bundle "..i] else nil
 		if type(offer)~="table" then continue end
 		local at=tonumber(offer.NextUpdate)
 		if at and at>now and (not reset or at<reset) then reset=at end
 		local name,quality
-		for _,pack in offer.Packs or {} do
+		for _,pack in (if type(offer.Packs)=="table" then offer.Packs else {}) do
 			if type(pack)~="table" or pack.Category and pack.Category~="Beequip" then continue end
 			local file=if type(pack.File)=="table" then pack.File else {}
 			name=file.T or pack.Type

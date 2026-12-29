@@ -79,6 +79,11 @@ assert(f[4].value:find("00:09:10",1,true) and f[5].value=="🌹💜🍭 25:55 le
 assert(f[6].value=="Pollen: 270k\nBlessing: x20" and f[7].value:find("🔴 x2",1,true))
 assert(f[8].value:find("<t:1800000000:R>",1,true) and f[8].value:find("Bandage - 1.1 potential",1,true))
 assert(f[8].value:find("Rose Headband - 4.2 potential",1,true) and f[9].value:find("Ticket ×12",1,true))
+local savedOffers=offers
+offers={["Dapper Bundle 1"]={Packs=false}}
+actions.discord_preview()
+assert(#preview==10 and #posts==2)
+offers=savedOffers
 cfg.webhook_dapper,cfg.webhook_drives,cfg.webhook_planters=false,false,false
 actions.discord_preview()
 assert(#preview==7 and #posts==2)

@@ -72,6 +72,7 @@ local function catalog()
 end
 
 return function(library)
+	require("@s/features/amulet_settings")(Config, List, Text, library)
 	local busy = false
 	local function open(id,title,rows)
 		Config.OnChange(id,function() List(library,Text(title),rows) end)

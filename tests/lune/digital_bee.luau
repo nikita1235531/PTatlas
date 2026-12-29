@@ -174,6 +174,19 @@ cfg.perf_light = false
 root.MouseEnter.fire()
 root.Destroying.fire()
 assert(drain() == 0)
+for _,theme in {"Custom","Dark","Unknown"} do
+	cfg.theme=theme
+	local button,sprite=create({},96)
+	assert(button.Active)
+	button.MouseEnter.fire()
+	assert(sprite.Rotation==(if theme=="Dark" then -4 else -3))
+	assert(drain()==4)
+	for _,kind in {r.Enum.UserInputType.MouseMovement,r.Enum.UserInputType.MouseButton1} do
+		button.InputBegan.fire({UserInputType=kind})
+		assert(drain()==4)
+	end
+	button.Destroying.fire()
+end
 local _, intro = create({}, 68, true)
 assert(intro.bound and intro.ImageRectSize == r.Vector2.new(352, 220))
 delayed()

@@ -12,10 +12,23 @@ const changed = Instance.new("BindableEvent")
 pcall(function()
 	if not isfile(path) then return end
 	const data = Http:JSONDecode(readfile(path))
-	if type(data.extra)=="table" then extra=data.extra end
+	if type(data.extra)=="table" then
+		for key,value in data.extra do
+			if type(key)~="string" then continue end
+			if key=="mainPos" or key=="hudPos" or key=="mobilePos" or key:sub(1,7)=="window:" then
+				if type(value)~="table" or #value~=4 then continue end
+				local valid=true
+				for i=1,4 do
+					if type(value[i])~="number" or not (math.abs(value[i])<=1000000) then valid=false break end
+				end
+				if not valid then continue end
+			end
+			extra[key]=value
+		end
+	end
 	english = data.english == true
 	const w, h = data.width, data.height
-	if type(w) == "number" and type(h) == "number" and w > 0 and h > 0 and w < math.huge and h < math.huge then
+	if type(w) == "number" and type(h) == "number" and w >= 1 and h >= 1 and w <= 1000000 and h <= 1000000 then
 		windowSize = Vector2.new(math.round(w), math.round(h))
 	end
 	if type(data.pins) == "table" then

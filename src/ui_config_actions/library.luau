@@ -80,6 +80,10 @@ return function(library: Types.UI)
 		Modals.MemoryMatch(library)
 	end)
 
+	OnChange("rbc_materials_open", function()
+		Modals.Materials(library)
+	end)
+
 	OnChange("materials_open", function()
 		Modals.Materials(library)
 	end)

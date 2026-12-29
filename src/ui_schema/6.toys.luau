@@ -137,7 +137,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
             UI.Label("","shop_status"),
 
 			UI.Switch("Auto Delete Beequips", "bq_del", false),
-			UI.Button("Configure Delete", "bqs_del_open"),
+			UI.Label("Automatic deletion is unavailable"),
 
 			UI.Switch("Show Real Potential", "bq_real_pot", false),
 			UI.Switch("Show Wax Predictor", "bq_wax_predictor", false),

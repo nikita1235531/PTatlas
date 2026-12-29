@@ -32,7 +32,7 @@ return UI.Tab("RBC", "rbxassetid://113324128574355", {
 		UI.Switch("Kill Gold Cogmowers", "rbc_gold_cog", true),
 		UI.Slider("Maximum Round (Gold Cog)", "rbc_gold_cog_max", 1, 22, 6),
 		UI.Switch("Auto Use Materials", "rbc_materials", false),
-		UI.Button("Configure Materials (RBC)", "rbc_materials_open"),
+		UI.Button("Shared material settings", "rbc_materials_open"),
 		UI.Slider("Robo passes per session","robo_limit",0,10,0),
 		UI.TextBox("Preferred bees (comma separated)","robo_bees","Digital Bee, Tabby Bee",{Width=230}),
 		UI.Label("", "robo_action"),
