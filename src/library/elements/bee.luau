@@ -7,7 +7,7 @@ local animate = require("@s/library/elements/bee_motion")
 -- Column, resting Y, turning Y, height. Leave space around the wings.
 local tiles = {
 	Gummy = { 352, 32, 390, 112 },
-	Dark = { 528, 30, 385, 116 },
+	Red = { 528, 30, 385, 116 },
 	Standard = { 0, 0, atlas.Height, atlas.Height, atlas.Width },
 	Blue = { 352, 182, 534, 144 },
 	["Ultra Black"] = { 528, 186, 534, 144 },

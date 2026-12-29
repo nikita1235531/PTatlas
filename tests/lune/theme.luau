@@ -61,7 +61,7 @@ local goals,track=palette(pin,{TextColor3=C.fromHex("99E8FF")})
 local tween={Completed=signal(),Cancel=function(self) self.Completed.fire() end}
 track(tween)
 pin.TextColor3=C.fromHex("AAAAAA")
-selectTheme("Dark")
+selectTheme("Red")
 assert(pin.TextColor3==C.fromHex("FF8590"))
 selectTheme("Blue",true)
 tick(0.16)

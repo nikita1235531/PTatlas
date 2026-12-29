@@ -33,7 +33,7 @@ for key in fs.readFile("src/core/config.types.luau"):gsub('[[]"%s*([%w_+]+)"%]',
 end
 assert(#items > 400)
 table.insert(items,{Kind="dropdown", ID="priority_tokens", Default={}})
-table.insert(items,{Kind="dropdown", ID="theme", Default="Standard"})
+table.insert(items,{Kind="dropdown", ID="theme", Default="Standard", Values={"Standard","Blue","Red","Gummy","Ultra Black"}})
 config.GenerateDefaults({{Children={{Children=items}}}})
 local updates = 0
 for _, item in items do
@@ -70,3 +70,7 @@ assert(not profiles.ImportJSON("[]"))
 assert(config.State.test_mode=="Mutation" and changed==1)
 assert(profiles.ImportJSON('{"test_mode":"unknown"}'))
 assert(config.State.test_mode=="Level" and changed==2)
+assert(profiles.ImportJSON('{"theme":"Dark"}'))
+assert(config.State.theme=="Red")
+assert(profiles.ImportJSON('{"theme":"Red"}'))
+assert(config.State.theme=="Red")

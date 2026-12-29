@@ -324,7 +324,6 @@ const labels: { [string]: string } = {
 	["Replant automatically"] = "Повторять посадку",
 	["Maintain five nectars"] = "Поддерживать пять нектаров",
 	["Standard"] = "Стандартная",
-	["Dark"] = "Красная · Precise",
 	["Ultra Black"] = "Чёрно-белая · Tabby",
 	["Gummy"] = "Белая · Gummy",
 	["Planting planter"] = "Сажаю плантер",

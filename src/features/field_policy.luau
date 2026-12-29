@@ -12,7 +12,7 @@ end
 local function theme(cfg,field,groups)
 	if cfg.theme_field then
 		local name=if cfg.autofarm then field or cfg.field else cfg.field
-		if table.find(groups.ListRed(),name) then return "Dark" end
+		if table.find(groups.ListRed(),name) then return "Red" end
 		if table.find(groups.ListWhite(),name) then return "Gummy" end
 		if table.find(groups.ListBlue(),name) then return "Blue" end
 	end

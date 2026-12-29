@@ -1,6 +1,6 @@
 -- Digital Bee, a single transparent sprite, not the two-frame UI texture.
 local avatar="https://static.wikia.nocookie.net/bee-swarm-simulator/images/2/27/Digital_Bee.png"
-local colors={Standard=0xE2E6EF,Blue=0x6BE3FF,Dark=0xFF8590,Gummy=0x32C99D,["Ultra Black"]=0xAAAAAA}
+local colors={Standard=0xE2E6EF,Blue=0x6BE3FF,Red=0xFF8590,Gummy=0x32C99D,["Ultra Black"]=0xAAAAAA}
 local blocks={"▁","▂","▃","▄","▅","▆","▇","█"}
 
 local function address(raw)

@@ -50,7 +50,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 	}, { Enabled_D = true }),
 
 	UI.Folder("User Interface", {
-		UI.Dropdown("Theme", "theme", {"Standard", "Blue", "Dark", "Gummy", "Ultra Black"}, "Standard"),
+		UI.Dropdown("Theme", "theme", {"Standard", "Blue", "Red", "Gummy", "Ultra Black"}, "Standard"),
 		UI.Switch("Theme by field", "theme_field", false),
 		UI.Switch("Farm HUD", "farm_hud", false),
 		UI.Slider("HUD scale (%)", "hud_scale", 70, 160, 100),

@@ -6,7 +6,7 @@ local groups={
 	ListBlue=function() return {"Bamboo"} end,
 }
 local cfg={theme="Ultra Black",theme_field=true,field="Bamboo",autofarm=true}
-assert(policy.Theme(cfg,"Rose",groups)=="Dark")
+assert(policy.Theme(cfg,"Rose",groups)=="Red")
 assert(policy.Theme(cfg,"Spider",groups)=="Gummy")
 assert(policy.Theme(cfg,nil,groups)=="Blue")
 assert(policy.Theme(cfg,"Mixed",groups)=="Ultra Black")

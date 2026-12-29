@@ -3030,7 +3030,6 @@ Selected="Выбран",
 	["Replant automatically"] = "Повторять посадку",
 	["Maintain five nectars"] = "Поддерживать пять нектаров",
 Standard="Стандартная",
-Dark="Красная · Precise",
 	["Ultra Black"] = "Чёрно-белая · Tabby",
 Gummy="Белая · Gummy",
 	["Planting planter"] = "Сажаю плантер",
@@ -6954,10 +6953,12 @@ H = I
 				H = G
 			end
 		elseif type(G) == "string" and type(E) == "string" then
-			if e.Choices[D] and not e.Choices[D][G] then
+			if D == "theme" and G == "Dark" then
+				H = "Red"
+			elseif e.Choices[D] and not e.Choices[D][G] then
                 H = E
             elseif D == "theme" then
-				if table.find({"Standard","Blue","Dark","Gummy","Ultra Black"}, G) then H = G end
+				if table.find({"Standard","Blue","Red","Gummy","Ultra Black"}, G) then H = G end
 			elseif D == "field" then
 				if g[G] then
 					H = G
@@ -11856,7 +11857,7 @@ end
 local function ac(ad,ae,af)
 	if ad.theme_field then
 		local ag=if ad.autofarm then ae or ad.field else ad.field
-		if table.find(af.ListRed(),ag) then return "Dark" end
+		if table.find(af.ListRed(),ag) then return "Red" end
 		if table.find(af.ListWhite(),ag) then return "Gummy" end
 		if table.find(af.ListBlue(),ag) then return "Blue" end
 	end
@@ -11866,7 +11867,7 @@ return {Boost=ab,Theme=ac}
 end a.be=function()local ab=a.cache.be if not ab then ab={c=aa()}a.cache.be=ab end return ab.c end end do local function aa()
 
 local ab="https://static.wikia.nocookie.net/bee-swarm-simulator/images/2/27/Digital_Bee.png"
-local ac={Standard=0xE2E6EF,Blue=0x6BE3FF,Dark=0xFF8590,Gummy=0x32C99D,["Ultra Black"]=0xAAAAAA}
+local ac={Standard=0xE2E6EF,Blue=0x6BE3FF,Red=0xFF8590,Gummy=0x32C99D,["Ultra Black"]=0xAAAAAA}
 local ad={"▁","▂","▃","▄","▅","▆","▇","█"}
 
 local function ae(af)
@@ -16387,7 +16388,7 @@ ac.Folder("Settings", {
 	}, { Enabled_D = true }),
 
 ac.Folder("User Interface", {
-		ac.Dropdown("Theme", "theme", {"Standard", "Blue", "Dark", "Gummy", "Ultra Black"}, "Standard"),
+		ac.Dropdown("Theme", "theme", {"Standard", "Blue", "Red", "Gummy", "Ultra Black"}, "Standard"),
 		ac.Switch("Theme by field", "theme_field", false),
 		ac.Switch("Farm HUD", "farm_hud", false),
 		ac.Slider("HUD scale (%)", "hud_scale", 70, 160, 100),
@@ -19170,7 +19171,7 @@ local ac = {
 		{ 0.14, 0, -2E-2, 0, 0.97, 1.01 },
 		{ 0.17, 0, 0, 0, 1, 1 },
 	},
-	Dark = {
+	Red = {
 		{ 0.2, -2.5E-2, 0.012, -4, 0.94, 0.94 },
 		{ 0.12, -2.5E-2, 0.012, -4, 0.94, 0.94 },
 		{ 0.07, 0.048, -2.5E-2, 5, 0.92, 0.92 },
@@ -19263,12 +19264,12 @@ j.CornerRadius = UDim.new(1, 0)
 				am(0.5 + d * 0.28, 0.76, 0.04, 0.06, 0, "FF81D8", d * 0.13, -0.16, 0.35)
 				am(0.5 + d * 0.32, 0.74, 0.025, 0.038, 0, "2ACDB4", d * 0.05, -0.26, 0.36)
 			end
-		elseif ao == "Dark" and b == 1 then
+		elseif ao == "Red" and b == 1 then
 			for c, d in { -1, 1 } do
 				am(0.59 + d * 0.21, 0.59, 0.09, 0.019, 0, "FFF1F6", -d * 0.13, 0, 0.36)
 				am(0.59, 0.59 + d * 0.32, 0.013, 0.135, 0, "FFF1F6", 0, -d * 0.2, 0.36)
 			end
-		elseif ao == "Dark" and b == 3 then
+		elseif ao == "Red" and b == 3 then
 			am(0.28, 0.29, 0.25, 0.026, 20, "FF86E4", -0.13, -7.000000000000001E-2, 0.14)
 		elseif ao == "Ultra Black" and b == 2 then
 			for c = 1, 3 do
@@ -19334,7 +19335,7 @@ local af = a.cc()
 
 local ag = {
 	Gummy = { 352, 32, 390, 112 },
-	Dark = { 528, 30, 385, 116 },
+	Red = { 528, 30, 385, 116 },
 	Standard = { 0, 0, ad.Height, ad.Height, ad.Width },
 	Blue = { 352, 182, 534, 144 },
 	["Ultra Black"] = { 528, 186, 534, 144 },
@@ -22544,7 +22545,7 @@ local ah = a.a()
 .RunService.RenderStepped
 local ai = {
 	Blue={"031125","082449","123E72","125BB9","6BE3FF","EFFAFF"},
-	Dark={"0C0508","301019","591521","B11D35","FF8590","FFF4F4"},
+	Red={"0C0508","301019","591521","B11D35","FF8590","FFF4F4"},
 	Gummy={"FFF9FE","F4EAF5","E2D9EF","EFA9DB","007368","281B38"},
 	["Ultra Black"]={"000000","0E0E0E","252525","505050","DDDDDD","FFFFFF"},
 }

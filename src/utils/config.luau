@@ -211,10 +211,12 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 				new = import
 			end
 		elseif type(import) == "string" and type(default) == "string" then
-			if Config.Choices[id] and not Config.Choices[id][import] then
+			if id == "theme" and import == "Dark" then
+				new = "Red"
+			elseif Config.Choices[id] and not Config.Choices[id][import] then
                 new = default
             elseif id == "theme" then
-				if table.find({"Standard","Blue","Dark","Gummy","Ultra Black"}, import) then new = import end
+				if table.find({"Standard","Blue","Red","Gummy","Ultra Black"}, import) then new = import end
 			elseif id == "field" then
 				if FieldNames[import] then
 					new = import

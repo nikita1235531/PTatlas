@@ -7,7 +7,7 @@ local Log = require("@s/core/diagnostics")
 local frame = require("@s/services").RunService.RenderStepped
 local palettes = {
 	Blue={"031125","082449","123E72","125BB9","6BE3FF","EFFAFF"},
-	Dark={"0C0508","301019","591521","B11D35","FF8590","FFF4F4"},
+	Red={"0C0508","301019","591521","B11D35","FF8590","FFF4F4"},
 	Gummy={"FFF9FE","F4EAF5","E2D9EF","EFA9DB","007368","281B38"},
 	["Ultra Black"]={"000000","0E0E0E","252525","505050","DDDDDD","FFFFFF"},
 }

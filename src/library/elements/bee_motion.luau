@@ -21,7 +21,7 @@ local poses = {
 		{ 0.14, 0, -0.02, 0, 0.97, 1.01 },
 		{ 0.17, 0, 0, 0, 1, 1 },
 	},
-	Dark = { -- Precise: line up, fire, recoil.
+	Red = { -- Precise: line up, fire, recoil.
 		{ 0.2, -0.025, 0.012, -4, 0.94, 0.94 },
 		{ 0.12, -0.025, 0.012, -4, 0.94, 0.94 },
 		{ 0.07, 0.048, -0.025, 5, 0.92, 0.92 },
@@ -114,12 +114,12 @@ return function(bee, art, turn)
 				accent(0.5 + side * 0.28, 0.76, 0.04, 0.06, 0, "FF81D8", side * 0.13, -0.16, 0.35)
 				accent(0.5 + side * 0.32, 0.74, 0.025, 0.038, 0, "2ACDB4", side * 0.05, -0.26, 0.36)
 			end
-		elseif name == "Dark" and index == 1 then
+		elseif name == "Red" and index == 1 then
 			for _, side in { -1, 1 } do
 				accent(0.59 + side * 0.21, 0.59, 0.09, 0.019, 0, "FFF1F6", -side * 0.13, 0, 0.36)
 				accent(0.59, 0.59 + side * 0.32, 0.013, 0.135, 0, "FFF1F6", 0, -side * 0.2, 0.36)
 			end
-		elseif name == "Dark" and index == 3 then
+		elseif name == "Red" and index == 3 then
 			accent(0.28, 0.29, 0.25, 0.026, 20, "FF86E4", -0.13, -0.07, 0.14)
 		elseif name == "Ultra Black" and index == 2 then
 			for i = 1, 3 do

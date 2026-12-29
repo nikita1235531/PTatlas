@@ -61,7 +61,7 @@ local m=posts[2]
 assert(m.username=="Universe" and m.avatar_url:find("Digital_Bee.png",1,true))
 assert(m.embeds[1].color==0x6BE3FF and m.embeds[1].fields[1].value=="2.4B")
 cfg.universe_discord=true
-cfg.theme="Dark"
+cfg.theme="Red"
 state.DiscordEvent("boss","Windy Bee")
 state.DiscordEvent("night","Done")
 state.DiscordEvent("network","277")
