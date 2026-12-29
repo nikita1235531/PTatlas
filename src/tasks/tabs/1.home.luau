@@ -48,74 +48,96 @@ local previousField: string? = nil
 Tasks.Add("strategy", function()
 	while true do
 		local ok, err = pcall(Director, os.clock())
-		if not ok then warn("Universe strategy", err) end
+		if not ok then
+			require("@s/core/diagnostics").Record("Strategy", err)
+		end
 		task.wait(if not ok then 10 elseif Config.State.perf_slow then 2 else 1)
 	end
 end)
 
-Tasks.Add("home", function()
-	while true do
-		const now = os.clock()
-		const elapsed = now - start
+local function updateHome()
+	const now = os.clock()
+	const elapsed = now - start
 
-		if State.SelectedTab and State.SelectedTab.Name=="AI" then
-			local send=GetUpdateEvent("economy_buffs")
-			local report=if Config.State.study_buffs then Supplies.Report(State.FieldName) else ""
-			if send then send(if report=="" then "—" else report) end
+	if State.SelectedTab and State.SelectedTab.Name == "AI" then
+		local send = GetUpdateEvent("economy_buffs")
+		local report = if Config.State.study_buffs then Supplies.Report(State.FieldName) else ""
+		if send then
+			send(if report == "" then "—" else report)
 		end
-		const current_honey = honey.Value
+	end
+	const current_honey = honey.Value
 
-		const delta = current_honey - last_honey
-		last_honey = current_honey
+	const delta = current_honey - last_honey
+	last_honey = current_honey
 
-		const cfg = Config.State
-		local field = if cfg.autofarm and State.Humanoid.Health > 0 then State.FieldName else nil
-		if field and FindField(State.Root.Position) ~= field then field = nil end
-		Controller.Tick(now, field, now - previous, math.max(0, delta), previousField == field and now - previous <= 3)
-		if field then
-			if previousField == field and now - previous <= 3 then
-				if cfg.study_buffs then Supplies.Add(field,now-previous,math.max(0,delta),require("@s/remotes").GetBuffInfo) end
-				Session.Sample(field, State.Root.Position, math.max(0, delta), now-previous, now, cfg.ai_window)
+	const cfg = Config.State
+	local field = if cfg.autofarm and State.Humanoid.Health > 0 then State.FieldName else nil
+	if field and FindField(State.Root.Position) ~= field then
+		field = nil
+	end
+	Controller.Tick(now, field, now - previous, math.max(0, delta), previousField == field and now - previous <= 3)
+	if field then
+		if previousField == field and now - previous <= 3 then
+			if cfg.study_buffs then
+				Supplies.Add(field, now - previous, math.max(0, delta), require("@s/remotes").GetBuffInfo)
 			end
-			previousField = field
-		else
+			Session.Sample(field, State.Root.Position, math.max(0, delta), now - previous, now, cfg.ai_window)
+		end
+		previousField = field
+	else
+		previousField = nil
+	end
+	previous = now
+
+	if delta > 0 then
+		gained += delta
+		tail += 1
+		history_time[tail] = now
+		history_gain[tail] = delta
+		last_hour_honey += delta
+	end
+
+	const cutoff = now - HOUR_SECONDS
+	while head <= tail and history_time[head] <= cutoff do
+		last_hour_honey -= history_gain[head]
+		history_time[head] = nil
+		history_gain[head] = nil
+		head += 1
+	end
+
+	if head > tail then
+		head = 1
+		tail = 0
+		last_hour_honey = 0
+	end
+
+	uptime(FormatTime(elapsed))
+	server_uptime(FormatTime(server_time.Value))
+	session_honey(FormatNum(gained))
+	const rate = FormatNum(gained / math.max(elapsed, 1) * 3600)
+	honey_per_hour(rate)
+	const stats = Player.CoreStats
+	const bag = if stats.Capacity.Value > 0 then math.clamp(stats.Pollen.Value / stats.Capacity.Value, 0, 1) else -1
+	Metrics.Update(elapsed, delta, rate, FormatNum(gained), bag)
+	honey_last_hour(FormatNum(math.max(0, last_hour_honey)))
+	Overview.Refresh()
+end
+
+Tasks.Add("home", function()
+	while State.Active do
+		local ok, err = pcall(updateHome)
+		if not ok then
 			previousField = nil
+			require("@s/core/diagnostics").Record("Home", err)
 		end
-		previous = now
-
-		if delta > 0 then
-			gained += delta
-			tail += 1
-			history_time[tail] = now
-			history_gain[tail] = delta
-			last_hour_honey += delta
-		end
-
-		const cutoff = now - HOUR_SECONDS
-		while head <= tail and history_time[head] <= cutoff do
-			last_hour_honey -= history_gain[head]
-			history_time[head] = nil
-			history_gain[head] = nil
-			head += 1
-		end
-
-		if head > tail then
-			head = 1
-			tail = 0
-			last_hour_honey = 0
-		end
-
-		uptime(FormatTime(elapsed))
-		server_uptime(FormatTime(server_time.Value))
-		session_honey(FormatNum(gained))
-		const rate = FormatNum(gained / math.max(elapsed, 1) * 3600)
-		honey_per_hour(rate)
-		const stats = Player.CoreStats
-		const bag = if stats.Capacity.Value > 0 then math.clamp(stats.Pollen.Value / stats.Capacity.Value, 0, 1) else -1
-		Metrics.Update(elapsed, delta, rate, FormatNum(gained), bag)
-		honey_last_hour(FormatNum(math.max(0, last_hour_honey)))
-		Overview.Refresh()
-		task.wait(if cfg.perf_slow and (not State.SelectedTab or State.SelectedTab.Name ~= "Home" and State.SelectedTab.Name ~= "Planters") then 2 else 1)
+		local tab = State.SelectedTab
+		task.wait(
+			if not ok
+				then 3
+				elseif Config.State.perf_slow and (not tab or tab.Name ~= "Home" and tab.Name ~= "Planters") then 2
+				else 1
+		)
 	end
 end)
 
@@ -123,13 +145,17 @@ OnChange("reset_stats", function()
 	start = os.clock()
 	Metrics.Reset()
 	Session.Reset()
+	Supplies.Reset()
+	previous = start
 	previousField = nil
-	if State.SelectedTab and State.SelectedTab.Name=="AI" then
-			local send=GetUpdateEvent("economy_buffs")
-			local report=if Config.State.study_buffs then Supplies.Report(State.FieldName) else ""
-			if send then send(if report=="" then "—" else report) end
+	if State.SelectedTab and State.SelectedTab.Name == "AI" then
+		local send = GetUpdateEvent("economy_buffs")
+		local report = if Config.State.study_buffs then Supplies.Report(State.FieldName) else ""
+		if send then
+			send(if report == "" then "—" else report)
 		end
-		const current_honey = honey.Value
+	end
+	const current_honey = honey.Value
 	gained = 0
 	last_honey = current_honey
 	last_hour_honey = 0

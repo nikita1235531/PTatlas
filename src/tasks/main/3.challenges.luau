@@ -40,7 +40,8 @@ local function startRobo(ctx,now)
 	local model=npc and npc.Model
 	local platform=model and model:FindFirstChild("Platform")
 	if not platform or not Movement.Move(platform.Position,"Robo Bear") then return true end
-	if ctx.Cancelled or not cfg.autofarm or not cfg.rbc_enabled or Remotes.InRoboRound() then return false end
+	if ctx.Cancelled or ctx.Cancelled2 or not cfg.autofarm or not cfg.rbc_enabled or Remotes.InRoboRound()
+        or roboTries>=cfg.robo_limit or (Remotes.Cache().Eggs.RoboPass or 0)<1 or State.Humanoid.Health<=0 then return false end
 	roboTries+=1
 	State.RoboDialogUntil=os.clock()+12
 	Remotes.Button("NPCs",nil,Player,model)
@@ -104,7 +105,9 @@ local function ant(ctx,now)
 	local platform=toy and toy:FindFirstChild("Platform")
 	local busy=toy and toy:FindFirstChild("Busy")
 	if not platform or busy and busy.Value then return true end
-	if Movement.Move(platform.Position,"Ant Challenge") and not ctx.Cancelled and cfg.autofarm and antEnabled() and (not busy or not busy.Value) then
+	if Movement.Move(platform.Position,"Ant Challenge") and not ctx.Cancelled and not ctx.Cancelled2
+        and cfg.autofarm and antEnabled() and (not busy or not busy.Value) and State.Humanoid.Health>0
+        and antAttempts<cfg.ant_session_limit and (Remotes.Cache().Eggs.AntPass or 0)>0 and not Remotes.InRoboRound() then
 		antAttempts+=1
 		antUntil=os.clock()+5
 		Remotes.Button("Toys",false,Player,toy)

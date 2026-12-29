@@ -185,6 +185,8 @@ return function(folders)
 					dirty = false
 					local ok, err = pcall(if reload then refresh else draw)
 					if not ok then
+                    rows=nil
+                    pcall(draw)
 						require("@s/core/diagnostics").Record("QuestPanel", err)
 						left.header.Text = Prefs.Text("Progress unavailable")
 					end

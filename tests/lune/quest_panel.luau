@@ -167,3 +167,9 @@ data.Quests.Active = {}
 refresh()
 assert(not visible("Drink"))
 print("QuestPanel progress, selection, hidden page, row reuse and turn-in passed")
+local malformed={Quests={Active={false,{Name="Broken"},{Name="OK"}}}}
+local report=model.Read(malformed,{QuestData={Broken={Tasks={false},NPC={}},OK={Tasks={{Description="Test"}}}},QuestProgress=function(_,_,_,name)
+ if name=="Broken" then error("missing data") end
+ return {{1}}
+end},function(fn)return fn()end)
+assert(#report==2 and report[1].fraction==nil and report[2].fraction==1)

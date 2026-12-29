@@ -150,7 +150,7 @@ return function(title_text: string): Types.UI
 		end, 2)
 
 		for hook in Hooks do
-			restorefunction(hook)
+			pcall(restorefunction,hook)
 		end
 
 		if _G.atlas == screen then

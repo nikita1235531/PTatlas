@@ -15,6 +15,9 @@ const function claimhive(i: number): boolean
 
 	if hive and not hive.Owner.Value then
 		for _ = 1, 4 do
+			if not State.Active then
+				return false
+			end
 			if Player:FindFirstChild("Honeycomb") then
 				return true
 			end
@@ -23,7 +26,9 @@ const function claimhive(i: number): boolean
 			end
 
 			if State.Humanoid.Health == 0 then
-				if not State.WaitForRespawn() then return false end
+				if not State.WaitForRespawn() then
+					return false
+				end
 				task.wait(1)
 			end
 
@@ -31,6 +36,9 @@ const function claimhive(i: number): boolean
 			const platform = hive.Platform.Value
 
 			if platform and Move(hive.patharrow.Base.Position, `Hive{i}`) then
+				if not State.Active then
+					return false
+				end
 				const text, color = Button("Hives", true, Player, platform)
 
 				if text == "Claim Hive" and color ~= "Red" then
@@ -62,7 +70,7 @@ return function()
 		start, finish, step = 1, 6, 1
 	end
 
-	while not Player:FindFirstChild("Honeycomb") and RunService.Heartbeat:Wait() do
+	while State.Active and not Player:FindFirstChild("Honeycomb") and RunService.Heartbeat:Wait() do
 		if hive_num and claimhive(hive_num) then
 			break
 		end
@@ -78,6 +86,9 @@ return function()
 		end
 	end
 
+	if not State.Active then
+		return
+	end
 	WaitWhile(function()
 		return Player.SpawnPos.Value.Position.Y < 0
 	end, 4)

@@ -19,7 +19,10 @@ const function timer(spawners: Instance?, name: string): string
 	const ready, value = readTimer(spawners and spawners:FindFirstChild(name))
 	if ready == nil then return "—" end
 	if ready then return Prefs.Text("Ready") end
-	return value:match("^.-:%s*(.+)$") or "—"
+	-- A bare countdown already contains colons. Strip only a textual prefix.
+    local raw=value:match("^%s*(.-)%s*$")
+    if raw=="" then return "—" end
+    return raw:match("^[^:]*[^%d%s:][^:]*:%s*(.+)$") or raw
 end
 
 const function publish(id: string, value: string | number)

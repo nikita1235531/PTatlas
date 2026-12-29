@@ -12,43 +12,48 @@ return function(ctx, origin, field, scatter, since, seconds)
 	local records = items.TokensIdMap
 	local previous = ctx.Loot
 	ctx.Loot = true
-	while
-		State.Active
-		and cfg.autofarm
-		and not ctx.Cancelled
-		and not ctx.Cancelled2
-		and State.Root == root
-		and State.Humanoid.Health > 0
-		and os.clock() - start < seconds
-	do
-		local now = os.clock()
-		local id = Battle.Reward(
-			records,
-			origin,
-			field,
-			scatter,
-			since,
-			now,
-			root.Position,
-			State.Humanoid.WalkSpeed,
-			Walk.Reachable,
-			retry
-		)
-		local token = id and records[id]
-		if token then
-			if Walk.Collect(ctx, token.Position, token.Bucket1, id) then
-				count += 1
-				last = os.clock()
-				retry[id] = math.huge
-			else
-				-- Let other drops take priority before retrying an inaccessible token.
-				retry[id] = os.clock() + 1.25
+	local ok, err = pcall(function()
+		while
+			State.Active
+			and cfg.autofarm
+			and not ctx.Cancelled
+			and not ctx.Cancelled2
+			and State.Root == root
+			and State.Humanoid.Health > 0
+			and os.clock() - start < seconds
+		do
+			local now = os.clock()
+			local id = Battle.Reward(
+				records,
+				origin,
+				field,
+				scatter,
+				since,
+				now,
+				root.Position,
+				State.Humanoid.WalkSpeed,
+				Walk.Reachable,
+				retry
+			)
+			local token = id and records[id]
+			if token then
+				if Walk.Collect(ctx, token.Position, token.Bucket1, id) then
+					count += 1
+					last = os.clock()
+					retry[id] = math.huge
+				else
+					-- Let other drops take priority before retrying an inaccessible token.
+					retry[id] = os.clock() + 1.25
+				end
+			elseif now - start >= (if scatter then 4 else 1.5) and now - last >= (if scatter then 2 else 1) then
+				break
 			end
-		elseif now - start >= (if scatter then 4 else 1.5) and now - last >= (if scatter then 2 else 1) then
-			break
+			task.wait(0.06)
 		end
-		task.wait(0.06)
-	end
+	end)
 	ctx.Loot = previous
+	if not ok then
+		error(err, 0)
+	end
 	return count
 end

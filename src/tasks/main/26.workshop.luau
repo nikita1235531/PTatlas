@@ -29,6 +29,14 @@ local function set(key, value, message)
 	due[key] = 0
 	show(key, message or (if value then "Queued" else "Stopped"))
 end
+Config.OnChange("profile_changing", function()
+	local previous = jobs
+	jobs = {}
+	for key in previous do
+		due[key] = 0
+		show(key, "Stopped")
+	end
+end)
 local function button(id, fn)
 	Config.OnChange(id, function(_, _, loaded)
 		if not loaded then
@@ -71,7 +79,8 @@ button("work_run", function()
 			return
 		end
 	end
-	local cell = H.Get(R.Cache(), job.x, job.y)
+	local cache = R.Cache()
+	local cell = cache and cache.Honeycomb and H.Get(cache, job.x, job.y)
 	if not cell then
 		set("work", nil, "Empty cell")
 		return
@@ -102,7 +111,11 @@ button("stack_once", function()
 	end
 	set(
 		"stack",
-		{ remaining = cfg.stack_limit, tickets = cfg.stacker_tickets, allowed = table.clone(cfg.stacker_stickers or {}) }
+		{
+			remaining = cfg.stack_limit,
+			tickets = cfg.stacker_tickets,
+			allowed = table.clone(cfg.stacker_stickers or {}),
+		}
 	)
 end)
 button("promo_run", function()
@@ -128,16 +141,25 @@ local function platform(name)
 	return p and p.Position, toy
 end
 local function alive()
-	return cfg.autofarm and not State.Context.Cancelled and State.Root and State.Root.Parent and not R.InRoboRound()
+	return State.Active
+		and cfg.autofarm
+		and not State.Context.Cancelled
+		and not State.Context.Cancelled2
+		and State.Humanoid
+		and State.Humanoid.Health > 0
+		and State.Root
+		and State.Root.Parent
+		and not R.InRoboRound()
 end
 local function reach(pos, name, key, job)
 	if not pos or not alive() then
 		return false
 	end
-	if (State.Root.Position - pos).Magnitude > 8 and not Move(pos, name) then
+	local root = State.Root
+	if (root.Position - pos).Magnitude > 8 and not Move(pos, name) then
 		return false
 	end
-	return alive() and (State.Root.Position - pos).Magnitude <= 12 and jobs[key] == job
+	return alive() and State.Root == root and (root.Position - pos).Magnitude <= 12 and jobs[key] == job
 end
 local run = {}
 function run.work(job, data)
@@ -178,7 +200,11 @@ function run.work(job, data)
 	end
 	if item == "Bitterberry" then
 		local _, _, info = R.Event.GetBondToLevel(job.x, job.y, item)
-		if not info or not info.Radioactive then
+		if type(info) ~= "table" then
+			set("work", nil, "Check radiation")
+			return
+		end
+		if not info.Radioactive then
 			if job.neon then
 				set("work", nil, "Check radiation")
 				return
@@ -194,7 +220,13 @@ function run.work(job, data)
 		set("work", nil, "Reserve reached")
 		return
 	end
-	if not alive() or jobs.work ~= job or H.Get(R.Cache(), job.x, job.y).Bee ~= bee then
+	if not alive() or jobs.work ~= job or H.InChallenge(R.Cache()) then
+		return
+	end
+	local fresh = R.Cache()
+	local current = fresh.Honeycomb and H.Get(fresh, job.x, job.y)
+	if not current or current.Bee ~= bee or current.Bee.Type ~= job.expected then
+		set("work", nil, "Cell changed")
 		return
 	end
 	job.left -= n
@@ -219,6 +251,7 @@ function run.blend(job, data)
 		and (
 			not job.active
 			or data.BlenderState.Recipe ~= job.active.Recipe
+			or data.BlenderState.Count ~= job.active.Count
 			or data.BlenderState.StartTime ~= job.active.StartTime
 		)
 	then
@@ -237,9 +270,13 @@ function run.blend(job, data)
 		if
 			not job.active
 			or data.BlenderState.Recipe ~= job.active.Recipe
+			or data.BlenderState.Count ~= job.active.Count
 			or data.BlenderState.StartTime ~= job.active.StartTime
 			or not B.IsDone(data)
 		then
+			return
+		end
+		if not alive() or jobs.blend ~= job then
 			return
 		end
 		local old = data.BlenderState
@@ -269,9 +306,17 @@ function run.blend(job, data)
 		set("blend", nil, "Check ingredients and reserves")
 		return
 	end
+	if not alive() or jobs.blend ~= job or R.Cache().BlenderState then
+		return
+	end
 	table.remove(job, 1)
 	local placed = R.Event.BlenderCommand("PlaceOrder", order)
-	if type(placed) ~= "table" or placed.Recipe ~= order.Recipe then
+	if
+		type(placed) ~= "table"
+		or placed.Recipe ~= order.Recipe
+		or placed.Count ~= order.Count
+		or type(placed.StartTime) ~= "number"
+	then
 		set("blend", nil, "Check Blender")
 		return
 	end
@@ -306,6 +351,9 @@ function run.shop(job, data)
 		set("shop", nil, "Offer changed")
 		return
 	end
+	if jobs.shop ~= job or not alive() then
+		return
+	end
 	job.used[bundle] = true
 	job.remaining -= 1
 	local bought = R.Event.ItemPackageEvent("Purchase", { Category = "Bundle", Type = bundle })
@@ -332,6 +380,9 @@ function run.stack(job, data)
 	end
 	data = R.Cache()
 	local function activate(item, name)
+		if jobs.stack ~= job or not alive() or not cfg.stacker then
+			return
+		end
 		job.remaining -= 1
 		if job.remaining <= 0 then
 			jobs.stack = nil
@@ -451,6 +502,9 @@ function run.roll(job, data)
 		set("roll", nil, "Check honey and gifted types")
 		return
 	end
+	if jobs.roll ~= job or not alive() then
+		return
+	end
 	job.left -= 1
 	if job.left == 0 then
 		jobs.roll = nil
@@ -565,7 +619,7 @@ Manager.Add("workshop", function()
 			due[key] = now + (intervals[key] or 30)
 			local ok, result = pcall(run[key], job, R.Cache())
 			if not ok then
-				if job then
+				if job and jobs[key] == job then
 					set(key, nil, "Check Diagnostics")
 				end
 				require("@s/core/diagnostics").Record("Workshop " .. key, result)

@@ -72,3 +72,5 @@ for _=1,60 do
 	supplies.Add("A",1,100,function() return false end)
 end
 assert(supplies.Report("A"):find("+50.0%",1,true) and supplies.Report("B")=="")
+supplies.Reset()
+assert(supplies.Report("A")=="")

@@ -101,7 +101,8 @@ const function claim(name: string, npc: Types.Npc, phase: string, title: string?
 		return false
 	end
 
-	Remotes.Button("NPCs", nil, Player, model)
+	if Context.Cancelled or Context.Cancelled2 or not StateConfig.autofarm or not StateConfig.quest_claim[name] then return false end
+    Remotes.Button("NPCs", nil, Player, model)
 	WaitWhile(function()
 		return not Context.Cancelled and not Dialog.Visible
 	end, 4)
@@ -127,7 +128,7 @@ Manager.Add("claim_quests", function(context)
 	const data = Remotes.Cache()
 
 	local order={}
-	for name in StateConfig.quest_claim do table.insert(order,name) end
+	for name,selected in StateConfig.quest_claim do if selected then table.insert(order,name) end end
 	table.sort(order,function(a,b)
 		if StateConfig.quest_bear_priority and (a==StateConfig.quest_preferred or b==StateConfig.quest_preferred) then
 			return a~=b and a==StateConfig.quest_preferred

@@ -165,7 +165,7 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 	if State.Night then return false,"Stop Night Mode before changing profiles" end
 	-- stylua: ignore start
 	const ok, content = pcall(HttpService.JSONDecode, HttpService, json_string)
-	if not ok or type(content) ~= "table" then return false, `Failed to decode JSON: {content}` end
+	if not ok or type(content) ~= "table" or not json_string:match("^%s*{") then return false, `Failed to decode JSON: {content}` end
 	-- stylua: ignore end
 
 	require("@s/utils/constants/priority_tokens").Migrate(content)
@@ -173,7 +173,9 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 	if content.planters_nectar_harvest_atpercentage == nil then
 		content.planters_nectar_harvest_atpercentage = content.planters_nectar_harvest_at_percentage
 	end
-	if loaded_name then
+	-- Cancel session-only spending queues even when two profiles share settings.
+    Config.RunAction("profile_changing")
+    if loaded_name then
 		State.ActiveConfig = loaded_name
 	end
 
@@ -200,7 +202,7 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 			end
 
 			new = selected
-		elseif type(import) == "number" and type(default) == "number" and import == import then
+		elseif type(import) == "number" and type(default) == "number" and import == import and math.abs(import)<math.huge then
 			const slider = Sliders[id]
 			if slider then
 				const step = if slider.Options then slider.Options.Step else nil
@@ -209,7 +211,9 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 				new = import
 			end
 		elseif type(import) == "string" and type(default) == "string" then
-			if id == "theme" then
+			if Config.Choices[id] and not Config.Choices[id][import] then
+                new = default
+            elseif id == "theme" then
 				if table.find({"Standard","Blue","Dark","Gummy","Ultra Black"}, import) then new = import end
 			elseif id == "field" then
 				if FieldNames[import] then

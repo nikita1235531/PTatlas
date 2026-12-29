@@ -58,3 +58,15 @@ assert(config.State.planters_nectar_harvest_atpercentage)
 assert(profiles.ImportJSON('{"planters_nectar_harvest_at_percentage":true,"planters_nectar_harvest_atpercentage":false}',"both"))
 assert(not config.State.planters_nectar_harvest_atpercentage)
 print(#items-2,"boolean config keys, update events and profile roundtrip passed")
+config.GenerateDefaults({{Children={{Children={
+ {Kind="dropdown",ID="test_mode",Default="Level",Values={"Level","Mutation"}},
+ {Kind="dropdown",ID="test_dynamic",Default="A",Values={"A"},Options={Values=function()return {"B"} end}},
+}}}}})
+local changed=0
+config.OnChange("profile_changing",function()changed+=1 end)
+assert(profiles.ImportJSON('{"test_mode":"Mutation","test_dynamic":"B"}'))
+assert(config.State.test_mode=="Mutation" and config.State.test_dynamic=="B")
+assert(not profiles.ImportJSON("[]"))
+assert(config.State.test_mode=="Mutation" and changed==1)
+assert(profiles.ImportJSON('{"test_mode":"unknown"}'))
+assert(config.State.test_mode=="Level" and changed==2)

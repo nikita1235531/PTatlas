@@ -1,0 +1,85 @@
+local fs = require("@lune/fs")
+local globals = {}
+local count = 0
+local supported = false
+local fail = false
+local function noop() end
+local screen = {
+	Destroy = function()
+		globals.atlas = nil
+	end,
+}
+local mods = {
+	["@s/services"] = { LocalPlayer = {}, WaitWhile = noop },
+	["@s/checks/executor_support"] = function()
+		return supported
+	end,
+	["@s/ui_config_actions"] = noop,
+	["@s/movement/field"] = {
+		Load = function()
+			if fail then
+				error("load failed")
+			end
+		end,
+	},
+	["@s/ui_schema"] = {},
+	["@s/ui_modals"] = { Schemas = {} },
+	["@s/core/config"] = { GenerateDefaults = noop },
+	["@s/utils/config"] = {},
+	["@s/utils/autoload"] = {
+		LoadPlayerConfig = function()
+			assert(not globals.atlas)
+		end,
+	},
+	["@s/core/storage"] = { Slot = "" },
+	["@s/build_title"] = "Universe",
+	["@s/library"] = function()
+		globals.atlas = screen
+		return { Screen = screen, Load = noop }
+	end,
+	["@s/library/features/dashboard"] = noop,
+	["@s/checks/hive"] = noop,
+	["@s/state"] = { Active = true },
+	["@s/listeners/hooks"] = {},
+	["@s/tasks/setup"] = {},
+	["@s/features/night"] = noop,
+	["@s/features/atlas"] = {},
+	["@s/tasks"] = {
+		Start = function()
+			count += 1
+		end,
+	},
+}
+local function run()
+	local f = assert(loadstring(fs.readFile("src/main.luau")))
+	setfenv(
+		f,
+		setmetatable({
+			_G = globals,
+			game = {
+				IsLoaded = function()
+					return true
+				end,
+			},
+			require = function(key)
+				return assert(mods[key], key)
+			end,
+		}, { __index = getfenv() })
+	)
+	f()
+end
+run()
+assert(not globals.loading and count == 0)
+supported = true
+fail = true
+assert(not pcall(run) and not globals.loading)
+fail = false
+run()
+run()
+assert(count == 2 and not globals.loading)
+mods["@s/checks/hive"] = function()
+	globals.atlas = nil
+end
+run()
+assert(count == 2)
+print("Startup lock recovery, reload and cancellation during hive claim passed")

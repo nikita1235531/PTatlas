@@ -15,7 +15,7 @@ local cfg = {
 }
 local tick, now = nil, 0
 local calls, buttons = {}, {}
-local state = { Root = { Parent = true, Position = V.zero }, Context = {} }
+local state = { Active=true, Humanoid={Health=100}, Root = { Parent = true, Position = V.zero }, Context = {} }
 local data =
 	{ Eggs = { RoyalJelly = 30 }, Honeycomb = { x1 = { y1 = { Type = "Basic", Traits = {} } } }, PlaytimeAtLoad = 0, LoadTime = 0 }
 local rs = { BlenderRecipes = "recipes", BeeTypes = "bees", AutoJellyTools = "auto" }
@@ -224,3 +224,18 @@ step(1)
 step(31)
 assert(#calls == 8 and calls[8] == "Bear")
 print("Session caps passed for Dapper Bear and Sticker Stack")
+buttons.stack_once()
+buttons.profile_changing()
+step(35)
+assert(#calls==8,"Spending continued after profile switch")
+buttons.stack_once()
+state.Humanoid.Health=0
+step(2)
+assert(#calls==8,"Workshop ran after death")
+state.Humanoid.Health=100
+state.Context.Cancelled2=true
+step(2)
+assert(#calls==8,"Cancelled movement spent resources")
+state.Context.Cancelled2=nil
+buttons.stack_stop()
+print("Profile changes, death and second cancellation block workshop spending")

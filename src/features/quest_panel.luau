@@ -22,18 +22,29 @@ local function percent(n)
 	return tostring(math.min(99, math.floor(n * 100 + 0.5))) .. "%"
 end
 local function read(data, api, invoke)
-	if not data or not data.Quests or type(data.Quests.Active) ~= "table" then
+	if type(data) ~= "table" or type(data.Quests) ~= "table" or type(data.Quests.Active) ~= "table" then
 		return nil
 	end
 	local rows = {}
 	for _, active in data.Quests.Active do
+		if type(active) ~= "table" then
+			continue
+		end
 		local name = active.Name
 		if type(name) ~= "string" then
 			continue
 		end
-		local def = api.QuestData[name] or {}
-		local row =
-			{ id = name, title = resolve(def.DisplayName, invoke, name), npc = def.NPC or "", goals = {}, done = 0 }
+		local def = (api.QuestData or {})[name]
+		if type(def) ~= "table" then
+			def = {}
+		end
+		local row = {
+			id = name,
+			title = resolve(def.DisplayName, invoke, name),
+			npc = if type(def.NPC) == "string" then def.NPC else "",
+			goals = {},
+			done = 0,
+		}
 		table.insert(rows, row)
 		local tasks = def.Tasks
 		if not tasks then
@@ -50,6 +61,9 @@ local function read(data, api, invoke)
 		end
 		local sum, known = 0, 0
 		for i, goal in tasks do
+			if type(goal) ~= "table" then
+				goal = {}
+			end
 			local values = if type(progress[i]) == "table" then progress[i] else {}
 			local fraction, current, total = values[1], values[2], values[3]
 			local counts = number(current) and number(total) and total > 0
@@ -65,14 +79,18 @@ local function read(data, api, invoke)
 				end
 			end
 			table.insert(row.goals, {
-				title = resolve(goal.Description, invoke, goal.Type or tostring(i)),
+				title = resolve(
+					goal.Description,
+					invoke,
+					if type(goal.Type) == "string" then goal.Type else tostring(i)
+				),
 				fraction = fraction,
 				current = if counts then current else nil,
 				total = if counts then total else nil,
 			})
 		end
 		if known > 0 and known == #row.goals then
-			row.fraction = sum / known
+			row.fraction = if row.done == known then 1 else math.min(0.999999, sum / known)
 		end
 	end
 	table.sort(rows, function(a, b)

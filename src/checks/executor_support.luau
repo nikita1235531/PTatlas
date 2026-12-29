@@ -6,7 +6,7 @@ return function(): boolean
 	if
 		not Remotes.Cache()
 		or type(debug.getupvalue(Remotes.LocalPlanters, 1)) ~= "table"
-		or not getconnections(Dialog.ButtonOverlay.MouseButton1Click)[1].Function
+		or not (getconnections(Dialog.ButtonOverlay.MouseButton1Click)[1] or {}).Function
 	then
 		StarterGui:SetCore("SendNotification", {
 			Title = "Warning",

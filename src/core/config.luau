@@ -14,6 +14,7 @@ export type ConfigEvents = {
 
 const StateConfig: { [string]: ConfigValue? } = {}
 const Defaults: { [string]: ConfigValue? } = {}
+const Choices: {[string]: {[string]: boolean}} = {}
 const Sliders: { [string]: Types.SchemaSlider? } = {}
 const Actions: { [string]: ActionCallback? } = {}
 const Events: { [string]: ConfigEvents? } = {}
@@ -81,6 +82,16 @@ const function GenerateDefaults(schema: Types.Schema)
 					id = item.ID
 					default = item.Default
 
+					-- Dynamic lists (players, fields, profiles) are populated later.
+                    if type(default)=="string" and item.Values and next(item.Values) and not (item.Options and item.Options.Values) then
+                        local allowed = {[default]=true}
+                        if item.Options and item.Options.Start then allowed[item.Options.Start]=true end
+                        for key,value in item.Values do
+                            local option=if #item.Values>0 then value else key
+                            if type(option)=="string" then allowed[option]=true end
+                        end
+                        Choices[id]=allowed
+                    end
 					if default == nil and item.Options and (item.Options.Multiple or item.Options.Blacklist) then
 						default = {}
 					end
@@ -285,6 +296,7 @@ return {
 	Values = StateConfig,
 	Defaults = Defaults,
 	Sliders = Sliders,
+    Choices = Choices,
 	Events = Events,
 
 	GenerateDefaults = GenerateDefaults,

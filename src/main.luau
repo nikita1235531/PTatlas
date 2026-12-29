@@ -18,33 +18,59 @@ end, 10)
 if _G.loading then return end
 _G.loading = true
 
-if not require("@s/checks/executor_support")() then
+local function initialize()
+	if not require("@s/checks/executor_support")() then
+		return
+	end
+
+	-- Flush the previous UI before reading its profile on a quick reload.
+	local old = _G.atlas
+	if old then
+		old:Destroy()
+		Services.WaitWhile(function()
+			return _G.atlas == old
+		end, 3)
+	end
+
+	--this also loads other config actions
+	const LibraryConfigActions = require("@s/ui_config_actions")
+	require("@s/movement/field").Load()
+
+	const ConfigSchema = require("@s/ui_schema")
+	const Config = require("@s/core/config")
+	Config.GenerateDefaults(ConfigSchema)
+	Config.GenerateDefaults(require("@s/ui_modals").Schemas)
+	require("@s/utils/autoload").LoadPlayerConfig(require("@s/utils/config").LoadConfig)
+
+	if require("@s/core/storage").Slot ~= "" and Config.State.perf_mode ~= "Multi-Instance" then
+		Config.Set("perf_mode", "Multi-Instance")
+	end
+
+	const Title = require("@s/build_title")
+	const Library = require("@s/library")(Title)
+	Library:Load(ConfigSchema)
+	LibraryConfigActions(Library)
+	require("@s/library/features/dashboard")(Library)
+	return Library
+end
+
+local ok, result = xpcall(initialize, function(err)
+	return debug.traceback(tostring(err), 2)
+end)
+_G.loading = nil
+if not ok then
+	error(result, 0)
+end
+if not result then
 	return
 end
-
---this also loads other config actions
-const LibraryConfigActions = require("@s/ui_config_actions")
-require("@s/movement/field").Load()
-
-const ConfigSchema = require("@s/ui_schema")
-const Config = require("@s/core/config")
-Config.GenerateDefaults(ConfigSchema)
-Config.GenerateDefaults(require("@s/ui_modals").Schemas)
-require("@s/utils/autoload").LoadPlayerConfig(require("@s/utils/config").LoadConfig)
-
-if require("@s/core/storage").Slot ~= "" and Config.State.perf_mode ~= "Multi-Instance" then
-	Config.Set("perf_mode", "Multi-Instance")
-end
-
-const Title = require("@s/build_title")
-const Library = require("@s/library")(Title)
-Library:Load(ConfigSchema)
-LibraryConfigActions(Library)
-require("@s/library/features/dashboard")(Library)
-_G.loading = nil
+local Library = result
 
 const ClaimHive = require("@s/checks/hive")
 ClaimHive()
+if not require("@s/state").Active or _G.atlas ~= Library.Screen then
+	return
+end
 
 require("@s/listeners/hooks")
 require("@s/tasks/setup")

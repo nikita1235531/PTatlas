@@ -24,4 +24,4 @@ local function report(field)
 	end
 	return table.concat(lines,"\n")
 end
-return {Add=add,Report=report}
+return {Add=add,Report=report,Reset=function() table.clear(samples) end}
