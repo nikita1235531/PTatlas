@@ -13,10 +13,12 @@ return UI.Tab("Webhook", "rbxassetid://10723426722", {
 	UI.Folder("Farm report", {
 		UI.Switch("Periodic reports", "discord_periodic", true),
 		UI.Slider("Webhook Interval (minutes)", "webhook_interval", 1, 60, 15),
-		UI.Switch("Honey graph", "discord_graph", true),
+		UI.Switch("Honey graph", "discord_graph", false),
 		UI.Switch("Send Balloon Pollen", "webhook_balloon", true),
 		UI.Switch("Send Nectars", "webhook_nectars", true),
 		UI.Switch("Send Planters", "webhook_planters", true),
+		UI.Switch("Send Digital Bee Drives", "webhook_drives", true),
+		UI.Switch("Send Dapper Bear Shop", "webhook_dapper", true),
 		UI.Switch("Top pickups", "webhook_items", true),
 	}, {Enabled=true,Right=true}),
 	UI.Folder("Event alerts", {

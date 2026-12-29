@@ -10,9 +10,17 @@ assert(card.Graph({0,1,7})=="▁▂█")
 local now,status,metrics,preview,localFile,periodic=0,nil,nil,nil,nil,nil
 local actions,listeners,cleanup,posts={},{},{},{}
 local cfg={theme="Blue",autofarm=true,discord_graph=true,webhook_items=true,webhook_planters=true,webhook_balloon=true,
-	webhook_nectars=true,discord_periodic=true,webhook_interval=1,night_alerts=true,discord_boss=true,discord_pot=true}
-local state={FieldName="Rose Field",MapPots={{mine=true,field="Rose Field",name="Candy Planter",percent=75}}}
+	webhook_nectars=true,webhook_drives=true,webhook_dapper=true,discord_periodic=true,webhook_interval=1,night_alerts=true,discord_boss=true,discord_pot=true}
+local state={FieldName="Rose Field",MapPots={{mine=true,field="Rose Field",name="Candy Planter",percent=75,seconds=1555}}}
+local offers={}
+for i=1,6 do
+	offers["Dapper Bundle "..i]={NextUpdate=1800000000,Packs={{Category="Beequip",File={T="Bandage",Q=0.22}}}}
+end
+offers["Dapper Bundle 6"].Packs={{Category="Beequip",Type="Rose Headband",Quality=0.84}}
 local mods={
+	["@s/integrations/honey_report"]=require("../../src/integrations/honey_report"),
+	["@s/utils/constants/planters/nectar_fields"]=require("../../src/utils/constants/planters/nectar_fields"),
+	shop={GetCache=function() return offers end},
 	["@s/integrations/discord_card"]=card,["@s/state"]=state,
 	["@s/core/config"]={State=cfg,OnChange=function(k,f) actions[k]=f end,
 		GetUpdateEvent=function() return function(v) status=v end end,
@@ -22,8 +30,8 @@ local mods={
 	["@s/core/tasks"]={Add=function(_,fn) periodic=coroutine.create(fn) end},
 	["@s/services"]={LocalPlayer={UserId=7,CoreStats={Pollen={Value=350},Capacity={Value=500}}},
 		HttpService={JSONEncode=function(_,v) return serde.encode("json",v) end,JSONDecode=function(_,v) return serde.decode("json",v) end}},
-	["@s/movement/field"]={},["@s/remotes"]={Cache=function() return {HiveBalloon={Pollen=270000}} end,
-		GetBuffTile=function() return {TimerStart=50,TimerDur=600} end},
+	["@s/movement/field"]={},["@s/remotes"]={Cache=function() return {HiveBalloon={Pollen=270000},Eggs={RedDrive=2}} end,
+		GetBuffTile=function() return {Combo=20,TimerStart=50,TimerDur=600} end},
 	["@s/utils/format"]=require("../../src/utils/format"),
 	["@s/library/features/metrics"]={Bind=function(_,fn) metrics=fn end},
 	["@s/features/ai/session"]={Stats={Loot={Ticket=12,Oil=8}}},
@@ -34,6 +42,7 @@ local mods={
 local responses={429,204}
 local fn=assert(loadstring(fs.readFile("src/ui_config_actions/8.webhook.luau")))
 setfenv(fn,setmetatable({
+	game={ReplicatedStorage={ShopTools={CyclingShopTools="shop"}}},
 	require=function(id) return assert(mods[id],id) end,
 	isfile=function() return false end,isfolder=function() return true end,writefile=function(_,v) localFile=v end,
 	workspace={GetServerTimeNow=function() return 100 end},os={clock=function() return now end,time=os.time},
@@ -46,9 +55,9 @@ setfenv(fn,setmetatable({
 	end,
 },{__index=getfenv()}))
 fn()({Screen={Destroying={Once=function(_,f) table.insert(cleanup,f) end}}})
-metrics({1,4,8},"4.8B","2.4B")
+metrics({1,4,8},"4.8B","2.4B",0,6717)
 actions.discord_preview()
-assert(#preview==9 and #posts==0)
+assert(#preview==10 and #posts==0)
 actions.discord_address("https://example.org")
 assert(not localFile)
 actions.discord_address(url)
@@ -59,7 +68,21 @@ actions.webhook_test()
 assert(#posts==2 and status=="Delivered to Discord")
 local m=posts[2]
 assert(m.username=="Universe" and m.avatar_url:find("Digital_Bee.png",1,true))
-assert(m.embeds[1].color==0x6BE3FF and m.embeds[1].fields[1].value=="2.4B")
+local embed=m.embeds[1]
+local f=embed.fields
+assert(embed.color==0x6BE3FF and embed.author.icon_url==m.avatar_url and embed.author.name=="Honey Update - Universe")
+for i,name in {"Honey Per Hour","Session Honey","Uptime","Nectars","Planters","Balloon","Drives","Dapper Shop","Items"} do
+	assert(f[i].name==name..":" and f[i].inline==(i<9) and #f[i].value>0)
+end
+assert(f[1].value=="4.8B" and f[2].value=="2.4B" and f[3].value=="01:51:57")
+assert(f[4].value:find("00:09:10",1,true) and f[5].value=="🌹💜🍭 25:55 left")
+assert(f[6].value=="Pollen: 270k\nBlessing: x20" and f[7].value:find("🔴 x2",1,true))
+assert(f[8].value:find("<t:1800000000:R>",1,true) and f[8].value:find("Bandage - 1.1 potential",1,true))
+assert(f[8].value:find("Rose Headband - 4.2 potential",1,true) and f[9].value:find("Ticket ×12",1,true))
+cfg.webhook_dapper,cfg.webhook_drives,cfg.webhook_planters=false,false,false
+actions.discord_preview()
+assert(#preview==7 and #posts==2)
+cfg.webhook_dapper,cfg.webhook_drives,cfg.webhook_planters=true,true,true
 cfg.universe_discord=true
 cfg.theme="Red"
 state.DiscordEvent("boss","Windy Bee")

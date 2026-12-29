@@ -621,6 +621,8 @@ export type StateConfig = {
 	webhook_balloon: boolean,
 	webhook_nectars: boolean,
 	webhook_planters: boolean,
+	webhook_drives: boolean,
+	webhook_dapper: boolean,
 	webhook_items: boolean,
 	discord_boss: boolean,
 	discord_pot: boolean,

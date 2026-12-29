@@ -11,12 +11,18 @@ local Metrics=require("@s/library/features/metrics")
 local Text=require("@s/library/preferences").Text
 local Theme=require("@s/features/field_policy").Theme
 local Card=require("@s/integrations/discord_card")
+local HoneyReport=require("@s/integrations/honey_report")
+local byField={}
+for name,fields in require("@s/utils/constants/planters/nectar_fields") do
+	for _,field in fields do byField[field]=name end
+end
 local Stats=require("@s/features/ai/session").Stats
 local folder=require("@s/core/storage").Folder
 local file=folder.."/_discord_"..Player.UserId..".txt"
 
 return function(library)
 	local endpoint,earned,rate,chart=nil,"0","0",""
+	local elapsed=0
 	local alive,busy,nextReport,generation=true,false,nil,0
 	local queue={}
 	local function status(key)
@@ -59,62 +65,46 @@ return function(library)
 		Config.Set("universe_discord",false)
 		change(nil)
 	end)
-	Metrics.Bind(library.Screen,function(values,r,g)
-		rate,earned=r,g
+	Metrics.Bind(library.Screen,function(values,r,g,_,seconds)
+		rate,earned,elapsed=r,g,seconds or 0
 		if cfg.discord_graph then chart=Card.Graph(values) end
 	end)
 	local function make(title,fields,detail)
 		return Card.Card(Text(title),Theme(cfg,State.FarmingFieldName,Field),fields,detail,os.time())
 	end
-	local function report(title)
-		local fields={}
-		local function add(name,value,inline)
-			table.insert(fields,{name=Text(name),value=tostring(value),inline=inline==true})
-		end
-		local core=Player.CoreStats
-		local bag=math.clamp(core.Pollen.Value/math.max(1,core.Capacity.Value),0,1)
-		add("Session Honey",earned,true)
-		add("Honey per hour",rate,true)
-		add("Field",State.FieldName or cfg.field or "—",true)
-		local n=math.round(12*bag)
-		add("Backpack",string.rep("▰",n)..string.rep("▱",12-n)..string.format("  %.0f%%",100*bag))
-		if cfg.discord_graph and chart~="" then add("Honey · 60 min","`"..chart.."`") end
-		if cfg.webhook_balloon then
-			local balloon=Remotes.Cache().HiveBalloon
-			add("Hive balloon",Format.FormatNum(if balloon then balloon.Pollen or 0 else 0),true)
-		end
-		if State.Night then add("Night remaining",Format.FormatTime(math.max(0,State.Night.deadline-os.time())),true) end
+	local function report()
+		local now=workspace:GetServerTimeNow()
+		local cache=Remotes.Cache() or {}
+		local blessing=cfg.webhook_balloon and Remotes.GetBuffTile("Balloon Blessing")
+		local data={
+			earned=earned,rate=rate,elapsed=elapsed,now=now,byField=byField,nectars={},
+			pollen=cache.HiveBalloon and cache.HiveBalloon.Pollen or 0,blessing=blessing and blessing.Combo or 0,
+			planters=State.MapPots or {},eggs=cache.Eggs or {},loot=Stats.Loot or {},offers={},
+		}
 		if cfg.webhook_nectars then
-			local rows={}
 			for _,name in {"Comforting","Motivating","Refreshing","Satisfying","Invigorating"} do
 				local tile=Remotes.GetBuffTile(name.." Nectar")
-				if tile and tile.TimerStart and tile.TimerDur then
-					local left=tile.TimerStart+tile.TimerDur-workspace:GetServerTimeNow()
-					if left>0 then table.insert(rows,Text(name).."  "..Format.FormatTime(left)) end
-				end
+				if tile and tile.TimerStart and tile.TimerDur then data.nectars[name]=tile.TimerStart+tile.TimerDur-now end
 			end
-			if #rows>0 then add("Nectars",table.concat(rows,"\n"),true) end
 		end
-		if cfg.webhook_planters then
-			local rows={}
-			for _,p in State.MapPots or {} do
-				if p.mine and p.field and p.percent then
-					table.insert(rows,string.format("%s · %s · %.0f%%",p.name or "Planter",p.field,p.percent))
-				end
-			end
-			table.sort(rows)
-			if #rows>0 then add("Planters",table.concat(rows,"\n")) end
+		if cfg.webhook_planters and State.RefreshPlanterTimers then
+			local ok,list=pcall(State.RefreshPlanterTimers)
+			if ok then data.planters=list or {} end
 		end
-		if cfg.webhook_items then
-			local rows={}
-			local loot=Stats.Loot or {}
-			for item in loot do table.insert(rows,item) end
-			table.sort(rows,function(a,b) return loot[a]>loot[b] or loot[a]==loot[b] and a<b end)
-			local top={}
-			for i=1,math.min(5,#rows) do table.insert(top,rows[i].." ×"..loot[rows[i]]) end
-			if #top>0 then add("Top pickups",table.concat(top," · ")) end
+		if cfg.webhook_dapper then
+			local ok,offers=pcall(function()
+				return require(game.ReplicatedStorage.ShopTools.CyclingShopTools).GetCache()
+			end)
+			if ok and type(offers)=="table" then data.offers=offers end
 		end
-		return make(title,fields)
+		local fields=HoneyReport(cfg,data,Format)
+		if State.Night then table.insert(fields,{name=Text("Night remaining"),value=Format.FormatTime(math.max(0,State.Night.deadline-os.time()))}) end
+		if cfg.discord_graph and chart~="" then table.insert(fields,{name=Text("Honey · 60 min"),value="`"..chart.."`"}) end
+		local payload=make("Farm report",fields)
+		local embed=payload.embeds[1]
+		embed.author={name="Honey Update - Universe",icon_url=payload.avatar_url}
+		embed.title,embed.footer,embed.timestamp=nil,nil,nil
+		return payload
 	end
 
 	local function deliver(job)
@@ -150,13 +140,15 @@ return function(library)
 			busy=false
 		end)
 	end
-	Config.OnChange("webhook_test",function() enqueue(report("Test report"),true) end)
+	Config.OnChange("webhook_test",function() enqueue(report(),true) end)
 	Config.OnChange("discord_preview",function()
 		local list=require("@s/ui_modals/list")
-		local embed=report("Farm report").embeds[1]
-		list(library,"Universe · Digital Bee",function()
+		local embed=report().embeds[1]
+		list(library,embed.author.name,function()
 			local rows={}
-			for _,f in embed.fields do table.insert(rows,{Text=f.name.."\n"..f.value}) end
+			for _,f in embed.fields do
+				if f.name~="\u{200B}" then table.insert(rows,{Text=f.name.."\n"..f.value}) end
+			end
 			return rows
 		end)
 	end)
@@ -189,7 +181,7 @@ return function(library)
 				nextReport=nextReport or now+60*cfg.webhook_interval
 				if now>=nextReport then
 					nextReport=nil
-					local ok,payload=pcall(report,"Farm report")
+					local ok,payload=pcall(report)
 					if ok then enqueue(payload) else status("Report unavailable") end
 				end
 			end

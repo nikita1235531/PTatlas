@@ -159,6 +159,7 @@ local function forecast(list,now,active)
 		elseif p.age>60 and p.percent>0 then rate=p.percent/p.age end
 		local wax,quest=protected(p,active)
 		local left=Rules.ETA(cfg,p,rate,wax or quest)
+		p.seconds=left
 		local eta=if left then string.format("%02d:%02d:%02d",left//3600,left//60%60,math.floor(left)%60) else "..."
 		if State.Night and left and left>=0 and left<math.huge then
 			schedule[tostring(id)]={name=tostring(p.name),field=tostring(p.field),at=os.time()+math.ceil(left)}
@@ -176,6 +177,7 @@ State.RefreshPlanterTimers=function()
 	if not list then return end
 	local active=if questMode() then require("@s/features/quests").State.Planters else nil
 	forecast(list,os.clock(),active)
+	return list
 end
 local function ledger()
 	local pref=require("@s/library/preferences")

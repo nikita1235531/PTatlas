@@ -97,7 +97,7 @@ export type State = {
 	SelectedProfile: SelectedProfile,
 
 	Desktop: boolean?,
-	RefreshPlanterTimers: (() -> ())?,
+	RefreshPlanterTimers: (() -> { [any]: any }?)?,
 	SelectedTab: { Name: string, Index: number }?,
 
 	Task1: Types.Task?,
