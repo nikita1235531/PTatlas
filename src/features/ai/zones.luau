@@ -2,6 +2,7 @@ const Items = require("@s/listeners/state").Items
 const Config = require("@s/core/config").State
 const Session = require("@s/features/ai/session")
 const Field = require("@s/movement/field")
+local cachedBalloonWeight
 local cached, nextUpdate = nil, 0
 const cells = {}
 
@@ -25,12 +26,14 @@ const function add(pos: Vector3, radius: number, weight: number, expires: number
 end
 
 const function refresh(field: string, now: number)
-	if cached == field and now < nextUpdate then
+	local weightBalloon = if Config.stay_under_balloons or Config.balloons then Config.ai_balloon else 0
+	if cached == field and now < nextUpdate and cachedBalloonWeight == weightBalloon then
 		return
 	end
 	cached, nextUpdate = field, now + Config.perf_zones / 1000 * (if Session.Limited(Config) then 2 else 1)
 	table.clear(cells)
-	if Config.ai_balloon > 0 then
+	cachedBalloonWeight = weightBalloon
+	if weightBalloon > 0 then
 		for _, data in Items.Balloon do
 			const pos = data.Body.Position
 			if Field.Find(pos) == field then

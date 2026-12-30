@@ -21,7 +21,6 @@ const BloomsToggle = require("@s/listeners/functions/blooms")
 const DupedToggle = require("@s/listeners/functions/duped")
 const MarksToggle = require("@s/listeners/functions/marks")
 
-OnChange("stay_under_balloons", BalloonsToggle)
 OnChange("ai_balloon", BalloonsToggle)
 OnChange("ai_mark", MarksToggle)
 OnChange("ai_enabled", function()
@@ -104,10 +103,21 @@ do -- Tokens
 		EnabledTasks.overlap = StateConfig.balloons or StateConfig.marks or nil
 	end
 
-	OnChange("balloons", function()
-		BalloonsToggle()
+	-- Both controls edit the same preference. Silent writes update the
+	-- other checkbox without triggering a second action or save.
+	const function balloonFarm(enabled: Types.ConfigValue?)
+		const active = enabled == true
+		Config.Set("balloons", active, true)
+		Config.Set("stay_under_balloons", active, true)
+		if Context.BalloonFarm or State.Task1 and State.Task1.Name == "setfield" then
+			Context.Cancelled = true
+			Context.Cancelled2 = true
+		end
 		overlap()
-	end)
+		BalloonsToggle()
+	end
+	OnChange("balloons", balloonFarm)
+	OnChange("stay_under_balloons", balloonFarm)
 
 	OnChange("marks", function()
 		MarksToggle()

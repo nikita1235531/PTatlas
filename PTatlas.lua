@@ -3671,7 +3671,7 @@ Selected="Выбран",
 	["Stay under balloons"] = "Фарм под шарами",
 	["Human Movement"] = "Плавный бег",
 	["Turn time (ms)"] = "Поворот (мс)",
-	["Smart Balloon 2.0"]="Умный выбор шара 2.0",
+	["Prefer larger, fresher balloons"]="Приоритет крупных и свежих шаров",
 	["Anti-ZigZag"]="Защита от разворотов",
 	["Reverse penalty"]="Штраф за разворот",
 	["Smart Sprinkler"]="Умный спринклер",
@@ -5435,7 +5435,6 @@ end
 return function()
 	local e = ab.balloons
 		or ab.stay_under_balloons
-		or (ab.ai_enabled and ab.ai_balloon > 0)
 		or ab.face_balloons
 		or ab.face_gballoons
 		or ab.hide_balloons
@@ -6152,7 +6151,6 @@ const i = a._()
 const j = a.ab()
 const k = a.ac()
 
-ad("stay_under_balloons", d)
 ad("ai_balloon", d)
 ad("ai_mark", k)
 ad("ai_enabled", function()
@@ -6235,18 +6233,27 @@ const function o()
 		ai.overlap = ae.balloons or ae.marks or nil
 	end
 
-ad("balloons", function()
-		d()
+const function p(q)
+		const r = q == true
+		ac.Set("balloons", r, true)
+		ac.Set("stay_under_balloons", r, true)
+		if ag.BalloonFarm or af.Task1 and af.Task1.Name == "setfield" then
+			ag.Cancelled = true
+			ag.Cancelled2 = true
+		end
 		o()
-	end)
+		d()
+	end
+	ad("balloons", p)
+	ad("stay_under_balloons", p)
 
 ad("marks", function()
 		k()
 		o()
 	end)
 
-for p, q in { "hide_marks", "smiley_marks" } do
-		ad(q, k)
+for q, r in { "hide_marks", "smiley_marks" } do
+		ad(r, k)
 	end
 
 ad("scorching", function()
@@ -6257,13 +6264,13 @@ ad("scorching", function()
 
 ad("xflame", g)
 
-for p, q in { "smiley", "duped_tokens", "quest_duped_tokens", "hide_duped_tokens" } do
-		ad(q, j)
+for q, r in { "smiley", "duped_tokens", "quest_duped_tokens", "hide_duped_tokens" } do
+		ad(r, j)
 	end
 
-ad("blooms", function(p)
+ad("blooms", function(q)
 		i()
-		if not p and not ae.quest_near_blooms then
+		if not q and not ae.quest_near_blooms then
 			ai.blooms = nil
 		end
 	end)
@@ -7975,6 +7982,9 @@ a.au()
 
 .Migrate(p)
 
+local q = p.balloons == true or p.stay_under_balloons == true
+	p.balloons, p.stay_under_balloons = q, q
+
 if p.planters_nectar_harvest_atpercentage == nil then
 		p.planters_nectar_harvest_atpercentage = p.planters_nectar_harvest_at_percentage
 	end
@@ -7984,56 +7994,56 @@ if n then
 		ac.ActiveConfig = n
 	end
 
-const q
+const r
 
 = {}
 
-for r, s in ai do
-		const t = ah[r]
-		const u= p[r]
-		local v = s
+for s, t in ai do
+		const u = ah[s]
+		const v= p[s]
+		local w = t
 
-if type(u) == "table" and type(s) == "table" then
-			const w= {}
+if type(v) == "table" and type(t) == "table" then
+			const x= {}
 
-for x, y in u do
-				if type(x) == "string" and y == true then
-					w[x] = true
+for y, z in v do
+				if type(y) == "string" and z == true then
+					x[y] = true
 				end
 			end
 
-v = w
-		elseif type(u) == "number" and type(s) == "number" and u == u and math.abs(u)<math.huge then
-			const w = aj[r]
-			if w then
-				const x = if w.Options then w.Options.Step else nil
-				v = ad.GetSliderValue(u, w.Min, w.Max, x)
+w = x
+		elseif type(v) == "number" and type(t) == "number" and v == v and math.abs(v)<math.huge then
+			const x = aj[s]
+			if x then
+				const y = if x.Options then x.Options.Step else nil
+				w = ad.GetSliderValue(v, x.Min, x.Max, y)
 			else
-				v = u
+				w = v
 			end
-		elseif type(u) == "string" and type(s) == "string" then
-			if r == "theme" and u == "Dark" then
-				v = "Red"
-			elseif ad.Choices[r] and not ad.Choices[r][u] then
-                v = s
-            elseif r == "theme" then
-				if table.find({"Standard","Blue","Red","Gummy","Ultra Black","Custom"}, u) then v = u end
-			elseif r == "field" then
-				if af[u] then
-					v = u
+		elseif type(v) == "string" and type(t) == "string" then
+			if s == "theme" and v == "Dark" then
+				w = "Red"
+			elseif ad.Choices[s] and not ad.Choices[s][v] then
+                w = t
+            elseif s == "theme" then
+				if table.find({"Standard","Blue","Red","Gummy","Ultra Black","Custom"}, v) then w = v end
+			elseif s == "field" then
+				if af[v] then
+					w = v
 				end
-			elseif r ~= "color" or pcall(Color3.fromHex, u) then
-				v = u
+			elseif s ~= "color" or pcall(Color3.fromHex, v) then
+				w = v
 			end
-		elseif type(u) == "boolean" and type(s) == "boolean" then
-			v = u
+		elseif type(v) == "boolean" and type(t) == "boolean" then
+			w = v
 		end
 
-if ad.Set(r, v, true) then
-			table.insert(q, {
-				Id = r,
-				Value = v,
-				Old = t,
+if ad.Set(s, w, true) then
+			table.insert(r, {
+				Id = s,
+				Value = w,
+				Old = u,
 			})
 		end
 	end
@@ -8042,8 +8052,8 @@ if next(ad.State.priority_tokens) and ad.State.token_order == "" then
 		ad.Set("token_order", table.concat(a.av().Tokens(ad.State), "|"), true)
 	end
 
-for r, s in q do
-		task.spawn(ad.RunLoadedAction, s.Id, s.Value, s.Old)
+for s, t in r do
+		task.spawn(ad.RunLoadedAction, t.Id, t.Value, t.Old)
 	end
 
 if not n then
@@ -16126,7 +16136,7 @@ return ab.Tab("AI", "rbxassetid://10734949856", {
 		ab.Switch("Human Movement", "smooth_run", true),
 		ab.Slider("Turn time (ms)", "turn_ms", 30, 250, 150),
 		ab.Switch("Stay under balloons", "stay_under_balloons", false),
-		ab.Switch("Smart Balloon 2.0","smart_shadow",true),
+		ab.Switch("Prefer larger, fresher balloons","smart_shadow",true),
 		ab.Switch("Anti-ZigZag","steady_route",true),
 		ab.Slider("Reverse penalty","reverse_cost",0,15,6),
 		ab.Switch("Smart Sprinkler","smart_sprinkler",true),
@@ -73861,17 +73871,19 @@ if az * az + aA * aA < ay.radius_sq then
 return false
 end
 
+local at
 ab.Add("overlap", function()
-const at = os.clock()
-	const au = ac.FieldName
-	if au == aj and at < al then return true end
-	aj, al = au, at + (if ad.ai_enabled then ad.perf_zones / 1000 else 0.25)
+const au = os.clock()
+	const av = ac.FieldName
+	if av == aj and au < al and at == ad.balloons then return true end
+	at = ad.balloons
+	aj, al = av, au + (if ad.ai_enabled then ad.perf_zones / 1000 else 0.25)
 
-if not au then
+if not av then
 		return false
 	end
 
-ak = aq(ao(au))
+ak = aq(ao(av))
 	return true
 end, true, { "Loot" })
 
@@ -73882,78 +73894,81 @@ const ac = a.i()
 .State
 const ad = a.bd()
 const ae = a.r()
-local ag ,af= 0
-const ah = {}
+local af
+local ah ,ag= 0
+const ai = {}
 
-const function ai(aj, ak, al, am)
-	if al <= 0 then
+const function aj(ak, al, am, an)
+	if am <= 0 then
 		return
 	end
-	const an = { pos = aj, radius = ak * ak, weight = al, expires = am }
-	for ao = math.floor((aj.X - ak) / 16), math.floor((aj.X + ak) / 16) do
-		for ap = math.floor((aj.Z - ak) / 16), math.floor((aj.Z + ak) / 16) do
-			const aq = ao * 65536 + ap
-			local as = ah[aq]
-			if not as then
-				as = {}
-				ah[aq] = as
+	const ao = { pos = ak, radius = al * al, weight = am, expires = an }
+	for ap = math.floor((ak.X - al) / 16), math.floor((ak.X + al) / 16) do
+		for aq = math.floor((ak.Z - al) / 16), math.floor((ak.Z + al) / 16) do
+			const as = ap * 65536 + aq
+			local at = ai[as]
+			if not at then
+				at = {}
+				ai[as] = at
 			end
-			table.insert(as, an)
+			table.insert(at, ao)
 		end
 	end
 end
 
-const function aj(ak, al)
-	if af == ak and al < ag then
+const function ak(al, am)
+	local an = if ac.stay_under_balloons or ac.balloons then ac.ai_balloon else 0
+	if ag == al and am < ah and af == an then
 		return
 	end
-	af, ag = ak, al + ac.perf_zones / 1000 * (if ad.Limited(ac) then 2 else 1)
-	table.clear(ah)
-	if ac.ai_balloon > 0 then
-		for am, an in ab.Balloon do
-			const ao = an.Body.Position
-			if ae.Find(ao) == ak then
-				ai(ao, 10, ac.ai_balloon)
+	ag, ah = al, am + ac.perf_zones / 1000 * (if ad.Limited(ac) then 2 else 1)
+	table.clear(ai)
+	af = an
+	if an > 0 then
+		for ao, ap in ab.Balloon do
+			const aq = ap.Body.Position
+			if ae.Find(aq) == al then
+				aj(aq, 10, ac.ai_balloon)
 			end
 		end
 	end
-	local am = ad.Stats.TestMarkWeight or ac.ai_mark
-	if am > 0 then
-		for an, ao in ab.Mark do
-			if ae.Find(ao.Position) == ak then
-				ai(ao.Position, ao.Radius, am)
+	local ao = ad.Stats.TestMarkWeight or ac.ai_mark
+	if ao > 0 then
+		for ap, aq in ab.Mark do
+			if ae.Find(aq.Position) == al then
+				aj(aq.Position, aq.Radius, ao)
 			end
 		end
 	end
 	if ac.ai_flame > 0 then
-		for an, ao in ab.Flame do
-			if ao.Active and ae.Find(an) == ak then
-				ai(an, 15, ac.ai_flame, ao.End)
+		for ap, aq in ab.Flame do
+			if aq.Active and ae.Find(ap) == al then
+				aj(ap, 15, ac.ai_flame, aq.End)
 			end
 		end
 	end
 	if ac.ai_bubble > 0 then
-		for an, ao in ab.Bubble do
-			if ae.Find(ao.Position) == ak then
-				ai(ao.Position, 8, ac.ai_bubble + (if ao.Gold then ac.ai_gold else 0), ao.End)
+		for ap, aq in ab.Bubble do
+			if ae.Find(aq.Position) == al then
+				aj(aq.Position, 8, ac.ai_bubble + (if aq.Gold then ac.ai_gold else 0), aq.End)
 			end
 		end
 	end
 end
 
-return function(ak, al, am)	aj(ak, am)
-	const an = ah[math.floor(al.X / 16) * 65536 + math.floor(al.Z / 16)]
-	if not an then
+return function(al, am, an)	ak(al, an)
+	const ao = ai[math.floor(am.X / 16) * 65536 + math.floor(am.Z / 16)]
+	if not ao then
 		return 0
 	end
-	local ao = 0
-	for ap, aq in an do
-		const as, at = al.X - aq.pos.X, al.Z - aq.pos.Z
-		if (not aq.expires or am < aq.expires) and as * as + at * at <= aq.radius then
-			ao += aq.weight
+	local ap = 0
+	for aq, as in ao do
+		const at, au = am.X - as.pos.X, am.Z - as.pos.Z
+		if (not as.expires or an < as.expires) and at * at + au * au <= as.radius then
+			ap += as.weight
 		end
 	end
-	return math.min(20, ao)
+	return math.min(20, ap)
 end
 end a.fc=function()local ab=a.cache.fc if not ab then ab={c=aa()}a.cache.fc=ab end return ab.c end end do local function aa()a.e()
 

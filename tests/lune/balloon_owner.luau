@@ -80,6 +80,7 @@ change.fire()
 folder.DescendantRemoving.fire(model)
 assert(not next(owned) and not change.fire)
 cfg.stay_under_balloons = false
+cfg.ai_enabled, cfg.ai_balloon = true, 8
 toggle()
 assert(not folder.DescendantAdded.fire)
 print("Late balloon folder and body, foreign owner, ownership changes and cleanup passed")

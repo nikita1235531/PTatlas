@@ -92,7 +92,6 @@ end
 return function()
 	local enabled = cfg.balloons
 		or cfg.stay_under_balloons
-		or (cfg.ai_enabled and cfg.ai_balloon > 0)
 		or cfg.face_balloons
 		or cfg.face_gballoons
 		or cfg.hide_balloons

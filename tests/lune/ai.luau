@@ -157,8 +157,13 @@ modules["@s/movement/field"] = {
 	end,
 }
 cfg.ai_balloon, cfg.ai_mark, cfg.ai_bubble, cfg.ai_gold, cfg.ai_flame = 2, 3, 4, 2, 1
+cfg.stay_under_balloons = true
 local bonus = loadModule("features/ai/zones")
 assert(bonus("A", good, 10) == 12 and bonus("A", poor, 10) == 0)
+cfg.stay_under_balloons = false
+assert(bonus("A", good, 10) == 10)
+cfg.stay_under_balloons = true
+assert(bonus("A", good, 10) == 12)
 assert(bonus("A", good, 13) == 6 and bonus("B", good, 14) == 0)
 local player = {}
 modules["@s/services"].LocalPlayer = player
