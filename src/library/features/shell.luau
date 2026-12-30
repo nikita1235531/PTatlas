@@ -30,12 +30,12 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	panel.BackgroundColor3 = Color3.new(1,1,1)
 	const glass = Instance.new("UIGradient")
 	glass.Rotation = 80
-	glass.Color = ColorSequence.new(Color3.fromHex("101B38"), Color3.fromHex("080D1C"))
-	glass.Transparency = NumberSequence.new(0.06, 0.02)
+	glass.Color = ColorSequence.new(Color3.fromHex("151927"), Color3.fromHex("0E101A"))
+	glass.Transparency = NumberSequence.new(0.02, 0.01)
 	glass.Parent = panel
 	panel.BorderSizePixel = 0
-	Utils.AddCorner(panel, 12)
-	Utils.AddBorder(panel, Color3.fromHex("23345B"))
+	Utils.AddCorner(panel, 14)
+	Utils.AddBorder(panel, Color3.fromHex("2D334A"))
 	panel.Parent = main
 
 	const content = Instance.new("Frame")
@@ -58,7 +58,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	tabs.CanvasSize = UDim2.new()
 	tabs.ScrollBarThickness = 0
 	tabs.ScrollingDirection = Enum.ScrollingDirection.Y
-	tabs.Position = UDim2.fromOffset(8, HEADER + 32)
+	tabs.Position = UDim2.fromOffset(8, HEADER + 39)
 	Utils.AddPadding(tabs, { Bottom = 8 })
 	Utils.AddListLayout(tabs, 2)
 	tabs.Parent = main
@@ -70,7 +70,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	const lens = Instance.new("Frame")
 	lens.BackgroundTransparency = 1
 	lens.Size = UDim2.fromOffset(9, 9)
-	lens.Position = UDim2.fromOffset(11, 7)
+	lens.Position = UDim2.fromOffset(11, 9)
 	Utils.AddCorner(lens, 6)
 	Utils.AddBorder(lens, Utils.Muted)
 	lens.Parent = search
@@ -88,11 +88,11 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	const hint = label(search, "Ctrl K", 10, 0)
 	hint.TextXAlignment = Enum.TextXAlignment.Center
 	hint.TextColor3 = Utils.Muted
-	hint.BackgroundColor3 = Utils.ObjectLightColor
+	hint.BackgroundColor3 = Utils.FolderColor
 	hint.BackgroundTransparency = 0
-	hint.Position = UDim2.new(1, -47, 0, 5)
+	hint.Position = UDim2.new(1, -47, 0, 7)
 	hint.Size = UDim2.fromOffset(40, 16)
-	Utils.AddCorner(hint, 4)
+	Utils.AddCorner(hint, 5)
 
 	local collapsed = false
 	local free = true
@@ -133,7 +133,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	end)
 	const brand = bar.TextLabel
 	brand.Size = UDim2.fromOffset(SIDEBAR - 50, HEADER)
-	brand.TextSize = 15
+	brand.TextSize = 14
 	brand.Position = UDim2.fromOffset(47, 0)
 	brand.TextTruncate = Enum.TextTruncate.AtEnd
 	if require("@s/checks/key_policy").Expires then
@@ -147,7 +147,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		timer.TextTruncate = Enum.TextTruncate.AtEnd
 		require("@s/library/elements/bluestacks")(brand, timer)
 	end
-	const heading = label(bar, "", 15, 0)
+	const heading = label(bar, "", 17, 0)
 	heading.Size = UDim2.fromOffset(110, HEADER)
 	heading.TextTruncate = Enum.TextTruncate.AtEnd
 
@@ -158,9 +158,9 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	nav.ClipsDescendants = true
 	local has_nav = false
 	local currentPage = ""
-	const language = CreateBarButton(bar, "", UDim2.new(1, -163, 0, 15))
-	language.Size = UDim2.fromOffset(36, 20)
-	language.TextSize = 10
+	const language = CreateBarButton(bar, "", UDim2.new(1, -163, 0, 13))
+	language.Size = UDim2.fromOffset(36, 24)
+	language.TextSize = 11
 	language.TextColor3 = Utils.Ice
 	language.Activated:Connect(Prefs.ToggleLanguage)
 
@@ -171,10 +171,10 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	toggle.Visible = false
 	-- Roblox releases the cursor for a visible modal GuiButton without
 	-- changing MouseBehavior, which the camera and Shift Lock still own.
-	const cursor = CreateBarButton(bar, "", UDim2.new(1, -121, 0, 15))
+	const cursor = CreateBarButton(bar, "", UDim2.new(1, -121, 0, 13))
 	cursor.Name = "Cursor"
-	cursor.Size = UDim2.fromOffset(78, 20)
-	cursor.TextSize = 10
+	cursor.Size = UDim2.fromOffset(78, 24)
+	cursor.TextSize = 11
 	cursor.Visible = Services.UserInputService.MouseEnabled
 	refresh_cursor = function()
 		bar.Size = if collapsed then UDim2.new(1, 0, 0, HEADER) else UDim2.fromOffset(window.GetExpandedSize().X, HEADER)
@@ -229,9 +229,9 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		const width = if compact then 50 else SIDEBAR
 		heading.Size = UDim2.fromOffset(math.clamp(size.X - width - 182, 0, 110), HEADER)
 		const stacked = has_nav and size.X - width < 620
-		const offset = if stacked then 29 else 0
-		nav.Position = if stacked then UDim2.fromOffset(width + 12, HEADER) else UDim2.fromOffset(width + 125, 13)
-		nav.Size = UDim2.fromOffset(math.max(0, size.X - width - (if stacked then 26 else 295)), 24)
+		const offset = if stacked then 34 else 0
+		nav.Position = if stacked then UDim2.fromOffset(width + 12, HEADER) else UDim2.fromOffset(width + 125, 12)
+		nav.Size = UDim2.fromOffset(math.max(0, size.X - width - (if stacked then 26 else 295)), 26)
 		nav.Visible = has_nav and not collapsed
 		content.Position = UDim2.fromOffset(8, HEADER - 6 + offset)
 		content.Size = UDim2.new(1, -16, 1, -HEADER + 2 - offset)
@@ -247,11 +247,11 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		const width = if narrow then 50 else SIDEBAR
 		if not collapsed then bar.Size = UDim2.fromOffset(size.X, HEADER) end
 		panel.Size = UDim2.fromOffset(size.X - width - 6, size.Y - 12)
-		tabs.Size = UDim2.fromOffset(width - 16, size.Y - HEADER - 38)
+		tabs.Size = UDim2.fromOffset(width - 16, size.Y - HEADER - 45)
 		if compact ~= narrow then
 			compact = narrow
 			panel.Position = UDim2.fromOffset(width, 6)
-			search.Size = UDim2.fromOffset(width - 16, 26)
+			search.Size = UDim2.fromOffset(width - 16, 30)
 			brand.Visible = not narrow and not collapsed
 			prompt.Visible = not narrow
 			hint.Visible = not narrow

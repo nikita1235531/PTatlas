@@ -25,7 +25,7 @@ const function clone_bar()
 	bar.Active = true
 	bar.BorderSizePixel = 0
 	bar.ClipsDescendants = true
-	const corner = AddCorner(bar, 4)
+	const corner = AddCorner(bar, 10)
 	corner.BottomLeftRadius = UDim.new(0, 0)
 	corner.BottomRightRadius = UDim.new(0, 0)
 	bar.Size = UDim2.new(1, 0, 0, 25)
@@ -142,8 +142,8 @@ return function(
 			Rotation = if collapsed then 180 else 90,
 		})
 
-		ui_corner.BottomLeftRadius = UDim.new(0, if collapsed then 4 else 0)
-		ui_corner.BottomRightRadius = UDim.new(0, if collapsed then 4 else 0)
+		ui_corner.BottomLeftRadius = UDim.new(0, if collapsed then 10 else 0)
+		ui_corner.BottomRightRadius = UDim.new(0, if collapsed then 10 else 0)
 		on_toggle(collapsed)
 	end
 

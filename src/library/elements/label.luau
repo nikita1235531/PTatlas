@@ -14,10 +14,10 @@ return function(parent: Instance, text: string, id: string?, options: Types.Labe
 		label.BackgroundTransparency = 1
 		label.Font = Enum.Font.BuilderSansMedium
 		label.TextColor3 = Utils.Text
-		label.TextSize = 12
+		label.TextSize = 13
 		label.TextTruncate = Enum.TextTruncate.AtEnd
 		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.Size = UDim2.new(1, -10, 0, 17)
+		label.Size = UDim2.new(1, -10, 0, 19)
 	end
 
 	const label = label_instance:Clone()

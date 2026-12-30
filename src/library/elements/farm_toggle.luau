@@ -16,7 +16,7 @@ return function(parent)
 	local function refresh()
 		local active = Config.State.autofarm
 		button.Text = Prefs.Text(if active then "Stop" else "Start")
-		button.BackgroundColor3 = if active then Color3.fromRGB(170,43,61) else Color3.fromRGB(15,117,87)
+		button.BackgroundColor3 = if active then Color3.fromRGB(173,51,80) else Color3.fromRGB(19,120,104)
 	end
 	button.Activated:Connect(function()
 		Config.Set("autofarm", not Config.State.autofarm)

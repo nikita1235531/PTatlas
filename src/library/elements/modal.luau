@@ -19,18 +19,20 @@ const function clone_modal()
 		frame.BackgroundColor3 = Utils.ModalBackgroundColor
 		frame.BorderSizePixel = 0
 		frame.ClipsDescendants = true
-		AddCorner(frame, 4)
+		AddCorner(frame, 13)
+		Utils.AddBorder(frame, Utils.Line).Transparency = 0.18
 
 		const box = Instance.new("ScrollingFrame")
 		box.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		box.BackgroundTransparency = 1
 		box.BorderSizePixel = 0
 		box.CanvasSize = UDim2.new()
-		box.ScrollBarThickness = 6
+		box.ScrollBarThickness = 3
+		box.ScrollBarImageColor3 = Utils.Muted
 		box.ScrollingDirection = Enum.ScrollingDirection.Y
 		box.Size = UDim2.fromScale(1, 1)
 
-		const layout = AddListLayout(box, 4)
+		const layout = AddListLayout(box, 9)
 		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 
 		AddPadding(box, { Left = 10, Right = 10, Top = 35, Bottom = 10 })
@@ -46,7 +48,7 @@ const function clone_modal()
 		search.PlaceholderText = "Search"
 		search.Text = ""
 		search.Size = UDim2.fromOffset(150, 20)
-		AddCorner(search, 4)
+		AddCorner(search, 7)
 		AddPadding(search, { Bottom = 4 })
 		search.Parent = box
 

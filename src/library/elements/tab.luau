@@ -8,7 +8,7 @@ const AddCorner = Utils.AddCorner
 const AddPadding = Utils.AddPadding
 const AddListLayout = Utils.AddListLayout
 
-const NAV_HEIGHT = 23
+const NAV_HEIGHT = 26
 const PAGE_GUTTER = 6
 
 export type NavGroup = {
@@ -42,18 +42,18 @@ const function clone_tab_button()
 
 	const button = Instance.new("TextButton") :: TabButtonInstance
 	button.AutoButtonColor = false
-	button.BackgroundColor3 = Color3.fromHex("3351DB")
+	button.BackgroundColor3 = Color3.fromHex("454D95")
 	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
 	button.Text = ""
 	button.ClipsDescendants = true
-	button.Size = UDim2.new(1, 0, 0, 26)
-	AddCorner(button, 4)
+	button.Size = UDim2.new(1, 0, 0, 31)
+	AddCorner(button, 8)
 
 	const icon = Instance.new("ImageLabel")
 	icon.BackgroundTransparency = 1
-	icon.Position = UDim2.fromOffset(10, 6)
-	icon.Size = UDim2.fromOffset(14, 14)
+	icon.Position = UDim2.fromOffset(9, 8)
+	icon.Size = UDim2.fromOffset(16, 16)
 	icon.Parent = button
 
 	const title = Instance.new("TextLabel")
@@ -61,10 +61,10 @@ const function clone_tab_button()
 	title.Font = Enum.Font.BuilderSansMedium
 	title.TextColor3 = Utils.Muted
 	icon.ImageColor3 = Utils.Muted
-	title.TextSize = 12
+	title.TextSize = 13
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Position = UDim2.fromOffset(34, 0)
-	title.Size = UDim2.new(1, -34, 0, 26)
+	title.Size = UDim2.new(1, -43, 0, 31)
 	title.TextTruncate = Enum.TextTruncate.AtEnd
 	title.Parent = button
 
@@ -97,7 +97,7 @@ const function clone_tab_page()
 	box.Position = UDim2.fromOffset(PAGE_GUTTER, 0)
 	box.Size = UDim2.new(1, -2 * PAGE_GUTTER, 0, 0)
 	box.AutomaticSize = Enum.AutomaticSize.Y
-	AddListLayout(box, 7)
+	AddListLayout(box, 10)
 	box.Parent = tab
 
 	tab_page_instance = tab
@@ -119,7 +119,7 @@ const function clone_nav_row(): ScrollingFrame
 	row.ClipsDescendants = true
 	row.Size = UDim2.fromScale(1, 1)
 	row.Visible = false
-	AddListLayout(row, 2).FillDirection = Enum.FillDirection.Horizontal
+	AddListLayout(row, 4).FillDirection = Enum.FillDirection.Horizontal
 
 	nav_row_instance = row
 	return row:Clone()
@@ -139,8 +139,8 @@ const function clone_nav_button(): TextButton
 	button.TextColor3 = Utils.Muted
 	button.TextSize = 12
 	button.Size = UDim2.fromOffset(0, NAV_HEIGHT)
-	AddCorner(button, 4)
-	AddPadding(button, { Left = 8, Right = 8 })
+	AddCorner(button, 8)
+	AddPadding(button, { Left = 10, Right = 10 })
 
 	nav_button_instance = button
 	return button:Clone()
@@ -176,9 +176,9 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 		section.BackgroundTransparency = 1
 		section.Size = UDim2.new(1, 0, 0, 21)
 		section.Font = Enum.Font.BuilderSansMedium
-		section.TextSize = 10
+		section.TextSize = 11
 		section.TextXAlignment = Enum.TextXAlignment.Left
-		section.TextColor3 = Color3.fromHex("91A4D0")
+		section.TextColor3 = Color3.fromHex("8894B5")
 		Prefs.Bind(section, if title == "Farming" then "   ACTIVITIES" else "   TOOLS")
 		section.Visible = ui.TabButtons.Size.X.Offset > 40
 		section.Parent = ui.TabButtons
@@ -188,7 +188,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 	marker.Name = "ActiveTab"
 	marker.AnchorPoint = Vector2.new(0, 0.5)
 	marker.Size = UDim2.fromOffset(3, 0)
-	marker.Position = UDim2.fromScale(0, 0.5)
+	marker.Position = UDim2.new(0, 1, 0.5, 0)
 	marker.BackgroundTransparency = 1
 	marker.BackgroundColor3 = Utils.Ice
 	AddCorner(marker, 2)
@@ -274,7 +274,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 		Motion.Play(group.Button, Utils.Tween16, {
 			BackgroundColor3 = if selected or hovered then Utils.ObjectLightColor else Utils.FolderColor,
 			BackgroundTransparency = if hovered and not selected then 0.3 else 0,
-			TextColor3 = if selected then Utils.Text else Utils.Muted,
+			TextColor3 = if selected then Utils.Ice else Utils.Muted,
 		})
 	end
 
@@ -383,7 +383,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 		end
 		if button.Parent then
 			Motion.Play(marker, Motion.Enter, {
-				Size = UDim2.fromOffset(3, if visible then 16 else 0),
+				Size = UDim2.fromOffset(3, if visible then 17 else 0),
 				BackgroundTransparency = if visible then 0 else 1,
 			})
 			button.TextLabel.Font = if visible then Enum.Font.BuilderSansBold else Enum.Font.BuilderSansMedium
@@ -393,7 +393,7 @@ return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?,
 			Motion.Play(button.ImageLabel, Utils.Tween16, {
 				ImageColor3 = if visible then Utils.Ice else Utils.Muted,
 			})
-			tween_button(button, if visible then 0.29 else 1)
+			tween_button(button, if visible then 0.46 else 1)
 		end
 	end
 

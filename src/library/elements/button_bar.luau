@@ -14,7 +14,7 @@ return function(parent: GuiObject, text: string, position: UDim2)
 		button.TextColor3 = Color3.new(1, 1, 1)
 		button.TextSize = 12
 		button.Size = UDim2.new(0, 60, 0.8, 0)
-		Utils.AddCorner(button, 4)
+		Utils.AddCorner(button, 7)
 	end
 
 	const button = button_instance:Clone()

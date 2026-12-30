@@ -67,22 +67,33 @@ return function(ui)
 	local bounds=require("@s/library/elements/bounds")
 	local hud=Instance.new("Frame")
 	hud.Name="FarmHUD"
-	hud.Position=UDim2.new(0.5,-153,0,50)
-	hud.BackgroundColor3=Color3.fromRGB(28,28,30)
+	hud.Position=UDim2.new(0.5,-169,0,50)
+	local colors=require("@s/library/utils")
+	hud.BackgroundColor3=colors.FolderColor
 	hud.BorderSizePixel=0
 	hud.Visible=false
 	hud.Parent=screen
-	Instance.new("UICorner",hud)
+	colors.AddCorner(hud,12)
+	colors.AddBorder(hud,colors.Line).Transparency=0.25
+	local rail=Instance.new("Frame")
+	rail.BorderSizePixel=0
+	rail.Position=UDim2.new(0,9,0,9)
+	rail.Size=UDim2.new(0,3,1,-18)
+	rail.BackgroundColor3=colors.Ice
+	colors.AddCorner(rail,2)
+	rail.Parent=hud
 	local info=Instance.new("TextLabel")
 	info.Name="DragArea"
 	info.BackgroundTransparency=1
-	info.TextColor3=Color3.new(1,1,1)
+	info.TextColor3=colors.Text
+	info.TextXAlignment=Enum.TextXAlignment.Left
+	info.Position=UDim2.fromOffset(21,0)
 	info.Font=Enum.Font.BuilderSansMedium
-	info.TextSize=14
+	info.TextSize=13
 	info.TextTruncate=Enum.TextTruncate.AtEnd
 	info.Text=""
 	info.Active=true
-	info.Size=UDim2.new(1,-72,1,0)
+	info.Size=UDim2.new(1,-94,1,0)
 	info.Parent=hud
 	require("@s/library/elements/farm_toggle")(hud)
 	local scale=Instance.new("UIScale",hud)
@@ -101,8 +112,8 @@ return function(ui)
 	end)
 	drag.DragEnd:Connect(function() origin=nil end)
 	local function resize()
-		local width=if cfg.hud_compact then 278 else 316
-		local height=if cfg.hud_compact then 36 else 50
+		local width=if cfg.hud_compact then 300 else 338
+		local height=if cfg.hud_compact then 40 else 54
 		hud.Size=UDim2.fromOffset(width,height)
 		local v=screen.AbsoluteSize
 		scale.Scale=math.min(Scale.Factor()*(cfg.hud_scale or 100)/100,math.max(.1,(v.X-8)/width),math.max(.1,(v.Y-8)/height))

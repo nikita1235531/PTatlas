@@ -163,7 +163,7 @@ return function(ui: Types.UI): Search
 			button.Pin.Visible = id ~= nil
 			const pinned = id and table.find(Prefs.Pins, id)
 			button.Pin.Text = if pinned then "★" else "☆"
-			button.Pin.TextColor3 = if pinned then Color3.new(1,1,1) else Utils.Muted
+			button.Pin.TextColor3 = if pinned then Utils.Lilac else Utils.Muted
 			-- Never put webhook addresses, keys or other free text in results.
 			const value = if id and item.Kind ~= "TextBox" then StateConfig[id] else nil
 
@@ -331,7 +331,7 @@ return function(ui: Types.UI): Search
 				button.Title.Text = Prefs.Text(item.Title)
 				const pinned = item.ID and table.find(Prefs.Pins, item.ID)
 				button.Pin.Text = if pinned then "★" else "☆"
-				button.Pin.TextColor3 = if pinned then Color3.new(1,1,1) else Utils.Muted
+				button.Pin.TextColor3 = if pinned then Utils.Lilac else Utils.Muted
 			end
 		end
 	end, true)

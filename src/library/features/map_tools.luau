@@ -15,7 +15,7 @@ return function(ui,map,panel)
 		b.Size=UDim2.fromOffset(width,24)
 		b.Position=UDim2.fromOffset(x,6)
 		b.Text=label
-		b.BackgroundColor3=Color3.fromRGB(28,30,38)
+		b.BackgroundColor3=Color3.fromRGB(35,40,60)
 		b.TextColor3=Color3.new(1,1,1)
 		b.Font=Enum.Font.BuilderSansMedium
 		b.TextSize=13
@@ -60,7 +60,7 @@ return function(ui,map,panel)
 		selecting=on
 		start=nil
 		map:SetAttribute("Selecting",on)
-		pick.BackgroundColor3=if on then Color3.fromRGB(26,116,94) else Color3.fromRGB(28,30,38)
+		pick.BackgroundColor3=if on then Color3.fromRGB(26,116,94) else Color3.fromRGB(35,40,60)
 	end
 	local Scale=require("@s/library/features/scale")
 	local zoom=Instance.new("UIScale",map)

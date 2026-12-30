@@ -43,7 +43,7 @@ local function card(col, index, click)
 	end
 	holder.BorderSizePixel = 0
 	holder.BackgroundColor3 = Utils.ObjectColor
-	Utils.AddCorner(holder, 6)
+	Utils.AddCorner(holder, 9)
 	holder.Parent = col.root
 	local title = text(holder, 12, true)
 	title.TextWrapped = true

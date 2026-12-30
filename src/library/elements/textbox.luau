@@ -15,17 +15,17 @@ const function clone_textbox()
 
 		frame.BackgroundColor3 = Utils.ObjectColor
 		frame.BorderSizePixel = 0
-		frame.Size = UDim2.new(1, -11, 0, 20)
-		AddCorner(frame, 4)
+		frame.Size = UDim2.new(1, -11, 0, 28)
+		AddCorner(frame, 8)
 
 		const textbox = Instance.new("TextBox")
 		textbox.BackgroundTransparency = 1
 		textbox.ClearTextOnFocus = false
 		textbox.Font = Enum.Font.BuilderSansBold
 		textbox.MultiLine = false
-		textbox.PlaceholderColor3 = Utils.Text
+		textbox.PlaceholderColor3 = Utils.Muted
 		textbox.TextColor3 = Utils.Text
-		textbox.TextSize = 12
+		textbox.TextSize = 13
 		textbox.TextXAlignment = Enum.TextXAlignment.Left
 		textbox.TextTruncate = Enum.TextTruncate.AtEnd
 		textbox.Text = ""
@@ -57,7 +57,7 @@ return function(
 	const clear_mode = if options then options.Clear else nil
 
 	if width then
-		instance.Size = UDim2.fromOffset(width, 20)
+		instance.Size = UDim2.fromOffset(width, 28)
 	end
 
 	local text = if initial_value == nil then "" else tostring(initial_value)
@@ -108,12 +108,12 @@ return function(
 	if options and options.Indent then
 		frame = Instance.new("Frame")
 		frame.BackgroundTransparency = 1
-		frame.Size = if width then UDim2.fromOffset(width + 22, 20) else instance.Size
+		frame.Size = if width then UDim2.fromOffset(width + 22, 28) else instance.Size
 
 		const icon = Instance.new("ImageLabel")
 		icon.BackgroundTransparency = 1
 		icon.Image = Utils.IndentIcon
-		icon.Position = UDim2.fromOffset(5, 4)
+		icon.Position = UDim2.fromOffset(5, 8)
 		icon.Size = UDim2.fromOffset(12, 12)
 		icon.Parent = frame
 

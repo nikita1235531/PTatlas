@@ -49,11 +49,11 @@ return function(title_text: string): Types.UI
 	const main = Instance.new("Frame") :: UIMainFrame
 	main.Active = true
 	main.BackgroundColor3 = Utils.TabsBackColor
-	main.BackgroundTransparency = 0.09
-	Utils.AddBorder(main, Color3.fromHex("304571"))
+	main.BackgroundTransparency = 0.02
+	Utils.AddBorder(main, Color3.fromHex("3C435F"))
 	main.BorderSizePixel = 0
 	main.ClipsDescendants = true
-	AddCorner(main, 15)
+	AddCorner(main, 17)
 	main.Parent = screen
 
 	const function update_layout_mode(size: Vector2)

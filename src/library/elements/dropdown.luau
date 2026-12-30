@@ -14,6 +14,8 @@ const AddListLayout = Utils.AddListLayout
 local dropdown_instance: Frame?
 local option_instance: TextButton?
 
+const ROW_HEIGHT = 28
+const LIST_TOP = ROW_HEIGHT + 4
 const SELECTED_ICON = `  {utf8.char(10003)}  `
 
 const Icons = require("@s/library/icons")
@@ -26,7 +28,7 @@ const function clone_dropdown()
 
 		frame.BackgroundTransparency = 1
 		frame.ClipsDescendants = true
-		frame.Size = UDim2.fromOffset(200, 20)
+		frame.Size = UDim2.fromOffset(200, ROW_HEIGHT)
 
 		const button = Instance.new("TextButton")
 		button.AutoButtonColor = false
@@ -34,17 +36,17 @@ const function clone_dropdown()
 		button.BorderSizePixel = 0
 		button.Font = Enum.Font.BuilderSansMedium
 		button.TextColor3 = Utils.Text
-		button.TextSize = 12
+		button.TextSize = 13
 		button.TextXAlignment = Enum.TextXAlignment.Left
-		button.Size = UDim2.new(1, 0, 0, 20)
-		AddCorner(button, 4)
+		button.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
+		AddCorner(button, 7)
 		button.Parent = frame
 
 		const indicator = Instance.new("ImageLabel")
 		indicator.BackgroundTransparency = 1
 		indicator.Image = Utils.Indicator
 		indicator.Rotation = 180
-		indicator.Position = UDim2.new(1, -17, 0, 4)
+		indicator.Position = UDim2.new(1, -18, 0, 8)
 		indicator.Size = UDim2.fromOffset(11, 11)
 		indicator.ImageTransparency = 0.45
 		indicator.Parent = button
@@ -55,7 +57,7 @@ const function clone_dropdown()
 		caption.BackgroundTransparency = 1
 		caption.Font = Enum.Font.BuilderSansMedium
 		caption.TextColor3 = Utils.Text
-		caption.TextSize = 12
+		caption.TextSize = 13
 		caption.TextXAlignment = Enum.TextXAlignment.Left
 		caption.TextTruncate = Enum.TextTruncate.AtEnd
 		caption.Position = UDim2.fromOffset(8, 0)
@@ -65,8 +67,8 @@ const function clone_dropdown()
 		value.Name = "Value"
 		value.AnchorPoint = Vector2.new(1, 0)
 		value.Font = Enum.Font.BuilderSansBold
-		value.TextColor3 = Color3.fromRGB(241, 241, 241)
-		value.TextSize = 11
+		value.TextColor3 = Utils.Lilac
+		value.TextSize = 12
 		value.TextXAlignment = Enum.TextXAlignment.Right
 		value.Position = UDim2.new(1, -23, 0, 0)
 		value.Parent = button
@@ -75,25 +77,25 @@ const function clone_dropdown()
 		box.BackgroundColor3 = Utils.ObjectColor
 		box.Visible = false
 		box.BorderSizePixel = 0
-		box.Position = UDim2.fromOffset(0, 24)
-		box.Size = UDim2.new(1, 0, 1, -20)
-		AddCorner(box, 4)
+		box.Position = UDim2.fromOffset(0, LIST_TOP)
+		box.Size = UDim2.new(1, 0, 1, -LIST_TOP)
+		AddCorner(box, 7)
 		box.Parent = frame
 
 		const search_box = Instance.new("TextBox")
 		search_box.BackgroundColor3 = Utils.ObjectLightColor
 		search_box.BorderSizePixel = 0
 		search_box.Font = Enum.Font.BuilderSansMedium
-		search_box.PlaceholderColor3 = Color3.fromRGB(165, 165, 165)
+		search_box.PlaceholderColor3 = Utils.Muted
 		search_box.PlaceholderText = "Search..."
 		search_box.TextColor3 = Utils.Text
 		search_box.TextSize = 13
 		search_box.TextXAlignment = Enum.TextXAlignment.Left
 		search_box.Text = ""
 		search_box.Position = UDim2.fromOffset(4, 4)
-		search_box.Size = UDim2.new(1, -8, 0, 20)
+		search_box.Size = UDim2.new(1, -8, 0, ROW_HEIGHT)
 		search_box.Visible = false
-		AddCorner(search_box, 4)
+		AddCorner(search_box, 7)
 		AddPadding(search_box, { Left = 7 })
 		search_box.Parent = box
 
@@ -106,7 +108,7 @@ const function clone_dropdown()
 		list.ScrollingEnabled = false
 		list.Size = UDim2.fromScale(1, 1)
 		list.Visible = false
-		AddCorner(list, 4)
+		AddCorner(list, 7)
 		AddListLayout(list, 0)
 		list.Parent = box
 	end
@@ -140,10 +142,11 @@ const function clone_option()
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.BuilderSansMedium
 	button.TextColor3 = Utils.Text
-	button.TextSize = 12
+	button.TextSize = 13
 	button.TextXAlignment = Enum.TextXAlignment.Left
-	button.Size = UDim2.new(1, 0, 0, 20)
-	AddCorner(button, 4)
+	button.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
+	button.TextTruncate = Enum.TextTruncate.AtEnd
+	AddCorner(button, 7)
 
 	option_instance = button
 	return button:Clone()
@@ -221,20 +224,20 @@ return function(
 	const search_box = box.TextBox
 
 	if settings.Full or on_height_changed then
-		instance.Size = UDim2.new(1, if indent then -33 else -11, 0, 20)
+		instance.Size = UDim2.new(1, if indent then -33 else -11, 0, ROW_HEIGHT)
 	elseif settings.Width then
-		instance.Size = UDim2.fromOffset(settings.Width, 20)
+		instance.Size = UDim2.fromOffset(settings.Width, ROW_HEIGHT)
 	end
 
 	if indent then
 		const icon = Instance.new("ImageLabel")
 		icon.BackgroundTransparency = 1
 		icon.Image = Utils.IndentIcon
-		icon.Position = UDim2.fromOffset(5, 4)
+		icon.Position = UDim2.fromOffset(5, 8)
 		icon.Size = UDim2.fromOffset(12, 12)
 		icon.Parent = instance
 
-		box.Position = UDim2.fromOffset(22, 24)
+		box.Position = UDim2.fromOffset(22, LIST_TOP)
 		button.Position = UDim2.fromOffset(22, 0)
 	end
 
@@ -267,26 +270,21 @@ return function(
 		else
 			value_label.Text = if type(current_value) == "string" then current_value else ""
 		end
-		const measured = TextService:GetTextSize(value_label.Text, 11, Enum.Font.BuilderSansBold, Vector2.new(1000, 20))
+		const measured = TextService:GetTextSize(value_label.Text, 12, Enum.Font.BuilderSansBold, Vector2.new(1000, ROW_HEIGHT))
 		desired_width = if value_label.Text == "" then 0 else math.max(58, measured.X + 6)
 		layout()
 
 		for _, option_btn in option_buttons do
 			const value = option_btn.Name
 			const selected = is_selected(value)
+			option_btn.BackgroundTransparency = if selected then 0.62 else 1
 			const icon = option_btn:FindFirstChildOfClass("ImageLabel")
 
-			if settings.Planter and icon then
+			if icon then
 				option_btn.Text = if selected then SELECTED_ICON else ""
 				continue
 			end
-			const text = if selected then SELECTED_ICON else "      "
-			const icon_padding = if icon and selected then "     " else ""
-			option_btn.Text = text .. icon_padding .. value
-
-			if icon then
-				icon.Position = UDim2.new(0, if selected then 20 else 5, 0.5, -7.5)
-			end
+			option_btn.Text = (if selected then SELECTED_ICON else "      ") .. value
 		end
 	end
 
@@ -331,13 +329,13 @@ return function(
 
 		-- Clip the full list while the row animates. Keep it painted until the
 		-- close completes, and ignore clicks on the retiring options.
-		local target_height = 20
+		local target_height = ROW_HEIGHT
 		box.Interactable = open
 		if open then
 			const has_search = #choices > 8
-			const content_height = visible_count * 20
-			const list_height = math.min(content_height, 160)
-			const offset = if has_search then 28 else 0
+			const content_height = visible_count * ROW_HEIGHT
+			const list_height = math.min(content_height, 7 * ROW_HEIGHT)
+			const offset = if has_search then ROW_HEIGHT + 8 else 0
 			list.Size = UDim2.new(1, 0, 0, list_height)
 			list.Position = UDim2.fromOffset(0, offset)
 			list.Visible = true
@@ -345,7 +343,7 @@ return function(
 			box.Size = UDim2.new(1, 0, 0, offset + list_height)
 			box.Visible = true
 			update_scroll(content_height, list_height)
-			target_height = 24 + offset + list_height
+			target_height = LIST_TOP + offset + list_height
 		end
 
 		if on_height_changed then
@@ -378,6 +376,7 @@ return function(
 
 	const function select_option(value: string)
 		const selected = is_selected(value)
+			option_btn.BackgroundTransparency = if selected then 0.62 else 1
 
 		if multiple then
 			const next_value = if type(current_value) == "table" then table.clone(current_value) else {}
@@ -402,7 +401,7 @@ return function(
 			if is_open then
 				search_query = string.lower(search_box.Text)
 				apply_filter()
-				update_scroll(visible_count * 20, list.Size.Y.Offset)
+				update_scroll(visible_count * ROW_HEIGHT, list.Size.Y.Offset)
 			end
 		end)
 
@@ -490,17 +489,15 @@ return function(
 							const icon = Instance.new("ImageLabel")
 							icon.BackgroundTransparency = 1
 							icon.Image = image
-							icon.Position = UDim2.new(0, if is_selected(value) then 20 else 5, 0.5, -7.5)
-							icon.Size = UDim2.fromOffset(15, 15)
+							icon.Position = UDim2.new(0, 21, 0.5, if settings.Planter then -9 else -7.5)
+							icon.Size = if settings.Planter then UDim2.fromOffset(18, 18) else UDim2.fromOffset(15, 15)
 							icon.ZIndex = 2
-							if settings.Planter then
-								icon.Size = UDim2.fromOffset(18,18)
-								icon.Position = UDim2.fromOffset(21,1)
-								icon.ScaleType = Enum.ScaleType.Fit
+							do
+								if settings.Planter then icon.ScaleType = Enum.ScaleType.Fit end
 								const name = Instance.new("TextLabel")
 								name.BackgroundTransparency = 1
-								name.Position = UDim2.fromOffset(44,0)
-								name.Size = UDim2.new(1,-46,1,0)
+								name.Position = UDim2.fromOffset(48,0)
+								name.Size = UDim2.new(1,-54,1,0)
 								name.Font = option_btn.Font
 								name.TextSize = option_btn.TextSize
 								name.TextColor3 = option_btn.TextColor3
@@ -515,10 +512,10 @@ return function(
 					end
 
 					option_btn.MouseEnter:Connect(function()
-						Motion.Play(option_btn, Utils.Tween10, { BackgroundTransparency = 0.2 })
+						Motion.Play(option_btn, Utils.Tween10, { BackgroundTransparency = 0.36 })
 					end)
 					option_btn.MouseLeave:Connect(function()
-						Motion.Play(option_btn, Utils.Tween16, { BackgroundTransparency = 1 })
+						Motion.Play(option_btn, Utils.Tween16, { BackgroundTransparency = if is_selected(value) then 0.62 else 1 })
 					end)
 
 					option_btn.Activated:Connect(function()

@@ -10,20 +10,21 @@ const AddCorner = Utils.AddCorner
 const AddPadding = Utils.AddPadding
 const AddListLayout = Utils.AddListLayout
 
+const HEADER = 32
 local folder_instance: Frame
 const function clone_folder()
 	if not folder_instance then
 		const folder = Instance.new("Frame")
 		folder_instance = folder
 
-		folder.BackgroundColor3 = Utils.BackgroundColor
-		folder.BackgroundTransparency = 0.42
+		folder.BackgroundColor3 = Utils.FolderColor
+		folder.BackgroundTransparency = 0.22
 		folder.BorderSizePixel = 0
 		folder.ClipsDescendants = true
-		folder.Size = UDim2.new(1, 0, 0, 23)
-		AddCorner(folder, 10)
-		const outline = Utils.AddBorder(folder, Utils.Muted)
-		outline.Transparency = 0.8
+		folder.Size = UDim2.new(1, 0, 0, HEADER)
+		AddCorner(folder, 12)
+		const outline = Utils.AddBorder(folder, Utils.Line)
+		outline.Transparency = 0.5
 
 		const header = Instance.new("TextButton")
 		header.AutoButtonColor = false
@@ -31,9 +32,18 @@ const function clone_folder()
 		header.BackgroundTransparency = 1
 		header.BorderSizePixel = 0
 		header.ClipsDescendants = true
-		header.Size = UDim2.new(1, 0, 0, 23)
+		header.Size = UDim2.new(1, 0, 0, HEADER)
 		AddCorner(header, 10)
 		header.Parent = folder
+
+		const tick = Instance.new("Frame")
+		tick.Name = "SectionAccent"
+		tick.BorderSizePixel = 0
+		tick.Position = UDim2.fromOffset(10, 10)
+		tick.Size = UDim2.fromOffset(3, 12)
+		tick.BackgroundColor3 = Utils.Lilac
+		AddCorner(tick, 2)
+		tick.Parent = header
 
 		const title = Instance.new("TextLabel")
 		title.BackgroundTransparency = 1
@@ -42,11 +52,11 @@ const function clone_folder()
 		title.RichText = true
 		AddPadding(title, { Left = 5, Right = 5 })
 		title.Font = Enum.Font.BuilderSansBold
-		title.TextColor3 = Color3.fromRGB(235, 235, 235)
-		title.TextSize = 12
+		title.TextColor3 = Utils.Text
+		title.TextSize = 14
 		title.TextXAlignment = Enum.TextXAlignment.Left
-		title.Position = UDim2.fromOffset(7, 1)
-		title.Size = UDim2.new(1, -38, 0, 20)
+		title.Position = UDim2.fromOffset(14, 0)
+		title.Size = UDim2.new(1, -44, 1, 0)
 		title.Parent = header
 
 		const indicator = Instance.new("ImageLabel")
@@ -54,7 +64,7 @@ const function clone_folder()
 		indicator.BorderSizePixel = 0
 		indicator.Image = Utils.Indicator
 		indicator.Rotation = 180
-		indicator.Position = UDim2.new(1, -21, 0, 5)
+		indicator.Position = UDim2.new(1, -23, 0, 10)
 		indicator.Size = UDim2.fromOffset(12, 12)
 		indicator.ImageTransparency = 0.3
 		indicator.ImageColor3 = Utils.Muted
@@ -64,12 +74,12 @@ const function clone_folder()
 		box.Name = "Box"
 		box.BackgroundTransparency = 1
 		box.ClipsDescendants = true
-		box.Position = UDim2.fromOffset(0, 21)
-		box.Size = UDim2.new(1, 0, 1, -21)
+		box.Position = UDim2.fromOffset(0, HEADER)
+		box.Size = UDim2.new(1, 0, 1, -HEADER)
 		box.Visible = false
 		AddCorner(box, 4)
-		AddListLayout(box, 3)
-		AddPadding(box, { Top = 4, Left = 11 })
+		AddListLayout(box, 5)
+		AddPadding(box, { Top = 2, Left = 11 })
 		box.Parent = folder
 
 		-- A single non-interactive overlay fades rows without changing their
@@ -78,8 +88,8 @@ const function clone_folder()
 		fade.Name = "Fade"
 		fade.Interactable = false
 		fade.BorderSizePixel = 0
-		fade.Position = UDim2.fromOffset(2, 22)
-		fade.Size = UDim2.new(1, -4, 1, -23)
+		fade.Position = UDim2.fromOffset(2, HEADER)
+		fade.Size = UDim2.new(1, -4, 1, -HEADER)
 		fade.Visible = false
 		fade.ZIndex = 3
 		AddCorner(fade, 8)
@@ -128,7 +138,7 @@ return function(
 		activeCount = count
 		const escaped_title = Prefs.Text(title):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
 		header.TextLabel.Text = if count > 0
-			then `{escaped_title}  <font color="#DADADA" size="10">{count} {Prefs.Text("on")}</font>`
+			then `{escaped_title}  <font color="#92DAFF" size="11">{count} {Prefs.Text("on")}</font>`
 			else escaped_title
 	end
 	Prefs.Watch(header, function() SetCount(activeCount) end)
@@ -138,7 +148,7 @@ return function(
 	const pushed_heights: { [GuiObject]: number? } = {}
 	setmetatable(pushed_heights, { __mode = "k" })
 
-	local target_height = 23
+	local target_height = HEADER
 	const function tween_size(height: number)
 		if height == target_height then return end
 		target_height = height
@@ -152,7 +162,7 @@ return function(
 	end)
 
 	const function get_open_height(): number
-		local height = 21 + 10 + padding.PaddingTop.Offset + padding.PaddingBottom.Offset
+		local height = HEADER + 11 + padding.PaddingTop.Offset + padding.PaddingBottom.Offset
 		local visible_count = 0
 
 		for _, child in box:GetChildren() do
@@ -209,8 +219,8 @@ return function(
 		is_open = open
 		box.Interactable = open
 		if open then box.Visible = true end
-		tween_size(if open then get_open_height() else 23)
-		Motion.Play(instance, Utils.LayoutTween, { BackgroundTransparency = if open then 0 else 0.42 })
+		tween_size(if open then get_open_height() else HEADER)
+		Motion.Play(instance, Utils.LayoutTween, { BackgroundTransparency = if open then 0 else 0.22 })
 		Motion.Play(indicator, Utils.LayoutTween, { Rotation = if open then 90 else 180 })
 
 		-- Reverse from the current opacity on a second click. An unrelated
@@ -228,7 +238,7 @@ return function(
 	end
 
 	const function hover(active: boolean)
-		Motion.Play(instance.UIStroke, Utils.Tween16, { Transparency = if active then 0.42 else 0.8 })
+		Motion.Play(instance.UIStroke, Utils.Tween16, { Transparency = if active then 0.06 else 0.5 })
 		Motion.Play(indicator, Utils.Tween16, { ImageColor3 = if active then Utils.Ice else Utils.Muted })
 	end
 	header.MouseEnter:Connect(function() hover(true) end)

@@ -19,7 +19,8 @@ const function CreateConsole()
 	main.BorderSizePixel = 0
 	main.ClipsDescendants = true
 	main.Visible = false
-	Utils.AddCorner(main, 5)
+	Utils.AddCorner(main, 12)
+	Utils.AddBorder(main, Utils.Line).Transparency = 0.25
 
 	const controls = Instance.new("Frame")
 	controls.Name = "Controls"

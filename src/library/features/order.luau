@@ -3,6 +3,7 @@ local Order = require("@s/features/order")
 local Catalog = require("@s/utils/constants/priority_tokens")
 local Utils = require("@s/library/utils")
 local Prefs = require("@s/library/preferences")
+local ROW_STEP = 35
 local Input = require("@s/services").UserInputService
 
 return function(ui, folder, tokens)
@@ -38,13 +39,13 @@ return function(ui, folder, tokens)
 		local y = 0
 		local function row()
 			local frame = Instance.new("Frame")
-			frame.Size = UDim2.new(1, 0, 0, 26)
+			frame.Size = UDim2.new(1, 0, 0, 30)
 			frame.Position = UDim2.fromOffset(0, y)
 			frame.BorderSizePixel = 0
 			frame.BackgroundColor3 = Utils.ObjectColor
-			Utils.AddCorner(frame, 6)
+			Utils.AddCorner(frame, 8)
 			frame.Parent = host
-			y += 30
+			y += ROW_STEP
 			return frame
 		end
 		if tokens then
@@ -66,7 +67,7 @@ return function(ui, folder, tokens)
 			for i = 1, math.min(3, #visible) do
 				local icon = Instance.new("ImageLabel")
 				icon.Size = UDim2.fromOffset(18, 18)
-				icon.Position = UDim2.new(1, -87 - 17 * i, 0, 4)
+				icon.Position = UDim2.new(1, -87 - 17 * i, 0, 6)
 				icon.BackgroundTransparency = 1
 				icon.Image = icons[visible[i]] or ""
 				icon.Parent = add
@@ -81,17 +82,18 @@ return function(ui, folder, tokens)
 		for i, k in visible do
 			local frame = row()
 			local handle = button(frame, "⠿ " .. i, 0, 36)
-			handle.TextColor3 = Utils.Ice
+			handle.TextColor3 = if i == 1 then Utils.Ice else Utils.Lilac
+			if i == 1 then Utils.AddBorder(frame, Utils.Ice).Transparency = 0.62 end
 			handle.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					frame.BackgroundColor3 = Utils.ObjectLightColor
-					dragging = { input, frame, function(delta) move(i, math.clamp(i + math.round(delta / 30), 1, #visible)) end, input.Position.Y }
+					dragging = { input, frame, function(delta) move(i, math.clamp(i + math.round(delta / ROW_STEP), 1, #visible)) end, input.Position.Y }
 				end
 			end)
 			if tokens then
 				local icon = Instance.new("ImageLabel")
 				icon.Size = UDim2.fromOffset(19, 19)
-				icon.Position = UDim2.fromOffset(36, 3)
+				icon.Position = UDim2.fromOffset(36, 5)
 				icon.BackgroundTransparency = 1
 				icon.Image = icons[k] or ("rbxassetid://" .. (k:match("^#(%d+)$") or "0"))
 				icon.Parent = frame

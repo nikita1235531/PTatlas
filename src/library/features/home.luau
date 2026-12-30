@@ -14,7 +14,7 @@ const Highlight = require("@s/library/features/search/highlight")
 const Overview = require("@s/library/features/overview")
 
 const WHITE = Color3.fromRGB(250, 250, 250)
-const SUBTLE = Color3.fromHex("C3D4EF")
+const SUBTLE = Color3.fromHex("BFC7E4")
 const SHINE = TweenInfo.new(0.95, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 const FILL = TweenInfo.new(0.38, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out)
 
@@ -35,16 +35,16 @@ const function tint(frame: GuiObject, a: string, b: string, vertical: boolean?)
 end
 
 const function card(parent: Instance, name: string, a: string, b: string)
-	const frame = block(parent, Color3.new(1, 1, 1), 11)
+	const frame = block(parent, Color3.new(1, 1, 1), 13)
 	frame.Name = name
 	frame.ClipsDescendants = true
 	const border = Utils.AddBorder(frame, Utils.Ice)
-	border.Transparency = 0.87
+	border.Transparency = 0.89
 	frame.MouseEnter:Connect(function()
-		Motion.Play(border, Motion.Enter, { Transparency = 0.46 })
+		Motion.Play(border, Motion.Enter, { Transparency = 0.58 })
 	end)
 	frame.MouseLeave:Connect(function()
-		Motion.Play(border, Motion.Enter, { Transparency = 0.87 })
+		Motion.Play(border, Motion.Enter, { Transparency = 0.89 })
 	end)
 	tint(frame, a, b)
 	return frame
@@ -111,13 +111,13 @@ const function action(parent: Instance, title: string, x: number, y: number, wid
 	button.BackgroundColor3 = WHITE
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.BuilderSansBold
-	button.TextColor3 = Color3.fromHex("101938")
+	button.TextColor3 = Color3.fromHex("101425")
 	button.TextSize = 12
 	button.TextTruncate = Enum.TextTruncate.AtEnd
 	button.Text = title
 	button.Position = UDim2.fromOffset(x, y)
 	button.Size = UDim2.fromOffset(width, 24)
-	Utils.AddCorner(button, 6)
+	Utils.AddCorner(button, 8)
 	tint(button, "FFFFFF", "D6E8FF")
 	Motion.Button(button)
 	button.Activated:Connect(fn)
@@ -151,7 +151,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		})
 	end
 
-	const hero = card(root, "Session", "101D40", "2638CA")
+	const hero = card(root, "Session", "202645", "483E97")
 	const pattern = Grid(hero)
 	const shine = add_shine(hero)
 	const mark = DigitalBee(hero, 96)
@@ -181,7 +181,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	const function show_stop(value: Types.ConfigValue)
 		stop.Text = Prefs.Text(if value == true then "Stop" else "Start")
 		stop.Interactable = true
-		stop.BackgroundColor3 = if value == true then WHITE else Utils.Ice
+		stop.BackgroundColor3 = if value == true then Color3.fromHex("FFC5CB") else Color3.fromHex("9CEED6")
 	end
 	Prefs.Watch(stop, function() show_stop(Config.State.autofarm) end)
 	stop.Destroying:Once(Config.Subscribe("autofarm", show_stop))
@@ -189,7 +189,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		Config.Set("route_tween", not Config.State.route_tween)
 	end)
 	const function show_mode(value: Types.ConfigValue)
-		travel.BackgroundColor3 = if value == true then Utils.Ice else Color3.fromHex("273B86")
+		travel.BackgroundColor3 = if value == true then Utils.Ice else Color3.fromHex("3F4982")
 		travel.TextColor3 = if value == true then Utils.BackgroundColor else WHITE
 		travel.Text = "Tween · " .. Prefs.Text(if value == true then "On" else "Off")
 	end
@@ -200,7 +200,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		Config.RunAction("reset_stats")
 	end)
 	Prefs.Bind(reset, "Reset")
-	reset.BackgroundColor3 = Color3.fromHex("293A69")
+	reset.BackgroundColor3 = Color3.fromHex("373F67")
 	reset.TextColor3 = WHITE
 	index("Start / Stop", stop, "Button")
 	index("Reset stats", reset, "Button")
@@ -208,7 +208,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	index("Server Uptime", hero, "Section")
 	index("Honey Last Hour", hero, "Section")
 
-	const now = card(root, "Now", "192C52", "121C36")
+	const now = card(root, "Now", "21283D", "181C2C")
 	text(now, "Now", 32, 4, 90, 11, true)
 	const mood = Smiley(now)
 	local full = false
@@ -229,7 +229,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	const bag = text(now, "—", 0, 19, 98, 10)
 	bag.Position = UDim2.new(1, -110, 0, 19)
 	bag.TextXAlignment = Enum.TextXAlignment.Right
-	const track = block(now, Color3.fromHex("101938"), 3)
+	const track = block(now, Color3.fromHex("101425"), 3)
 	track.Size = UDim2.fromOffset(94, 5)
 	track.Position = UDim2.new(1, -106, 0, 39)
 	const fill = block(track, Utils.Ice, 3)
@@ -252,29 +252,33 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	index("Backpack", now, "Section")
 	index("Current field", now, "Section")
 
-	const bosses = card(root, "Bosses", "101933", "19274A")
-	text(bosses, "Boss Timers", 12, 5, 160, 12, true)
+	const bosses = card(root, "Bosses", "1B2032", "171B29")
+	text(bosses, "Boss Timers", 12, 7, 160, 13, true)
 	for i, boss in Overview.Bosses do
-		const y = 24 + 18 * (i - 1)
+		const y = 29 + 22 * (i - 1)
 		require("@s/library/elements/boss_icon")(bosses, i, 11, y + 2)
-		const bossTitle = text(bosses, boss[1], 31, y, 139, 11)
+		const bossTitle = text(bosses, boss[1], 32, y, 139, 12)
 		bossTitle.Size = UDim2.new(1, -127, 0, 16)
-		const value = bind(text(bosses, "—", 0, y, 80, 11, true), `home_boss_{i}`)
+		const value = bind(text(bosses, "—", 0, y, 80, 12, true), `home_boss_{i}`)
 		value.Position = UDim2.new(1, -92, 0, y)
+		value:GetPropertyChangedSignal("Text"):Connect(function()
+			value.TextColor3 = if value.Text == Prefs.Text("Ready") then Color3.fromHex("82EAC5") else Utils.Lilac
+		end)
 		value.TextXAlignment = Enum.TextXAlignment.Right
 	end
 	index("Boss Timers", bosses, "Section")
 
-	const pots = card(root, "Planters", "18284A", "101A34")
-	text(pots, "Planters", 12, 4, 140, 12, true)
+	const pots = card(root, "Planters", "1C2134", "161B2A")
+	text(pots, "Planters", 12, 7, 140, 13, true)
 	for i = 1, 3 do
-		const y = 23 + (i - 1) * 18
+		const y = 28 + (i - 1) * 22
 		const icon = image(pots, 11, y, 15)
-		const name = text(pots, "—", 30, y, 112, 10)
-		const zone = bind(text(pots, "", 0, y, 97, 10), `home_zone_{i}`)
+		const name = text(pots, "—", 30, y, 112, 11)
+		const zone = bind(text(pots, "", 0, y, 97, 11), `home_zone_{i}`)
 		zone.Position = UDim2.new(0.5, 0, 0, y)
 		zone.Size = UDim2.new(0.5, -65, 0, 15)
-		const growth = bind(text(pots, "", 0, y, 49, 10, true), `home_growth_{i}`)
+		const growth = bind(text(pots, "", 0, y, 49, 11, true), `home_growth_{i}`)
+		growth.TextColor3 = Utils.Ice
 		growth.Position = UDim2.new(1, -60, 0, y)
 		growth.TextXAlignment = Enum.TextXAlignment.Right
 		Config.BindUpdate(name, `home_pot_{i}`, function(value)
@@ -285,15 +289,15 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	end
 	index("Planter growth", pots, "Section")
 
-	const graph = card(root, "HoneyHistory", "172950", "0D1630")
-	const graphTitle = text(graph, "Honey · 60 min", 12, 8, 128, 12, true)
+	const graph = card(root, "HoneyHistory", "20253C", "151A29")
+	const graphTitle = text(graph, "Honey · 60 min", 12, 8, 128, 13, true)
 	const peak = text(graph, "—", 0, 9, 77, 10)
 	peak.Position = UDim2.new(1, -89, 0, 9)
 	peak.TextXAlignment = Enum.TextXAlignment.Right
 	const plot = block(graph, WHITE, 0)
 	plot.BackgroundTransparency = 1
 	plot.Position = UDim2.fromOffset(12, 33)
-	plot.Size = UDim2.new(1, -24, 0, 65)
+	plot.Size = UDim2.new(1, -24, 0, 81)
 	for y = 0, 2 do
 		const line = block(plot, WHITE, 0)
 		line.Size = UDim2.new(1, 0, 0, 1)
@@ -307,18 +311,18 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		bar.Position = UDim2.fromScale((i - 1) / 30, 1)
 		bar.Size = UDim2.new(1/30, -2, 0, 1)
 		bar.BackgroundTransparency = if i == 30 then 0 else 0.26
-		tint(bar, if i == 30 then "FF94F3" else "96EDFF", if i == 30 then "EE39CC" else "375AFF", true)
+		tint(bar, if i == 30 then "A2FADB" else "ABB7FF", if i == 30 then "32BB9D" else "5961DC", true)
 		columns[i] = bar
 	end
-	text(graph, "2 min per bar", 12, 104, 127, 10)
-	const latest = text(graph, "Now", 0, 104, 70, 10)
-	latest.Position = UDim2.new(1, -82, 0, 104)
+	text(graph, "2 min per bar", 12, 120, 127, 10)
+	const latest = text(graph, "Now", 0, 120, 70, 10)
+	latest.Position = UDim2.new(1, -82, 0, 120)
 	latest.TextXAlignment = Enum.TextXAlignment.Right
 	Metrics.Bind(graph, function(values)
 		const high = math.max(table.unpack(values))
 		peak.Text = "↑ " .. FormatNum(high)
 		for i, value in values do
-			const h = math.max(1, math.round(65 * value / math.max(1, high)))
+			const h = math.max(1, math.round(81 * value / math.max(1, high)))
 			if columns[i].Size.Y.Offset ~= h then
 				Motion.Play(columns[i], FILL, {Size = UDim2.new(1/30, -2, 0, h)})
 			end
@@ -326,8 +330,8 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	end)
 	index("Honey · 60 min", graph, "Section")
 
-	const favorites = card(root, "Favorites", "111B37", "192549")
-	text(favorites, "Favorites", 12, 6, 115, 12, true)
+	const favorites = card(root, "Favorites", "1C2031", "171B2A")
+	text(favorites, "Favorites", 12, 7, 115, 13, true)
 	const tip = text(favorites, "☆  Ctrl K", 0, 6, 70, 11)
 	tip.TextColor3 = Utils.Ice
 	tip.Position = UDim2.new(1, -84, 0, 6)
@@ -350,7 +354,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		end
 	end
 	for i = 1, 3 do
-		const shortcut = action(favorites, "", 10, 26 + 25 * (i-1), 100, function()
+		const shortcut = action(favorites, "", 10, 31 + 32 * (i-1), 100, function()
 			const entry = lookup(i)
 			if entry and entry.IsAvailable() then
 				entry.NavigateTo()
@@ -358,8 +362,8 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 				openSearch()
 			end
 		end)
-		shortcut.BackgroundColor3 = Color3.fromHex("223562")
-		shortcut.Size = UDim2.new(1, -20, 0, 22)
+		shortcut.BackgroundColor3 = Color3.fromHex("293149")
+		shortcut.Size = UDim2.new(1, -20, 0, 27)
 		shortcut.TextXAlignment = Enum.TextXAlignment.Left
 		shortcut.TextTruncate = Enum.TextTruncate.AtEnd
 		Utils.AddPadding(shortcut, {Left = 8, Right = 6})
@@ -373,7 +377,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	const copy_discord = action(root, "Discord ↗", 0, 0, 100, function() Config.RunAction("discord_copy") end)
 	for _, link in {copy_link, copy_discord} do
 		link.TextColor3 = WHITE
-		link.BackgroundColor3 = Color3.fromHex("1D3056")
+		link.BackgroundColor3 = Color3.fromHex("293149")
 	end
 	index("Dashboard · Copy link", copy_link, "Button")
 	index("Copy Discord", copy_discord, "Button")
@@ -403,8 +407,8 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		const wide, height = dims.Wide, dims.Height
 		const body = height + 10
 		const left, right = dims.Left, dims.Right
-		const top = if wide then body else body + 290
-		root.Size = UDim2.new(1, 0, 0, top + 280)
+		const top = if wide then body else body + 332
+		root.Size = UDim2.new(1, 0, 0, top + 322)
 		hero.Size = UDim2.new(1, 0, 0, height)
 		mark.Size = UDim2.fromOffset(dims.BeeWidth, dims.BeeHeight)
 		mark.Position = UDim2.new(1, -8 - dims.BeeWidth / 2, 0, dims.BeeY)
@@ -417,17 +421,17 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		now.Position = UDim2.fromOffset(0, body)
 		now.Size = UDim2.fromOffset(left, 56)
 		bosses.Position = UDim2.fromOffset(0, body + 66)
-		bosses.Size = UDim2.fromOffset(left, 122)
-		pots.Position = UDim2.fromOffset(0, body + 198)
-		pots.Size = UDim2.fromOffset(left, 82)
+		bosses.Size = UDim2.fromOffset(left, 146)
+		pots.Position = UDim2.fromOffset(0, body + 222)
+		pots.Size = UDim2.fromOffset(left, 100)
 		graph.Position = UDim2.fromOffset(right, top)
-		graph.Size = UDim2.new(1, -right, 0, 126)
-		favorites.Position = UDim2.fromOffset(right, top + 136)
-		favorites.Size = UDim2.new(1, -right, 0, 110)
+		graph.Size = UDim2.new(1, -right, 0, 142)
+		favorites.Position = UDim2.fromOffset(right, top + 152)
+		favorites.Size = UDim2.new(1, -right, 0, 132)
 		const half = math.floor((width - right - 8) / 2)
-		copy_link.Position = UDim2.fromOffset(right, top + 256)
-		copy_discord.Position = UDim2.fromOffset(right + half + 8, top + 256)
-		copy_link.Size = UDim2.fromOffset(half, 24)
+		copy_link.Position = UDim2.fromOffset(right, top + 294)
+		copy_discord.Position = UDim2.fromOffset(right + half + 8, top + 294)
+		copy_link.Size = UDim2.fromOffset(half, 28)
 		copy_discord.Size = copy_link.Size
 	end
 	const function enter()

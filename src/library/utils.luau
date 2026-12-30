@@ -2,16 +2,16 @@ const INDICATOR = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420
 const SETTINGS_ICON = "rbxassetid://10734950309"
 const INDENT_ICON = "rbxassetid://10709812485"
 
-local MAIN_COLOR = Color3.fromHex("3956DC")
+local MAIN_COLOR = Color3.fromHex("5864DC")
 const ORIGINAL_COLOR = MAIN_COLOR
 
-const BACKGROUND_COLOR = Color3.fromHex("070B19")
-const MODAL_BACKGROUND_COLOR = Color3.fromHex("111B34")
-const TABS_BACK_COLOR = Color3.fromHex("080D20")
-const MODAL_TABS_BACK_COLOR = Color3.fromHex("15203E")
-const FOLDER_COLOR = Color3.fromHex("101933")
-const OBJECT_COLOR = Color3.fromHex("192647")
-const OBJECT_LIGHT_COLOR = Color3.fromHex("283E6C")
+const BACKGROUND_COLOR = Color3.fromHex("0E1019")
+const MODAL_BACKGROUND_COLOR = Color3.fromHex("181B2A")
+const TABS_BACK_COLOR = Color3.fromHex("10121E")
+const MODAL_TABS_BACK_COLOR = Color3.fromHex("202437")
+const FOLDER_COLOR = Color3.fromHex("191D2D")
+const OBJECT_COLOR = Color3.fromHex("23283C")
+const OBJECT_LIGHT_COLOR = Color3.fromHex("343D5C")
 
 const function AddCorner(parent: Instance, radius: number)
 	const corner = Instance.new("UICorner")
@@ -87,8 +87,10 @@ const function SetMainColor(color: Color3)
 end
 
 return {
-	Ice = Color3.fromHex("99E8FF"),
-	Pink = Color3.fromHex("FF63ED"),
+	Lilac = Color3.fromHex("B7B6FF"),
+	Line = Color3.fromHex("414965"),
+	Ice = Color3.fromHex("92DAFF"),
+	Pink = Color3.fromHex("C1A5FF"),
 	Indicator = INDICATOR,
 	SettingsIcon = SETTINGS_ICON,
 	IndentIcon = INDENT_ICON,
@@ -110,8 +112,8 @@ return {
 	BindMainColor = BindMainColor,
 
 	AddBorder = AddBorder,
-	Muted = Color3.fromHex("ABBCDD"),
-	Text = Color3.fromHex("ECF4FF"),
+	Muted = Color3.fromHex("ABB4CE"),
+	Text = Color3.fromHex("EDF0FC"),
 	AddCorner = AddCorner,
 	AddListLayout = AddListLayout,
 	AddPadding = AddPadding,

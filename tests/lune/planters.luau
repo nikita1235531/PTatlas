@@ -9,7 +9,7 @@ local config = {
 local modules = {
 	["@s/features/boss_timer"]=require("../../src/features/boss_timer"),
 	["@s/types"]={},
-	["@s/library/icons"] = {Planters=icons}, ["@s/core/config"]=config, ["@s/library/utils"]={},
+	["@s/library/icons"] = {Planters=icons}, ["@s/core/config"]=config, ["@s/library/utils"]={AddCorner=function() end, Ice=r.Color3.fromHex("92DAFF")},
 	["@s/library/preferences"]={Text=function(v) return v end, Watch=function(_,fn) fn() end},
 	["@s/state"]={SelectedTab={Name="Planters"}}, ["@s/services"]={},
 	["@s/movement/field"]={Find=function(pos) return pos end},
@@ -25,7 +25,7 @@ local function load(path)
 			return obj
 		end},
 		workspace={FindFirstChild=function() return {GetChildren=function() return bulbs end} end},
-		Enum=r.Enum,UDim2=r.UDim2,
+		Enum=r.Enum,UDim2=r.UDim2,Color3=r.Color3,
 	},{__index=getfenv()}))
 	return code()
 end
@@ -36,17 +36,23 @@ local function bulb(name, zone, growth)
 	function obj:FindFirstChild() return self end
 	return obj
 end
+local rows={}
 for i, name in {"Blue Clay Planter","Plastic Planter","Tacky Planter"} do
+	local start=#objects
 	create({}, "planter_growth_"..i)
+	rows[i]={icon=objects[start+2],field=objects[start+4],growth=objects[start+5],track=objects[start+6],fill=objects[start+7]}
 	bulbs[i]=bulb(name,"Field "..i,if i==2 then "100.0%" else "63.1%")
 end
 overview.Refresh()
-assert(objects[2].Image==icons["Blue Clay Planter"] and objects[4].Text=="Field 1")
-assert(objects[7].Image==icons["Plastic Planter"] and objects[10].Text=="100.0%")
+assert(rows[1].icon.Image==icons["Blue Clay Planter"] and rows[1].field.Text=="Field 1")
+assert(rows[2].icon.Image==icons["Plastic Planter"] and rows[2].growth.Text=="100.0%")
+assert(rows[1].track.Visible and math.abs(rows[1].fill.Size.X.Scale-0.631)<0.001)
+assert(rows[2].fill.Size.X.Scale==1 and rows[2].fill.BackgroundColor3==r.Color3.fromHex("73E5AC"))
 table.remove(bulbs,1)
 overview.Refresh()
-assert(objects[2].Image==icons["Plastic Planter"] and objects[4].Text=="Field 2")
-assert(not objects[12].Visible and objects[14].Text=="" and objects[15].Text=="—")
+assert(rows[1].icon.Image==icons["Plastic Planter"] and rows[1].field.Text=="Field 2")
+assert(not rows[3].icon.Visible and rows[3].field.Text=="" and rows[3].growth.Text=="—")
+assert(not rows[3].track.Visible and rows[3].fill.Size.X.Scale==0)
 local found = false
 for _,folder in load("ui_schema/5.planters").Children do
 	for _,item in folder.Children do
