@@ -88,6 +88,7 @@ export type Context = {
 export type State = {
 	read Context: Types.Context,
 	Active: boolean,
+	StormFlight: boolean,
 	WaitForRespawn: () -> boolean,
 	Bees: number,
 
@@ -142,6 +143,7 @@ State = {
 	WaitForRespawn = waitForRespawn,
 	Context = {},
 	Active = true,
+	StormFlight = false,
 	Bees = 0,
 
 	Character = character,

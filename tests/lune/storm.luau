@@ -159,3 +159,25 @@ assert(not fallback.Parent and body.LocalTransparencyModifier==0.25)
 print("Storm first frame, pending load, cancellation and unavailable mesh passed")
 local preview=begin(nil,nil,nil,{previewOnly=true,size=2})
 assert(preview.scale==2 and preview.PrimaryPart.Anchored and not preview.PrimaryPart.CanCollide)
+
+loaded,failed=model,false
+local clone
+function model:Clone()
+	clone={Size=self.Size,PivotTo=self.PivotTo,ClearAllChildren=function() end,Destroy=function(self) self.destroyed=true end}
+	return clone
+end
+local keys={}
+function run:BindToRenderStep(key,_,fn) assert(not keys[key]) keys[key]=fn end
+function run:UnbindFromRenderStep(key) keys[key]=nil end
+local remoteBody=part("BasePart",0.15)
+local remote={DescendantAdded=signal(),DescendantRemoving=signal(),GetDescendants=function() return {remoteBody} end}
+local own=begin(character,r.Vector3.zero,r.Vector3.xAxis,config)
+local otherFlight=begin(remote,r.Vector3.zero,r.Vector3.yAxis,{flight_scale=5},"peer")
+assert(model.Parent and clone.Parent and remoteBody.LocalTransparencyModifier==1)
+assert(clone.Size==r.Vector3.new(10,5,40) and model.Size==r.Vector3.new(6,3,24))
+otherFlight.Move(r.Vector3.xAxis,0.1,r.Vector3.xAxis)
+assert(clone.frame.Position==r.Vector3.xAxis and model.frame.Position==r.Vector3.zero)
+otherFlight.Close()
+assert(clone.destroyed and remoteBody.LocalTransparencyModifier==0.15 and model.Parent and body.LocalTransparencyModifier==1)
+own.Close()
+assert(not next(keys) and body.LocalTransparencyModifier==0.25)

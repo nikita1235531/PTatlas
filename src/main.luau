@@ -87,4 +87,5 @@ end
 require("@s/listeners/hooks")
 require("@s/tasks/setup")
 require("@s/features/night")(Library)
+require("@s/integrations/storm_sync")(Library.Screen)
 require("@s/tasks").Start(require("@s/features/atlas"))

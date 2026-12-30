@@ -83,6 +83,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 			if Config.tween_storm then
 				const ok, model = pcall(require("@s/movement/storm_shadow"), character, position, delta, Config)
 				if ok then visual = model else warn("Storm Shadow", model) end
+				State.StormFlight = storm and visual ~= nil
 			end
 			local travelled = 0
 			while travelled < distance do
@@ -102,6 +103,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 				place(CFrame.lookAt(here, here + forward))
 				if visual then
 					if not Config.tween_storm or not pcall(visual.Move, here, dt) then
+						State.StormFlight = false
 						visual.Close()
 						visual = nil
 					end
@@ -126,6 +128,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 		if finished then return end
 		finished = true
 		restore = nil
+		State.StormFlight = false
 		if added then added:Disconnect() end
 		if visual then visual.Close() end
 		if not reached and State.Root == root and root.Parent == character and character.Parent

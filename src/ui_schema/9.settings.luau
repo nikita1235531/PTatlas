@@ -25,6 +25,11 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Dropdown("Flight model", "flight_model", {"Storm Shadow", "Glider", "Delta"}, "Storm Shadow"),
 		UI.Slider("Model scale", "flight_scale", 1, 10, 3),
 		UI.Switch("Exhaust and landing effects", "flight_fx", true),
+		UI.Switch("Sync Storm Shadow", "storm_sync", true),
+		UI.TextBox("Storm relay URL", "storm_url", "", { Width = 210 }),
+		UI.Label("", "storm_status"),
+		UI.Switch("Show other missiles", "storm_show", true),
+		UI.Slider("Missile visibility range", "storm_range", 50, 1200, 400),
 		UI.Switch("Flight camera", "flight_cam", false),
 
 		UI.Switch("Route Tween", "route_tween", false, {

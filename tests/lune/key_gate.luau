@@ -56,6 +56,9 @@ local function run(cancel, userId, reverse, stale, auto)
 		gate,
 		setmetatable({
 			require = function(path)
+				if path == "@s/utils/digest" then
+					return setfenv(assert(loadstring(fs.readFile("src/utils/digest.luau"))),getfenv(gate))()
+				end
 				if path == "@s/core/storage" then
 					return { Slot = "" }
 				end

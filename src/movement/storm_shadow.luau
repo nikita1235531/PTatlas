@@ -1,10 +1,8 @@
 local Asset = require("@s/movement/storm_mesh")
 local Services = require("@s/services")
 local RunService = Services.RunService
-local scale = Asset.Scale
-local renderName = "UniverseStormShadowVisibility"
 -- Cosmetic model, local to this client. Its parts never participate in physics.
-local craft, wings
+local cachedCraft, cachedWings
 local function build(scale)
 	local model = Instance.new("Model")
 	model.Name = "Universe Storm Shadow"
@@ -56,7 +54,10 @@ local function build(scale)
 end
 
 local meshSize
-local function begin(character, origin, delta, options)
+local function begin(character, origin, delta, options, peer)
+	local renderName = "UniverseStormShadowVisibility" .. (peer or "")
+	local craft, wings
+	if not peer then craft,wings=cachedCraft,cachedWings end
 	if options and options.previewOnly then
 		local model,parts=build(1)
 		for _,item in parts do
@@ -69,7 +70,7 @@ local function begin(character, origin, delta, options)
 	end
 	if delta.Magnitude < 0.01 then return nil end
 	local mode=options and options.flight_model or "Storm Shadow"
-	scale=math.clamp(options and options.flight_scale or Asset.Scale,1,10)
+	local scale=math.clamp(options and options.flight_scale or Asset.Scale,1,10)
 	local visual
 	if mode=="Storm Shadow" then
 		Asset.Preload()
@@ -79,12 +80,12 @@ local function begin(character, origin, delta, options)
 			-- background callback can attach a visual after the flight ends.
 			local active, cancelled = nil, false
 			return {
-				Move=function(pos,dt)
+				Move=function(pos,dt,direction)
 					if cancelled then return end
-					if active then active.Move(pos,dt) return end
+					if active then active.Move(pos,dt,direction) return end
 					local ready, unavailable = Asset.Get()
 					if ready or unavailable then
-						active = begin(character,pos,delta,options)
+						active = begin(character,pos,direction or delta,options,peer)
 					end
 				end,
 				Hide=function(part)
@@ -97,6 +98,10 @@ local function begin(character, origin, delta, options)
 			}
 		end
 		visual = loaded
+		if peer and loaded then
+			visual = loaded:Clone()
+			if visual then visual:ClearAllChildren() end
+		end
 		if visual then
 			meshSize=meshSize or visual.Size/Asset.Scale
 			visual.Size=meshSize*scale
@@ -107,7 +112,10 @@ local function begin(character, origin, delta, options)
 	if camera then oldType,oldFrame=camera.CameraType,camera.CFrame end
 	local fx
 	if not visual then
-		if not craft then craft,wings=build(scale) end
+		if not craft then
+			craft,wings=build(scale)
+			if not peer then cachedCraft,cachedWings=craft,wings end
+		end
 		craft:ScaleTo(scale)
 		for _,item in wings do
 			local width=if mode=="Glider" then 5 elseif mode=="Delta" then 3.8 else 3.12
@@ -120,7 +128,7 @@ local function begin(character, origin, delta, options)
 	local rotation = CFrame.lookAt(Vector3.zero,delta.Unit,up)
 	local hidden = {}
 	local panels = {}
-	local guiAdded,guiRemoved
+	local guiAdded,guiRemoved,added
 	local elapsed, closed = 0,false
 	local bound, removing = false, nil
 	local function hide(part)
@@ -165,14 +173,19 @@ local function begin(character, origin, delta, options)
 		if fx then fx:Destroy() end
 		if camera and camera.Parent then camera.CameraType=oldType camera.CFrame=oldFrame end
 		if bound then RunService:UnbindFromRenderStep(renderName) end
+		if added then added:Disconnect() end
 		if removing then removing:Disconnect() end
 		if guiAdded then guiAdded:Disconnect() end
 		if guiRemoved then guiRemoved:Disconnect() end
 		visual.Parent = nil
+		if peer then visual:Destroy() end
 		for part in hidden do restore(part) end
 		for gui in panels do restore(gui) end
 	end
-	local function update(pos,dt)
+	local function update(pos,dt,direction)
+		if peer and direction and direction.Magnitude > 0.01 then
+			rotation = CFrame.lookAt(Vector3.zero,direction.Unit,if math.abs(direction.Unit.Y)>0.99 then Vector3.zAxis else Vector3.yAxis)
+		end
 		elapsed+=dt
 		local roll=if options then math.sin(elapsed*1.7)*0.12 else 0
 		local frame = CFrame.new(pos) * rotation * CFrame.Angles(0,0,roll)
@@ -210,7 +223,8 @@ local function begin(character, origin, delta, options)
 		update(origin,0)
 		for _,part in character:GetDescendants() do hide(part) end
 		removing = character.DescendantRemoving:Connect(restore)
-		local gui=Services.LocalPlayer and Services.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if peer then added=character.DescendantAdded:Connect(hide) end
+		local gui=not peer and Services.LocalPlayer and Services.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 		if gui then
 			for _,child in gui:GetDescendants() do attached(child) end
 			guiAdded=gui.DescendantAdded:Connect(attached)

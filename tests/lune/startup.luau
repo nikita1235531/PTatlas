@@ -46,6 +46,7 @@ local mods = {
 	["@s/listeners/hooks"] = {},
 	["@s/tasks/setup"] = {},
 	["@s/features/night"] = noop,
+	["@s/integrations/storm_sync"] = noop,
 	["@s/features/atlas"] = {},
 	["@s/tasks"] = {
 		Start = function()
