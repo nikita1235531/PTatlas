@@ -196,6 +196,7 @@ return function(
 		choices = get_values(settings.Values(), settings.Start)
 	end
 
+	const itemHeight = if settings.Field then 44 else ROW_HEIGHT
 	const indent = settings.Indent == true
 	const multiple = settings.Multiple == true or settings.Blacklist == true
 	const blacklist = settings.Blacklist == true
@@ -333,8 +334,8 @@ return function(
 		box.Interactable = open
 		if open then
 			const has_search = #choices > 8
-			const content_height = visible_count * ROW_HEIGHT
-			const list_height = math.min(content_height, 7 * ROW_HEIGHT)
+			const content_height = visible_count * itemHeight
+			const list_height = math.min(content_height, (if settings.Field then 5 else 7) * itemHeight)
 			const offset = if has_search then ROW_HEIGHT + 8 else 0
 			list.Size = UDim2.new(1, 0, 0, list_height)
 			list.Position = UDim2.fromOffset(0, offset)
@@ -376,7 +377,6 @@ return function(
 
 	const function select_option(value: string)
 		const selected = is_selected(value)
-			option_btn.BackgroundTransparency = if selected then 0.62 else 1
 
 		if multiple then
 			const next_value = if type(current_value) == "table" then table.clone(current_value) else {}
@@ -401,7 +401,7 @@ return function(
 			if is_open then
 				search_query = string.lower(search_box.Text)
 				apply_filter()
-				update_scroll(visible_count * ROW_HEIGHT, list.Size.Y.Offset)
+				update_scroll(visible_count * itemHeight, list.Size.Y.Offset)
 			end
 		end)
 
@@ -475,6 +475,7 @@ return function(
 					option_buttons[index] = option_btn
 
 					option_btn.Name = value
+					option_btn.Size = UDim2.new(1,0,0,itemHeight)
 					Utils.BindMainColor(option_btn)
 					option_btn.LayoutOrder = index
 					option_btn.Parent = list
@@ -493,11 +494,14 @@ return function(
 							icon.Size = if settings.Planter then UDim2.fromOffset(18, 18) else UDim2.fromOffset(15, 15)
 							icon.ZIndex = 2
 							do
-								if settings.Planter then icon.ScaleType = Enum.ScaleType.Fit end
+								if settings.Field then
+									require("@s/library/elements/field_cover")(option_btn,icon,value)
+								elseif settings.Planter then icon.ScaleType = Enum.ScaleType.Fit end
 								const name = Instance.new("TextLabel")
 								name.BackgroundTransparency = 1
-								name.Position = UDim2.fromOffset(48,0)
-								name.Size = UDim2.new(1,-54,1,0)
+								const left = if settings.Field then 89 else 48
+								name.Position = UDim2.fromOffset(left,0)
+								name.Size = UDim2.new(1,-left-8,1,0)
 								name.Font = option_btn.Font
 								name.TextSize = option_btn.TextSize
 								name.TextColor3 = option_btn.TextColor3

@@ -1,0 +1,71 @@
+const Config = require("@s/core/config")
+const Prefs = require("@s/library/preferences")
+const Motion = require("@s/library/motion")
+const Utils = require("@s/library/utils")
+const Services = require("@s/services")
+
+return function(screen, main, panel, gradient)
+	local sky = Instance.new("Frame")
+	sky.Name = "NightSky"
+	sky.BackgroundTransparency = 1
+	sky.Interactable = false
+	sky.ClipsDescendants = true
+	sky.Position = UDim2.fromOffset(8,5)
+	sky.Size = UDim2.new(1,-16,1,-10)
+	sky.Parent = panel
+	local stars = {}
+	for i=1,28 do
+		local star = Instance.new("Frame")
+		star.BackgroundColor3 = if i%3==0 then Utils.Lilac else Utils.Ice
+		star.BorderSizePixel = 0
+		local d = if i%7==0 then 3 else 2
+		star.Size = UDim2.fromOffset(d,d)
+		Utils.AddCorner(star,2)
+		star.Parent = sky
+		stars[i] = star
+	end
+	local elapsed, phase, connection = 0,0,nil
+	local function paint()
+		gradient.Rotation = 80 + 34*math.sin(phase*0.18)
+		gradient.Offset = Vector2.new(math.sin(phase*0.19)*0.16,math.cos(phase*0.23)*0.12)
+		for i, star in stars do
+			local x = (i*0.618 + phase*(0.003+0.001*(i%4)))%1
+			local y = (i*i*0.187 + i*0.211 - phase*0.009)%1
+			star.Position = UDim2.fromScale(x,y)
+			star.BackgroundTransparency = 0.66 + math.sin(phase*1.1 + i)*0.23
+		end
+	end
+	local function stop()
+		if connection then connection:Disconnect() connection=nil end
+	end
+	local function refresh()
+		local cfg = Config.State
+		local visible = Prefs.Extra.sky ~= false and main.Visible and screen.Enabled and panel.Visible
+		sky.Visible = visible
+		if not visible or cfg.perf_light or cfg.perf_slow or cfg.perf_mode == "Ultra Low" or not Motion.Enabled() then
+			stop()
+			gradient.Rotation = 80
+			gradient.Offset = Vector2.zero
+			return
+		end
+		if connection then return end
+		connection = Services.RunService.Heartbeat:Connect(function(dt)
+			elapsed += dt
+			if elapsed < 0.05 then return end
+			phase += math.min(0.1, elapsed)
+			elapsed = 0
+			paint()
+		end)
+	end
+	paint()
+	main:GetPropertyChangedSignal("Visible"):Connect(refresh)
+	panel:GetPropertyChangedSignal("Visible"):Connect(refresh)
+	screen:GetPropertyChangedSignal("Enabled"):Connect(refresh)
+	for _, id in {"reduce_motion","perf_light","perf_slow","perf_mode"} do
+		sky.Destroying:Once(Config.Subscribe(id,refresh))
+	end
+	local listener = Services.GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(refresh)
+	sky.Destroying:Once(function() stop() listener:Disconnect() end)
+	refresh()
+	return refresh
+end

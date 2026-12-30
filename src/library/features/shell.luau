@@ -31,13 +31,18 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	panel.BackgroundColor3 = Color3.new(1,1,1)
 	const glass = Instance.new("UIGradient")
 	glass.Rotation = 80
-	glass.Color = ColorSequence.new(Color3.fromHex("151927"), Color3.fromHex("0E101A"))
+	glass.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromHex("25234C")),
+		ColorSequenceKeypoint.new(0.54, Color3.fromHex("111729")),
+		ColorSequenceKeypoint.new(1, Color3.fromHex("12293B")),
+	})
 	glass.Transparency = NumberSequence.new(0.02, 0.01)
 	glass.Parent = panel
 	panel.BorderSizePixel = 0
 	Utils.AddCorner(panel, 14)
 	Utils.AddBorder(panel, Color3.fromHex("2D334A"))
 	panel.Parent = main
+	const refreshSky = require("@s/library/features/sky")(screen,main,panel,glass)
 
 	const content = Instance.new("Frame")
 	content.Name = "Viewport"
@@ -127,7 +132,9 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	bar.ImageButton.Position = UDim2.new(1, -32, 0, 19)
 	bar.ImageButton.ImageTransparency = 0.4
 	-- Keep the full silhouette and its outline inside the clipped header at all scales.
-	const badge = Instance.new("Frame")
+	const badge = Instance.new("TextButton")
+	badge.Text = ""
+	badge.AutoButtonColor = false
 	badge.Name = "NovaBadge"
 	badge.BackgroundColor3 = Utils.ObjectColor
 	badge.BorderSizePixel = 0
@@ -183,6 +190,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	style.TextSize = 11
 	style.TextColor3 = Utils.Lilac
 	const appearance = require("@s/library/features/appearance")(main, function()
+		refreshSky()
 		layout(window.GetExpandedSize())
 	end)
 	style.Activated:Connect(appearance.Toggle)
@@ -337,6 +345,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		Search = search,
 		Cursor = cursor,
 		Appearance = appearance,
+		Badge = badge,
 		SetSection = function(name: string, navigation: boolean)
 			appearance.Close()
 			if currentPage ~= name then

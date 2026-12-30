@@ -94,7 +94,7 @@ return function(main: Frame, apply: () -> ())
 	body.BorderSizePixel = 0
 	body.Position = UDim2.fromOffset(0,44)
 	body.Size = UDim2.new(1,0,1,-52)
-	body.CanvasSize = UDim2.fromOffset(0,318)
+	body.CanvasSize = UDim2.fromOffset(0,390)
 	body.ScrollBarThickness = 2
 	body.ScrollBarImageColor3 = Utils.Muted
 	body.ScrollingDirection = Enum.ScrollingDirection.Y
@@ -150,9 +150,12 @@ return function(main: Frame, apply: () -> ())
 			update()
 		end)
 	end
-	for i, id in {"rail","farm_hud","reduce_motion"} do
+	for i, id in {"rail","farm_hud","reduce_motion","sky"} do
 		const b = button(body,id,16,184+(i-1)*34,260,30,function()
-			if id == "rail" then
+			if id == "sky" then
+				extra.sky = extra.sky == false
+				update()
+			elseif id == "rail" then
 				extra.rail = extra.rail ~= true
 				update()
 			else
@@ -166,7 +169,15 @@ return function(main: Frame, apply: () -> ())
 		title.ZIndex, status.ZIndex = 44,44
 		rows[i] = {title,status}
 	end
-	const reset = button(body,"Reset",16,289,260,28,function()
+	local openQuick, openEditor
+	const quick = button(body,"Quick",16,322,127,28,function()
+		if openQuick then close() openQuick() end
+	end)
+	const editor = button(body,"Editor",149,322,127,28,function()
+		if openEditor then close() openEditor() end
+	end)
+	const reset = button(body,"Reset",16,356,260,28,function()
+		extra.sky = true
 		extra.finish, extra.rail = 2,false
 		Config.Set("theme_field",false)
 		Config.Set("theme","Standard")
@@ -191,13 +202,15 @@ return function(main: Frame, apply: () -> ())
 			b.Text = if selected then "✓ " .. captions[i] else captions[i]
 			style(b,selected)
 		end
-		const names = if en then {"Compact sidebar","Farm HUD","Animations"} else {"Компактное меню","HUD фарма","Анимации"}
-		const flags = {extra.rail == true,cfg.farm_hud == true,cfg.reduce_motion ~= true}
+		const names = if en then {"Compact sidebar","Farm HUD","Animations","Live background"} else {"Компактное меню","HUD фарма","Анимации","Живой фон"}
+		const flags = {extra.rail == true,cfg.farm_hud == true,cfg.reduce_motion ~= true,extra.sky ~= false}
 		for i, pair in rows do
 			pair[1].Text = names[i]
 			pair[2].Text = Prefs.Text(if flags[i] then "On" else "Off")
 			pair[2].TextColor3 = if flags[i] then Utils.Ice else Utils.Muted
 		end
+		quick.Text = if en then "Quick menu  F4" else "Быстрое меню  F4"
+		editor.Text = if en then "HUD editor" else "Редактор HUD"
 		reset.Text = if en then "Reset theme and layout" else "Сбросить тему и вид меню"
 	end
 	Prefs.Watch(veil,redraw)
@@ -205,7 +218,7 @@ return function(main: Frame, apply: () -> ())
 		veil.Destroying:Once(Config.Subscribe(id,redraw))
 	end
 	const function resize(size)
-		panel.Size = UDim2.fromOffset(math.min(292,size.X-20),math.min(370,size.Y-54))
+		panel.Size = UDim2.fromOffset(math.min(292,size.X-20),math.min(442,size.Y-54))
 	end
 	const function toggle()
 		if close() then return end
@@ -214,5 +227,7 @@ return function(main: Frame, apply: () -> ())
 		panel.Position = UDim2.new(1,-10,0,36)
 		Motion.Play(panel,Motion.Enter,{Position=UDim2.new(1,-10,0,44)})
 	end
-	return {Toggle=toggle, Close=close, Resize=resize}
+	return {Toggle=toggle, Close=close, Resize=resize, Connect=function(menu, edit)
+		openQuick, openEditor = menu, edit
+	end}
 end

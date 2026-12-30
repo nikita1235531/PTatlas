@@ -9,6 +9,10 @@ local Items=require("@s/listeners/state").Items
 local Prefs=require("@s/library/preferences")
 local format=require("@s/utils/format").FormatNum
 local rare={["Star Treat"]=true,["Star Jelly"]=true,["Mythic Egg"]=true,["Diamond Egg"]=true,["Super Smoothie"]=true,["Turpentine"]=true,["Gifted Silver Egg"]=true}
+local knownDrops=table.clone(require("@s/utils/constants/always_tokens"))
+for _,item in require("@s/utils/constants/priority_tokens").Choices do
+	if rare[item.Name] then knownDrops[item.Name]=item.Icon end
+end
 local policy=require("@s/features/field_policy")
 local function boost()
 	local best
@@ -63,8 +67,6 @@ return function(ui)
 		end
 		screen.Destroying:Once(Config.Subscribe(id,function(v) extra[id]=v Prefs.Save() end))
 	end
-	local Scale=require("@s/library/features/scale")
-	local bounds=require("@s/library/elements/bounds")
 	local hud=Instance.new("Frame")
 	hud.Name="FarmHUD"
 	hud.Position=UDim2.new(0.5,-169,0,50)
@@ -74,7 +76,6 @@ return function(ui)
 	hud.Visible=false
 	hud.Parent=screen
 	colors.AddCorner(hud,12)
-	colors.AddBorder(hud,colors.Line).Transparency=0.25
 	local rail=Instance.new("Frame")
 	rail.BorderSizePixel=0
 	rail.Position=UDim2.new(0,9,0,9)
@@ -112,21 +113,6 @@ return function(ui)
 	income.TextSize=14
 	income.Parent=info
 	require("@s/library/elements/farm_toggle")(hud)
-	local scale=Instance.new("UIScale",hud)
-	local function move(x,y)
-		local size=hud.Size
-		local v=screen.AbsoluteSize
-		if v.X<=0 or v.Y<=0 then return end
-		hud.Position=UDim2.fromOffset(bounds(x,y,size.X.Offset*scale.Scale,size.Y.Offset*scale.Scale,v.X,v.Y,4))
-	end
-	local drag=Instance.new("UIDragDetector",info)
-	drag.ResponseStyle=Enum.UIDragDetectorResponseStyle.CustomOffset
-	local origin
-	drag.DragStart:Connect(function(p) origin=hud.AbsolutePosition-p end)
-	drag.DragContinue:Connect(function(p)
-		if origin then move(origin.X+p.X,origin.Y+p.Y) end
-	end)
-	drag.DragEnd:Connect(function() origin=nil end)
 	local function resize()
 		local width=if cfg.hud_compact then 300 else 338
 		local height=if cfg.hud_compact then 40 else 54
@@ -134,10 +120,6 @@ return function(ui)
 		income.Position=UDim2.fromOffset(0,if cfg.hud_compact then 0 else 21)
 		income.Size=UDim2.new(1,0,0,if cfg.hud_compact then 40 else 26)
 		hud.Size=UDim2.fromOffset(width,height)
-		local v=screen.AbsoluteSize
-		scale.Scale=math.min(Scale.Factor()*(cfg.hud_scale or 100)/100,math.max(.1,(v.X-8)/width),math.max(.1,(v.Y-8)/height))
-		local pos=hud.Position
-		move(v.X*pos.X.Scale+pos.X.Offset,v.Y*pos.Y.Scale+pos.Y.Offset)
 	end
 	resize()
 	local function persist(node,key)
@@ -155,15 +137,13 @@ return function(ui)
 		end)
 	end
 	persist(ui.Main,"mainPos")
-	persist(hud,"hudPos")
-	Scale.Bind(hud,screen,resize)
-	for _,id in {"hud_scale","hud_compact"} do
-		hud.Destroying:Once(Config.Subscribe(id,resize))
-	end
+	ui.AttachHUD(hud,info)
+	hud.Destroying:Once(Config.Subscribe("hud_compact",resize))
 	local mobile=screen:FindFirstChild("MobileToggle")
 	if mobile then persist(mobile,"mobilePos") end
 	local refresh=require("@s/library/features/theme")(screen)
 	local announced=setmetatable({},{__mode="k"})
+	local lastLoot,totals=stats.Loot,table.clone(stats.Loot or {})
 	local log,last={},nil
 	local access = require("@s/checks/key_policy")
 	local expires = access.Expires
@@ -233,11 +213,25 @@ return function(ui)
 			if not compact then details.Text=(State.FieldName or cfg.field or "—").." · "..target end
 			income.Text=rate..fps
 		end
+		-- Track confirmed collections separately from sightings. A reset replaces
+		-- the session table, and muted pickups must never replay on re-enable.
+		local loot=stats.Loot
+		if loot~=lastLoot then totals={} lastLoot=loot end
+		for name,icon in knownDrops do
+			local amount=if loot then loot[name] or 0 else 0
+			local increase=amount-(totals[name] or 0)
+			totals[name]=amount
+			if increase>0 and cfg.rare_alert and State.Notify then
+				State.Notify(name,if ru then "Собрано" else "Collected",{Type="success",Icon=icon,Count=increase})
+			end
+		end
 		if cfg.rare_alert and State.Notify then
 			for _,t in Items.TokensIdMap do
 				if t.PriorityName and (rare[t.PriorityName] or t.Rare) and not announced[t] then
 					announced[t]=true
-					State.Notify(t.PriorityName,t.Field or "—",{Type="success"})
+					local id=t.Icon and t.Icon:match("%d+")
+					local where=(if ru then "На поле · " else "Spotted · ")..(t.Field or "—")
+					State.Notify(t.PriorityName,where,{Type="info",Icon=if id then "rbxassetid://"..id else t.Icon,Count=1})
 				end
 			end
 		end

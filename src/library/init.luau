@@ -36,6 +36,7 @@ return function(title_text: string): Types.UI
 
 	const screen = Instance.new("ScreenGui")
 	screen.DisplayOrder = -1
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.ScreenInsets = Enum.ScreenInsets.None
 	screen.Parent = if not _G.dev and gethui then gethui() else CoreGui
 	_G.atlas = screen
@@ -77,20 +78,33 @@ return function(title_text: string): Types.UI
 
 	State.Notify = CreateNotification(screen)
 	local search: Types.Search?
+	const quick = require("@s/library/features/quick_menu")(screen,shell,function()
+		if tabs[2] then tabs[2].Select() end
+	end,function()
+		if search and not search.IsOpen() then search.Toggle() end
+	end)
 
 	const console = CreateConsole(screen, main)
 	State.Console = console
 
 	-- stylua: ignore
 	Listeners.Add("keybinds", UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if input.KeyCode == Enum.KeyCode.Escape and shell.Appearance.Close() then return end
+		if input.KeyCode == Enum.KeyCode.Escape and (quick.Close() or quick.Widgets.Finish() or shell.Appearance.Close()) then return end
+		if input.KeyCode == Enum.KeyCode.F4 and not processed and not UserInputService:GetFocusedTextBox()
+			and not UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt) and not UserInputService:IsKeyDown(Enum.KeyCode.RightAlt) then
+			quick.Toggle()
+			return
+		end
 		if input.KeyCode == Enum.KeyCode.F6 and not processed and not UserInputService:GetFocusedTextBox() then
+			quick.Close()
+			quick.Widgets.Finish()
 			if not shell.Appearance.Close() then
 				shell.Open()
 				shell.Appearance.Toggle()
 			end
 			return
 		end
+		if quick.Widgets.Editing() or quick.IsOpen() then return end
 		if input.KeyCode == Enum.KeyCode.P then
 			if not processed and not UserInputService:GetFocusedTextBox() then
 				shell.ToggleMenu()
@@ -173,6 +187,7 @@ return function(title_text: string): Types.UI
 		read Content: Frame,
 		read SetSection: (string, boolean) -> (),
 		read Navigation: Frame,
+		read AttachHUD: (Frame, GuiObject) -> (),
 		read OpenSearch: () -> (),
 		read Tabs: { Types.Tab? },
 		read SetTitle: (string?) -> (),
@@ -220,6 +235,7 @@ return function(title_text: string): Types.UI
 		Content = shell.Content,
 		SetSection = shell.SetSection,
 		Navigation = shell.Navigation,
+		AttachHUD = quick.Widgets.Attach,
 		OpenSearch = function()
 			if search and not search.IsOpen() then search.Toggle() end
 		end,
