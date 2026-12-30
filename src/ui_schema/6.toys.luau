@@ -26,6 +26,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 		}, { Right = true, Enabled_D = true }),
 
 
+		UI.Folder("Dispenser timers", {UI.Label("","dispenser_times")}, {Right=true,Enabled=true}),
 		UI.Folder("Memory Match", {
 			UI.Switch("Auto Memory Match", "memorymatch_basic", false),
 			UI.Switch("Auto Mega Memory Match", "memorymatch_mega", false),

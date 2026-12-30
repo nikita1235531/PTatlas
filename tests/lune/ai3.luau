@@ -27,6 +27,8 @@ end
 local saved = session.Snapshot(44)
 session.Reset()
 session.Restore(saved, 44, V.new)
+local rates = session.TopRoutes("Field",44,cfg)
+assert(#rates >= 2 and rates[1].from == a and rates[1].to == b and rates[1].rate == 6000)
 assert(session.Score("Field", b, 44, cfg, a) > session.Score("Field", b, 44, cfg, c))
 session.Prune(2000, 120)
 assert(not next(session.Snapshot(2000)))

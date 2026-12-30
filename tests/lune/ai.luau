@@ -235,6 +235,10 @@ cfg.ai_gold = 9
 loadModule("tasks/farm/particles/30.bubbles")
 run({})
 assert(moved == good and #session.Stats.Route == 2 and session.Stats.Kind == "Bubble")
+session.Stats.BlueBubbles = true
+run({})
+assert(moved == items.Bubble[2].Position)
+session.Stats.BlueBubbles = false
 moved = nil
 items.Flame[good].End = now + 10
 loadModule("tasks/farm/red/31.flames")

@@ -20,7 +20,7 @@ local groups = {snowbear="Snowbear",commando="Commando",stick_bug="StickBug"}
 names.king_beetle,names.tunnel_bear,names.snail="King Beetle","Tunnel Bear","Stump Snail"
 names.commando,names.snowbear,names.stick_bug="Commando Chick","Snowbear","Stick Bug"
 local visits,results,used = {},{},{}
-local dispatched={}
+local dispatched,retried={},{}
 local function report(key,count)
 	local row=results[key] or {wins=0,loot=0}
 	results[key]=row
@@ -103,7 +103,7 @@ local function timedBoss(now,only)
 		local ready=readTimer(node)
 		-- Observe a real countdown even during backoff, without polling remotes.
 		if waiting then
-			if ready==false then dispatched[key]=nil end
+			if ready==false then dispatched[key],retried[key]=nil,nil end
 			continue
 		end
 		if ready==nil then
@@ -112,7 +112,7 @@ local function timedBoss(now,only)
 			ready=value
 		end
 		if not ready then
-			if node or field then dispatched[key]=nil end
+			if node or field then dispatched[key],retried[key]=nil,nil end
 			continue
 		end
 		if dispatched[key] then continue end
@@ -210,7 +210,7 @@ end
 
 local function collectAndReturn(ctx,key,origin,field,since,hpOnly)
 	local root,hum=State.Root,State.Humanoid
-	local count=0
+	local count,loot=0,nil
 	if key=="vicious" then viciousDay=killDay(since,os.clock()) end
  if (key=="vicious" and not cfg.vicious_loot) or (key=="mondo" and cfg.mondo_loot==false) then
 		-- Skip field tokens and deduplicate a delayed Kill event after HP reached zero.
@@ -218,11 +218,19 @@ local function collectAndReturn(ctx,key,origin,field,since,hpOnly)
 		status(key,"Boss defeated")
 	else
 		status(key,"Collecting boss rewards")
-		count=rewards(ctx,origin,field,key~="vicious",since,cfg.boss_loot_time,key)
+		count,loot=rewards(ctx,origin,field,key~="vicious",since,cfg.boss_loot_time,key)
 		handled[key]=if hpOnly and killTime(key)<=since then math.max(os.clock(),since+7) else os.clock()
 		status(key,"Rewards collected",count)
 	end
 	report(key,count)
+	retried[key]=nil
+	local send=Config.GetUpdateEvent("last_boss_drops")
+	if send then
+		local rows={}
+		for kind,n in loot or {} do table.insert(rows,text(kind).." ×"..n) end
+		table.sort(rows)
+		send(text(names[key]).." · "..count.."\n"..table.concat(rows,", "))
+	end
 	if key=="mondo" and cfg.mondo_farm and field=="Mountain Top Field" and Field.Find(root.Position)==field
 		and (cfg.mondo_farm_seconds or 0)>0 then
 		local farm=require("@s/tasks").Farm
@@ -423,7 +431,13 @@ local function hunt(ctx,key,model,field,anchor,rush)
 				task.wait(0.15)
 			end
 		until not running() or os.clock()>=deadline
-		if not body(model) then visits[key]=os.clock()+15 end
+		if not body(model) then
+			visits[key]=os.clock()+15
+			if cfg.retry_spawn and not retried[key] and running() and killTime(key)<=started then
+				retried[key]=true
+				dispatched[key]=nil
+			end
+		end
 	end
 	if not model or not running() then return end
 	local enemy=body(model)
@@ -597,7 +611,7 @@ local function engage(ctx,key,model,field,anchor,rush)
 	local ok,reason=pcall(hunt,ctx,key,model,field,anchor,rush)
 	fighting=nil
 	nextCheck=0
-	if not model and not dispatched[key] then visits[key]=os.clock()+6 end
+	if not model and not dispatched[key] then visits[key]=math.max(visits[key] or 0,os.clock()+6) end
 	if not model and (not ok or ctx.Cancelled or ctx.Cancelled2 or not cfg.autofarm or not cfg[key]) then
 		dispatched[key]=nil
 	end

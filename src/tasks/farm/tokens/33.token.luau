@@ -83,6 +83,9 @@ const function choose(context: Types.Context): { Candidate }
 			then 1 - (velocity.X * dx + velocity.Z * dz) / (pace * distance)
 			else 0
 		local bonus = (if ai then Config.ai_urgency else 3) * math.clamp(1 - slack / 1.5, 0, 1)
+		if ai and Config.steady_route and not priority and not record.Rare and slack>1.5 then
+			bonus-=math.max(0,turn-1)*Config.reverse_cost
+		end
 		if group then
 			for _,p in group do
 				if (pos.X-p.X)^2+(pos.Z-p.Z)^2<=100 then bonus+=3 end
@@ -174,7 +177,8 @@ const function choose(context: Types.Context): { Candidate }
 		if ai then Config.ai_wait / 1000 else 0.25,
 		blocked,
 		ai and Config.smart_combo,
-		if ai and Config.perf_budget then Config.perf_budget*(if Session.Limited(Config) then 0.5 else 1) else nil
+		if ai and Config.perf_budget then Config.perf_budget*(if Session.Limited(Config) then 0.5 else 1) else nil,
+		if ai and Config.steady_route then Config.reverse_cost else nil,start
 	)
 end
 

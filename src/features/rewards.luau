@@ -8,6 +8,7 @@ return function(ctx, origin, field, scatter, since, seconds, arena)
 	local start = os.clock()
 	local last = start
 	local count = 0
+	local loot = {}
 	local retry = {}
 	local retryUntil = start
 	local records = items.TokensIdMap
@@ -42,6 +43,8 @@ return function(ctx, origin, field, scatter, since, seconds, arena)
 				local bucket = if token.Bucket1[id] then token.Bucket1 else token.Bucket2
 				if Walk.Collect(ctx, token.Position, bucket, id) then
 					count += 1
+					local kind=token.PriorityName or "Token"
+					loot[kind]=(loot[kind] or 0)+1
 					last = os.clock()
 					retry[token] = math.huge
 				else
@@ -65,5 +68,5 @@ return function(ctx, origin, field, scatter, since, seconds, arena)
 	if not ok then
 		error(err, 0)
 	end
-	return count
+	return count,loot
 end

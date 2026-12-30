@@ -16,12 +16,13 @@ function M.record(name, elapsed, ok, picked, honey)
 		r.errors += 1
 	end
 end
-function M.skip(name, reason, now)
+function M.skip(name, reason, now, night)
 	local key = name .. reason
 	if now < (notices[key] or 0) then
 		return
 	end
 	notices[key] = now + 60
+	if night then night.skipped=(night.skipped or 0)+1 end
 	M.last = { name = name, reason = reason, at = now }
 end
 function M.night(night, now)
@@ -72,7 +73,7 @@ function M.update(cfg, state, manager, services, publish, text, format, remotes,
 	end
 	publish(
 		"queue_now",
-		text("Now") .. "   " .. (active and active.Name or "—") .. (state.Task2 and " / " .. state.Task2.Name or "")
+		(if active and not cfg.reduce_motion and not cfg.perf_light then ({"◴ ","◷ ","◶ ","◵ "})[math.floor(now)%4+1] else "")..text("Now") .. "   " .. (active and active.Name or "—") .. (state.Task2 and " / " .. state.Task2.Name or "")
 	)
 	publish("queue_next", text("Next checks") .. "\n" .. (cfg.autofarm and table.concat(list, " → ") or "—"))
 	publish(

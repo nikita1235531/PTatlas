@@ -224,7 +224,16 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 
 	if balloon then
 		const start = Remotes.GetBuffInfo("Balloon Blessing")
-		if StateConfig.ai_enabled and StateConfig.smart_balloon and (balloon.Pollen or 0) >= StateConfig.balloon_m * 1e6 or not start or 3600 - (now - start) <= StateConfig.convert_balloon_at * 60 then
+		local blue=StateConfig.ai_enabled and StateConfig.blue_strategy and StateConfig.ai_mode=="Blue Hive"
+		local ttl=if start then 3600-(now-start) else 0
+		if blue then
+			local tile=Remotes.GetBuffTile("Balloon Blessing")
+			if tile and tile.TimerStart and tile.TimerDur then ttl=tile.TimerStart+tile.TimerDur-now end
+		end
+		local due=ttl<=(StateConfig.convert_balloon_at or 0)*60
+		local large=StateConfig.ai_enabled and StateConfig.smart_balloon and (balloon.Pollen or 0)>=StateConfig.balloon_m*1e6
+		local activeBoost=blue and (Stats.BluePop or Stats.Boost==State.FieldName and State.FieldName~=nil)
+		if due or (large and not activeBoost) then
 			return prepare_balloon(instant, character, times)
 		end
 	end

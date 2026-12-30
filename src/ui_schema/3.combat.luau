@@ -6,6 +6,10 @@ const function orbit(key: string)
 	return UI.Slider("Orbit radius", "radius_" .. key, profile.min + 2, 55, profile.default)
 end
 
+local drills={UI.Label("Simulate dodge"),UI.Label("","drill_result")}
+for _,row in {{"crab","Coconut Crab"},{"mondo","Mondo Chick"},{"windy","Windy Bee"},{"vicious","Vicious Bee"},{"snail","Stump Snail"},{"tunnel_bear","Tunnel Bear"},{"king_beetle","King Beetle"},{"commando","Commando Chick"},{"stick_bug","Stick Bug"},{"snowbear","Snowbear"}} do
+	table.insert(drills,UI.Button(row[2],"drill_"..row[1]))
+end
 return UI.Tab("Combat", "rbxassetid://10734975692", {
 	UI.NavBar("Bosses", {
 		UI.Folder("Bosses", {
@@ -42,8 +46,12 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 			UI.Label("","amulet_result"),
 			UI.Label("Wins / loot"),
 			UI.Label("","boss_summary"),
+			UI.Switch("Retry missed spawns","retry_spawn",true),
+			UI.Label("Last boss drops"),
+			UI.Label("","last_boss_drops"),
 		}, {Right=true,Enabled=true}),
 
+		UI.Folder("Boss tests", drills, {Right=true}),
 		UI.Folder("Mondo Chick", {
 			UI.Switch("Auto Kill Mondo Chick", "mondo", false),
 			UI.Switch("Collect Mondo Chick Loot", "mondo_loot", true),

@@ -42,7 +42,7 @@ local function refresh(model)
 		)
 	end
 	if owner.Value == player and body and body:IsA("BasePart") then
-		owned[model] = { Body = body }
+		owned[model] = { Body = body, Seen = os.clock() }
 	else
 		owned[model] = nil
 	end

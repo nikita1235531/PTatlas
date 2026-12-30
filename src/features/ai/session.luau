@@ -242,6 +242,21 @@ local function restore(data, now, vector)
 	fields = loaded
 	previous=nil
 end
+local function topRoutes(field,now,cfg)
+	local zone=fields[field] or {}
+	local rows={}
+	for edge,row in zone do
+		if type(edge)~="string" or row.time<cfg.ai_samples or now-row.last>cfg.ai_window*3 then continue end
+		local a,b=edge:match("^(%-?%d+)>(%-?%d+)$")
+		if not a then continue end
+		local from,to=zone[tonumber(a)],zone[tonumber(b)]
+		if from and to and from.pos and to.pos then
+			table.insert(rows,{from=from.pos,to=to.pos,rate=60*row.honey/row.time})
+		end
+	end
+	table.sort(rows,function(a,b) return a.rate>b.rate end)
+	return rows
+end
 local function heat(field, now, cfg)
 	local cells, peak = {}, 0
 	for _, cell in fields[field] or {} do
@@ -261,7 +276,7 @@ local function calibrate(radius, brake, speed)
 	return math.clamp(radius + (step - 0.5) * 0.18, 0.4, 2.5), math.clamp(brake + step * 0.012, 0.03, 0.22)
 end
 return {
-	Prune = prune, Snapshot = snapshot, Restore = restore, Heat = heat, Calibrate = calibrate,
+	TopRoutes=topRoutes, Prune = prune, Snapshot = snapshot, Restore = restore, Heat = heat, Calibrate = calibrate,
 	Frame = frame,
 	Performance = performance,
 	Limited = limited,

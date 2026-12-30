@@ -79,6 +79,7 @@ const function run_task(data: Types.Task, fallback: boolean): (boolean | string)
 		return result
 	end
 
+	if State.Night then State.Night.taskErrors=(State.Night.taskErrors or 0)+1 end
 	require("@s/core/diagnostics").Record(data.Name, result)
 	const now = os.clock()
 	const last = last_task_error[data.Name]
@@ -96,8 +97,9 @@ end
 -- While anchored, only run jobs that respect the balloon radius.
 const underJobs={token=true,prioritytoken=true,tokenlink=true,flower=true,sprinklers=true,preciseavoid=true}
 const function run_fallback(): boolean
-	if appliedOrder ~= StateConfig.farm_order then
-		appliedOrder = StateConfig.farm_order
+	local desired = if Stats.BluePop and StateConfig.ai_enabled and StateConfig.blue_strategy and StateConfig.ai_mode == "Blue Hive" then "bubbles|" .. (StateConfig.farm_order or "") else StateConfig.farm_order
+	if appliedOrder ~= desired then
+		appliedOrder = desired
 		Order.Apply(Manager, appliedOrder)
 	end
 	for _, data in Fallback do
@@ -107,7 +109,7 @@ const function run_fallback(): boolean
 
 		if
 			EnabledTasks[data.Name]
-			and (not Context.BalloonFarm or underJobs[data.Name])
+			and (not Context.BalloonFarm or underJobs[data.Name] or data.Name=="bubbles" and Stats.BlueBubbles)
 			and not (data.SkipConditions and should_skip(data.SkipConditions))
 			and not run_task(data, true)
 		then
@@ -153,11 +155,11 @@ const function Start(selector)
 
 					if not EnabledTasks[data.Name] then continue end
 					if State.Night and not require("@s/features/night_policy").allowed(State.Night,data.Name,os.time(),StateConfig) then
-						Monitor.skip(data.Name,"Outside night mode",os.clock())
+						Monitor.skip(data.Name,"Outside night mode",os.clock(),State.Night)
 					elseif data.Name ~= "menus" and IsPlayerFrozen() then
-						Monitor.skip(data.Name,"Player frozen",os.clock())
+						Monitor.skip(data.Name,"Player frozen",os.clock(),State.Night)
 					elseif data.SkipConditions and should_skip(data.SkipConditions) then
-						Monitor.skip(data.Name,"Task condition",os.clock())
+						Monitor.skip(data.Name,"Task condition",os.clock(),State.Night)
 					else
 						-- stylua: ignore start
 						const result = run_task(data, false)

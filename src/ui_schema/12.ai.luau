@@ -13,6 +13,13 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 		UI.Switch("Human Movement", "smooth_run", true),
 		UI.Slider("Turn time (ms)", "turn_ms", 30, 250, 150),
 		UI.Switch("Stay under balloons", "stay_under_balloons", false),
+		UI.Switch("Smart Balloon 2.0","smart_shadow",true),
+		UI.Switch("Anti-ZigZag","steady_route",true),
+		UI.Slider("Reverse penalty","reverse_cost",0,15,6),
+		UI.Switch("Smart Sprinkler","smart_sprinkler",true),
+		UI.Switch("Blue hive strategy","blue_strategy",true),
+		UI.Slider("Bloat target (%)","blue_bloat",10,100,85),
+		UI.Label("", "blue_status"),
 		UI.Switch("Best balloon overlap", "balloon_overlap", true),
 		UI.Switch("Smart Balloon", "smart_balloon", false),
 		UI.Slider("Balloon pollen (M)", "balloon_m", 1, 10000, 500),
@@ -169,6 +176,8 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 		}, { Enabled = true }),
 		UI.Folder("Fields · honey/min · 7d", {
 			UI.Label("", "report_fields"),
+			UI.Label("Best routes · honey/min"),
+			UI.Label("", "route_rates"),
 		}, { Right = true, Enabled = true }),
 	}),
 	UI.NavBar("Queue", {

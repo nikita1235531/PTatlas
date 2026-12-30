@@ -46,7 +46,17 @@ Manager.Add("sprinklers", function(context)
 	if context.OneSprinkler and context.Origin then
 		positions = { context.Origin }
 	elseif sprinkler == "The Supreme Saturator" or sprinkler == "Basic Sprinkler" then
-		positions = { field_pos }
+		local best=field_pos
+		if StateConfig.ai_enabled and StateConfig.smart_sprinkler and not context.Avoid and not context.Loot and not context.Origin and not State.FarmArea then
+			local cells=require("@s/features/ai/session").Heat(field,os.clock(),StateConfig)
+			for _,cell in cells do
+				if (cell.pos-field_pos).Magnitude<=15 and cell.rate>0 then
+					best=Vector3.new(cell.pos.X,field_pos.Y,cell.pos.Z)
+					break
+				end
+			end
+		end
+		positions = { best }
 	else
 		-- stylua: ignore start
 		const offsets = if sprinkler then SPRINKLER_POSITIONS[sprinkler] else nil

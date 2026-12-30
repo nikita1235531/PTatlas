@@ -64,6 +64,7 @@ Manager.Add("bubbles", function(context)
 			or data.End <= now
 			or data.End - now < (math.sqrt(distance) - RANGE) / speed
 			or not CheckRange(pos, context.Origin, context.Range)
+			or context.BalloonFarm and not require("@s/features/ai/under")(pos)
 			or context.Avoid and Hit(context.Avoid, start_pos, pos)
 		then
 			continue
@@ -71,7 +72,10 @@ Manager.Add("bubbles", function(context)
 
 		if smart then
 			const gap = math.max(0, math.sqrt(distance) - RANGE)
-			const bonus = if data.Gold then StateConfig.ai_gold else 0
+			local bonus = if data.Gold then StateConfig.ai_gold else 0
+			if Session.Stats.BlueBubbles then
+				bonus+=math.min(6,6/math.max(1,data.End-now))
+			end
 			const cost = gap - bonus - StateConfig.ai_bubble * math.clamp(1 - (data.End - now) / 4, 0, 1)
 			const limit = if Session.Limited(StateConfig) then 7 else StateConfig.perf_candidates
 			if #options < limit or cost < options[limit].Cost then
@@ -105,7 +109,8 @@ Manager.Add("bubbles", function(context)
 				then function(a, b)
 					return Hit(avoid, a, b)
 				end
-				else nil
+				else nil,
+			false, StateConfig.perf_budget, if StateConfig.steady_route then StateConfig.reverse_cost else nil, start_pos
 		)
 		if path[1] then
 			local points = {}
@@ -114,6 +119,17 @@ Manager.Add("bubbles", function(context)
 			end
 			Session.Route("Bubble", points)
 			id, nearest = path[1].Id, path[1].Pos
+			if Session.Stats.BlueBubbles then
+				for i=1,math.min(#path,if Session.Stats.BluePop then 4 else 2) do
+					local item=path[i]
+					if context.Cancelled or context.Cancelled2 then return false end
+					if not Bucket[item.Id] or item.Expires<=os.clock() then continue end
+					if context.BalloonFarm and not require("@s/features/ai/under")(item.Pos) then break end
+					if avoid and Hit(avoid,root.Position,item.Pos) then break end
+					if not FarmParticle(item.Pos,RANGE,Bucket,item.Id,true) then return false end
+				end
+				return true
+			end
 		end
 	end
 	return if nearest and id then FarmParticle(nearest, RANGE, Bucket, id, true) else true

@@ -6,7 +6,8 @@ local Config = require("@s/core/config")
 local cfg = Config.State
 local Analytics = require("@s/features/ai/analytics")
 local Session = require("@s/features/ai/session")
-local Buff = require("@s/remotes").GetBuffInfo
+local remotes = require("@s/remotes")
+local Buff = remotes.GetBuffInfo
 local Text = require("@s/library/preferences").Text
 local Format = require("@s/utils/format")
 local num = Format.FormatNum
@@ -87,6 +88,15 @@ local function tick(now, field, dt, honey, continuous)
 	local boosted = field and (Buff(field .. " Boost") or Buff("Pop Star Aura") or Buff("Scorching Star Aura")
 		or Buff("Gummy Star Aura") or Buff("Festive Blessing")) ~= nil
 	Session.Stats.Boost = if boosted then field else nil
+	local blue=cfg.ai_enabled and cfg.blue_strategy and cfg.ai_mode=="Blue Hive"
+	local pop=blue and (Buff("Pop Star Aura") or Buff("Tidal Surge"))
+	local tile=blue and remotes.GetBuffTile and remotes.GetBuffTile("Bubble Bloat")
+	local bg=tile and tile.Obj and tile.Obj:FindFirstChild("BG")
+	local bar=bg and bg:FindFirstChild("Bar")
+	local amount=bar and bar:IsA("Frame") and math.round(bar.Size.Y.Scale*100)
+	Session.Stats.BluePop=not not pop
+	Session.Stats.BlueBubbles=blue and (pop~=nil and pop~=false or boosted or not amount or amount<cfg.blue_bloat)
+	publish("blue_status",if blue then "Bloat "..(if amount then tostring(amount).."%" else "—")..(if pop then " · Pop Star" elseif boosted then " · Boost" else "") else "")
 	if not field then suggestion = nil end
 	if field and continuous then
 		local best = Analytics.Sample(stamp, field, honey, dt, cfg, boosted)
@@ -118,6 +128,14 @@ local function tick(now, field, dt, honey, continuous)
 	if now >= nextReport then
 		nextReport = now + (if cfg.perf_slow then 12 else 5)
 		report(stamp)
+		local lines={}
+		if field then
+			for i,r in Session.TopRoutes(field,now,cfg) do
+				if i>3 then break end
+				table.insert(lines,string.format("%d,%d → %d,%d   %s",math.round(r.from.X),math.round(r.from.Z),math.round(r.to.X),math.round(r.to.Z),num(r.rate)))
+			end
+		end
+		publish("route_rates",if #lines>0 then table.concat(lines,"\n") else "—")
 	end
 end
 

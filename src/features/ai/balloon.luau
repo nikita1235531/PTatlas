@@ -3,6 +3,27 @@ local balloons = require("@s/listeners/state").Items.Balloon
 local inRange = require("@s/tasks/farm/check_range")
 local cfg = require("@s/core/config").State
 local selected, cached, refresh, lastArea, lastSize, lastOrigin, lastRange
+-- Read optional numeric values only when the server exposes them.
+local function quality(model,data)
+	if not cfg.smart_shadow then return 0 end
+	local size=data.Body.Size
+	local weight=if size then math.clamp((size.X+size.Z)/4,0,8) else 0
+	if not data.Seen then return weight end
+	local now=os.clock()
+	if data.Refresh and now<data.Refresh then return data.Weight end
+	local function value(key)
+		local attr=model:GetAttribute(key)
+		if type(attr)=="number" then return attr end
+		local item=model:FindFirstChild(key)
+		if item and (item:IsA("NumberValue") or item:IsA("IntValue")) then return item.Value end
+	end
+	local pollen,capacity=value("Pollen"),value("Capacity")
+	if pollen and capacity and capacity>0 then weight+=6*(1-math.clamp(pollen/capacity,0,1)) end
+	local left=value("TimeLeft")
+	if left then weight-=math.clamp(8-left,0,8) else weight-=math.min(2,(now-data.Seen)/90) end
+	data.Refresh,data.Weight=now+0.5,weight
+	return weight
+end
 local function overlap(start, center, size, context)
 	local now = os.clock()
 	if
@@ -30,12 +51,13 @@ local function overlap(start, center, size, context)
 			return cached.pos, cached.group
 		end
 	end
-	local list, ids = {}, {}
+	local list, ids, weights = {}, {}, {}
 	for id, data in balloons do
 		ids[id] = true
 		local p = data.Body.Position
 		if math.abs(p.X - center.X) <= size.X / 2 and math.abs(p.Z - center.Z) <= size.Z / 2 then
 			table.insert(list, Vector3.new(p.X, center.Y, p.Z))
+			weights[#list]=quality(id,data)
 		end
 	end
 	local best, count, cost = nil, 0, math.huge
@@ -48,11 +70,11 @@ local function overlap(start, center, size, context)
 			return
 		end
 		local n, sum = 0, 0
-		for _, q in list do
+		for index, q in list do
 			local d = (p.X - q.X) ^ 2 + (p.Z - q.Z) ^ 2
 			if d <= 100.001 then
 				n += 1
-				sum += d
+				sum += d - weights[index]*3
 			end
 		end
 		local score = sum + 0.25 * (p - start).Magnitude
@@ -131,10 +153,11 @@ return function(context)
 		if not inRange(ground, context.Origin, context.Range) then
 			continue
 		end
-		local d = (ground - start).Magnitude
-		if id == selected or d < distance then
+		local d = (ground - start).Magnitude - quality(id,data)*2
+		if id==selected and cfg.smart_shadow then d-=10 end
+		if (id == selected and not cfg.smart_shadow) or d < distance then
 			best, shadow, distance = id, ground, d
-			if id == selected then
+			if id == selected and not cfg.smart_shadow then
 				break
 			end
 		end

@@ -173,15 +173,27 @@ return function(ui,map,panel)
 			b.Visible=true
 		end
 		if cfg.map_bosses then
-			local function boss(m)
+			local function boss(m,key)
 				if not m or not m.Parent then return end
 				local hp=m:FindFirstChildOfClass("Humanoid")
 				if hp and hp.Health<=0 then return end
-				marker(m:GetPivot().Position,"!",m.Name..(if hp then " · "..math.ceil(hp.Health).." HP" else ""),"FF718A")
+				local pos=m:GetPivot().Position
+				local part=m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+				if key and cfg.ai_predict and part then
+					local velocity=part.AssemblyLinearVelocity
+					local predicted=pos+velocity*math.min(cfg.ai_horizon/1000,10/math.max(1,velocity.Magnitude))
+					local minimum=require("@s/features/battle").Orbits[key].min
+					marker(predicted,"×",m.Name,"FFB551")
+					for i=0,7 do
+						local a=i*math.pi/4
+						marker(predicted+Vector3.new(math.cos(a),0,math.sin(a))*minimum,"·",m.Name,"FF718A")
+					end
+				end
+				marker(pos,"!",m.Name..(if hp then " · "..math.ceil(hp.Health).." HP" else ""),"FF718A")
 			end
-			for _,key in {"Mondo","CocoCrab","KingBeetle","TunnelBear","StumpSnail"} do boss(Items[key]) end
-			if Items.Vicious then boss(Items.Vicious.Instance) end
-			for _,key in {"WindyMob","Snowbear","StickBug","Commando"} do for m in Items[key] or {} do boss(m) end end
+			for key,id in {Mondo="mondo",CocoCrab="crab",KingBeetle="king_beetle",TunnelBear="tunnel_bear",StumpSnail="snail"} do boss(Items[key],id) end
+			if Items.Vicious then boss(Items.Vicious.Instance,"vicious") end
+			for key,id in {WindyMob="windy",Snowbear="snowbear",StickBug="stick_bug",Commando="commando"} do for m in Items[key] or {} do boss(m,id) end end
 		end
 		if cfg.map_trail then
 			local pos=State.Root.Position

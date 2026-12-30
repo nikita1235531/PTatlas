@@ -158,7 +158,14 @@ return function(ui)
 		end
 		Prefs.Watch(screen, updateTime)
 	end
+	local nextTimers=0
 	local function tickUI()
+		if State.SelectedTab and State.SelectedTab.Name=="Toys" and os.clock()>=nextTimers then
+			nextTimers=os.clock()+1
+			local data=Remotes.Cache()
+			local play=Remotes.StatTools.GetTotalPlaytime(data,true)
+			publish("dispenser_times",require("@s/features/dispenser_times")(workspace.Toys,data,workspace:GetServerTimeNow(),play,require("@s/utils/format").FormatTime,Prefs.Text("Ready")))
+		end
 		refresh()
 		boost()
 		bees(ui)
@@ -190,11 +197,13 @@ return function(ui)
 			hud.BackgroundTransparency=cfg.hud_opacity/100
 			local rate=format(hour)..(if ru then " мёда/ч" else " honey/h")
 			local fps=if cfg.hud_fps then "   ·   "..session.Performance.FPS.." FPS" else ""
+			local job=State.Task1 and State.Task1.Name
+			if job and job~="setfield" then target=job elseif State.Task2 and target=="—" then target=State.Task2.Name end
 			info.Text=if compact then rate..fps else (State.FieldName or cfg.field).." · "..target.."\n"..rate..fps
 		end
 		if cfg.rare_alert and State.Notify then
 			for _,t in Items.TokensIdMap do
-				if rare[t.PriorityName] and not announced[t] then
+				if t.PriorityName and (rare[t.PriorityName] or t.Rare) and not announced[t] then
 					announced[t]=true
 					State.Notify(t.PriorityName,t.Field or "—",{Type="success"})
 				end

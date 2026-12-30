@@ -40,6 +40,8 @@ local function report(s)
 		Text("Reconnect attempts").."  "..s.retries,
 		Text("Resumed sessions").."  "..s.resumes,
 		Text("Item requests").."  "..s.spent.."/"..s.limit,
+		Text("Skipped checks").."  "..(s.skipped or 0),
+		Text("Task errors").."  "..(s.taskErrors or 0),
 		Text("Blocked requests").."  "..s.blocked,
 		Text("Peak Lua memory").."  "..math.floor(s.peak or 0).." MB",
 	}
@@ -116,6 +118,12 @@ return function(library)
 		if s.low then
 			for _,key in {"perf_auto","perf_shadows","perf_water","perf_post","perf_light","reduce_motion","hide_particles"} do set(key,true) end
 			set("flight_fx",false)
+			if cfg.perf_mode=="BlueStacks" then
+				set("perf_slow",true)
+				set("perf_interval",math.max(150,cfg.perf_interval or 0))
+				set("perf_budget",1)
+				set("perf_map",math.max(800,cfg.perf_map or 0))
+			end
 			if type(getfpscap)=="function" and type(setfpscap)=="function" then
 				local ok,old=pcall(getfpscap)
 				if ok and type(old)=="number" and pcall(setfpscap,if old>0 then math.min(old,s.fps) else s.fps) then originalFPS=old end
