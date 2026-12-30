@@ -56,8 +56,8 @@ return function(title_text: string): Types.UI
 	AddCorner(main, 17)
 	main.Parent = screen
 
-	const function update_layout_mode(size: Vector2)
-		const new_desktop = size.X >= 760 and size.Y >= 350
+	const function update_layout_mode(size: Vector2, sidebar: number)
+		const new_desktop = size.X - sidebar >= 606 and size.Y >= 350
 
 		if new_desktop ~= State.Desktop then
 			State.Desktop = new_desktop
@@ -83,6 +83,14 @@ return function(title_text: string): Types.UI
 
 	-- stylua: ignore
 	Listeners.Add("keybinds", UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if input.KeyCode == Enum.KeyCode.Escape and shell.Appearance.Close() then return end
+		if input.KeyCode == Enum.KeyCode.F6 and not processed and not UserInputService:GetFocusedTextBox() then
+			if not shell.Appearance.Close() then
+				shell.Open()
+				shell.Appearance.Toggle()
+			end
+			return
+		end
 		if input.KeyCode == Enum.KeyCode.P then
 			if not processed and not UserInputService:GetFocusedTextBox() then
 				shell.ToggleMenu()

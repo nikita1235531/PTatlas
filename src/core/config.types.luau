@@ -682,7 +682,7 @@ export type StateConfig = {
 	anonymous: boolean,
 	auto_rejoin: boolean,
 	enable_websocket: boolean,
-	theme: "Standard" | "Blue" | "Red" | "Gummy" | "Ultra Black" | "Custom",
+	theme: "Standard" | "Iris" | "Lagoon" | "Blue" | "Red" | "Gummy" | "Ultra Black" | "Custom",
 	theme_field: boolean,
 	ui_scale: number,
 	farm_hud: boolean,

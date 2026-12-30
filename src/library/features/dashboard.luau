@@ -95,6 +95,22 @@ return function(ui)
 	info.Active=true
 	info.Size=UDim2.new(1,-94,1,0)
 	info.Parent=hud
+	local details=Instance.new("TextLabel")
+	details.BackgroundTransparency=1
+	details.TextColor3=colors.Muted
+	details.Font=Enum.Font.BuilderSansMedium
+	details.TextSize=11
+	details.Text=""
+	details.TextXAlignment=Enum.TextXAlignment.Left
+	details.TextTruncate=Enum.TextTruncate.AtEnd
+	details.Position=UDim2.fromOffset(0,5)
+	details.Size=UDim2.new(1,0,0,17)
+	details.Parent=info
+	local income=details:Clone()
+	income.Font=Enum.Font.BuilderSansBold
+	income.TextColor3=colors.Ice
+	income.TextSize=14
+	income.Parent=info
 	require("@s/library/elements/farm_toggle")(hud)
 	local scale=Instance.new("UIScale",hud)
 	local function move(x,y)
@@ -114,6 +130,9 @@ return function(ui)
 	local function resize()
 		local width=if cfg.hud_compact then 300 else 338
 		local height=if cfg.hud_compact then 40 else 54
+		details.Visible=not cfg.hud_compact
+		income.Position=UDim2.fromOffset(0,if cfg.hud_compact then 0 else 21)
+		income.Size=UDim2.new(1,0,0,if cfg.hud_compact then 40 else 26)
 		hud.Size=UDim2.fromOffset(width,height)
 		local v=screen.AbsoluteSize
 		scale.Scale=math.min(Scale.Factor()*(cfg.hud_scale or 100)/100,math.max(.1,(v.X-8)/width),math.max(.1,(v.Y-8)/height))
@@ -210,7 +229,9 @@ return function(ui)
 			local fps=if cfg.hud_fps then "   ·   "..session.Performance.FPS.." FPS" else ""
 			local job=State.Task1 and State.Task1.Name
 			if job and job~="setfield" then target=job elseif State.Task2 and target=="—" then target=State.Task2.Name end
-			info.Text=if compact then rate..fps else (State.FieldName or cfg.field).." · "..target.."\n"..rate..fps
+			rail.BackgroundColor3=if cfg.autofarm then Color3.fromHex("82EAC5") else colors.Muted
+			if not compact then details.Text=(State.FieldName or cfg.field or "—").." · "..target end
+			income.Text=rate..fps
 		end
 		if cfg.rare_alert and State.Notify then
 			for _,t in Items.TokensIdMap do

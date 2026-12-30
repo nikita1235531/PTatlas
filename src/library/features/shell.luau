@@ -10,6 +10,7 @@ const CreateBarButton = require("@s/library/elements/button_bar")
 
 const HEADER = 50
 const SIDEBAR = 154
+const RAIL = 58
 
 const function label(parent: Instance, text: string, size: number, x: number)
 	const item = Instance.new("TextLabel")
@@ -25,7 +26,7 @@ const function label(parent: Instance, text: string, size: number, x: number)
 	return item
 end
 
-return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vector2) -> ())
+return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vector2, number) -> ())
 	const panel = Instance.new("Frame")
 	panel.BackgroundColor3 = Color3.new(1,1,1)
 	const glass = Instance.new("UIGradient")
@@ -95,6 +96,9 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	Utils.AddCorner(hint, 5)
 
 	local collapsed = false
+	local function opacity()
+		return if Prefs.Extra.finish == 3 then 0.46 elseif Prefs.Extra.finish == 1 then 0 else 0.09
+	end
 	local free = true
 	local compact: boolean? = nil
 	local layout: (Vector2) -> ()
@@ -102,6 +106,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	const window = SetupWindow(main, title, screen, Prefs.WindowSize(), Vector2.new(320, 240), {
 		HeaderHeight = HEADER,
 		CompactWidth = 278,
+		Opacity = opacity,
 		OnResizeEnd = Prefs.SetWindowSize,
 		OnSizeChanged = function(size)
 			layout(size)
@@ -121,15 +126,24 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	bar.ImageButton.Size = UDim2.fromOffset(14, 14)
 	bar.ImageButton.Position = UDim2.new(1, -32, 0, 19)
 	bar.ImageButton.ImageTransparency = 0.4
-	const mark = CreateLogo(bar, 32)
-	mark.Position = UDim2.fromOffset(9, 9)
-	mark.MouseEnter:Connect(function()
-		if Motion.Enabled() then
-			Motion.Play(mark, Motion.Enter, { Rotation = -10 })
-		end
+	-- Keep the full silhouette and its outline inside the clipped header at all scales.
+	const badge = Instance.new("Frame")
+	badge.Name = "NovaBadge"
+	badge.BackgroundColor3 = Utils.ObjectColor
+	badge.BorderSizePixel = 0
+	badge.Size = UDim2.fromOffset(36,36)
+	badge.Position = UDim2.fromOffset(7,7)
+	Utils.AddCorner(badge,11)
+	const rim = Utils.AddBorder(badge,Utils.Ice)
+	rim.Transparency = 0.72
+	badge.Parent = bar
+	const mark = CreateLogo(badge,32)
+	mark.Position = UDim2.fromOffset(2,2)
+	badge.MouseEnter:Connect(function()
+		Motion.Play(rim, Motion.Enter, { Transparency = 0.2 })
 	end)
-	mark.MouseLeave:Connect(function()
-		Motion.Play(mark, Motion.Enter, { Rotation = 0 })
+	badge.MouseLeave:Connect(function()
+		Motion.Play(rim, Motion.Enter, { Transparency = 0.72 })
 	end)
 	const brand = bar.TextLabel
 	brand.Size = UDim2.fromOffset(SIDEBAR - 50, HEADER)
@@ -164,6 +178,15 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	language.TextColor3 = Utils.Ice
 	language.Activated:Connect(Prefs.ToggleLanguage)
 
+	const style = CreateBarButton(bar, "", UDim2.new(1, -245, 0, 13))
+	style.Name = "Style"
+	style.TextSize = 11
+	style.TextColor3 = Utils.Lilac
+	const appearance = require("@s/library/features/appearance")(main, function()
+		layout(window.GetExpandedSize())
+	end)
+	style.Activated:Connect(appearance.Toggle)
+
 	const mini = CreatePill(bar)
 	-- A sibling of the draggable bar keeps a tap from expanding the window.
 	const toggle = require("@s/library/elements/farm_toggle")(main)
@@ -183,10 +206,12 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		cursor.Text = Prefs.Text(if free then "Cursor F8" else "Camera F8")
 		mini.Visible = collapsed
 		toggle.Visible = collapsed
-		mark.Visible = not collapsed
+		badge.Visible = not collapsed
 		bar.ImageButton.Visible = not collapsed
 		heading.Visible = not collapsed
 		language.Visible = not collapsed
+		style.Visible = not collapsed
+		if collapsed or not active then appearance.Close() end
 		brand.Visible = not compact and not collapsed
 		panel.Visible = not collapsed
 		cursor.TextColor3 = if free then Utils.Ice else Utils.Muted
@@ -226,12 +251,18 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	refresh_cursor()
 
 	const function arrange_header(size: Vector2)
-		const width = if compact then 50 else SIDEBAR
-		heading.Size = UDim2.fromOffset(math.clamp(size.X - width - 182, 0, 110), HEADER)
+		const width = if compact then RAIL else SIDEBAR
+		const small = size.X - width < 360
+		const reserved = if small then 201 else 245
+		style.Size = UDim2.fromOffset(reserved - 169, 24)
+		style.Position = UDim2.new(1, -reserved, 0, 13)
+		style.Text = if small then "F6" elseif Prefs.English() then "Style  F6" else "Стиль  F6"
+		appearance.Resize(size)
+		heading.Size = UDim2.fromOffset(math.clamp(size.X - width - reserved - 18, 0, 110), HEADER)
 		const stacked = has_nav and size.X - width < 620
 		const offset = if stacked then 34 else 0
 		nav.Position = if stacked then UDim2.fromOffset(width + 12, HEADER) else UDim2.fromOffset(width + 125, 12)
-		nav.Size = UDim2.fromOffset(math.max(0, size.X - width - (if stacked then 26 else 295)), 26)
+		nav.Size = UDim2.fromOffset(math.max(0, size.X - width - (if stacked then 26 else 378)), 26)
 		nav.Visible = has_nav and not collapsed
 		content.Position = UDim2.fromOffset(8, HEADER - 6 + offset)
 		content.Size = UDim2.new(1, -16, 1, -HEADER + 2 - offset)
@@ -242,16 +273,22 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		-- sync without firing a second resize or writing on every drag step.
 		Config.Set("window_width", size.X, true)
 		Config.Set("window_height", size.Y, true)
-		const narrow = size.X < 540
+		const narrow = size.X < 540 or Prefs.Extra.rail == true
+		if not collapsed then main.BackgroundTransparency = opacity() end
+		panel.BackgroundTransparency = if Prefs.Extra.finish == 3 then 0.56 elseif Prefs.Extra.finish == 1 then 0 else 0.06
 		-- Keep the expanded layout stable while the outer window animates.
-		const width = if narrow then 50 else SIDEBAR
+		const width = if narrow then RAIL else SIDEBAR
 		if not collapsed then bar.Size = UDim2.fromOffset(size.X, HEADER) end
 		panel.Size = UDim2.fromOffset(size.X - width - 6, size.Y - 12)
-		tabs.Size = UDim2.fromOffset(width - 16, size.Y - HEADER - 45)
+		const inset = if narrow then (RAIL - 34) / 2 else 8
+		tabs.Size = UDim2.fromOffset(width - 2*inset, size.Y - HEADER - 45)
 		if compact ~= narrow then
 			compact = narrow
 			panel.Position = UDim2.fromOffset(width, 6)
-			search.Size = UDim2.fromOffset(width - 16, 30)
+			badge.Position = UDim2.fromOffset(if narrow then (RAIL-36)/2 else 7,7)
+			tabs.Position = UDim2.fromOffset(inset,HEADER+39)
+			search.Position = UDim2.fromOffset(inset,HEADER)
+			search.Size = UDim2.fromOffset(width - 2*inset, 30)
 			brand.Visible = not narrow and not collapsed
 			prompt.Visible = not narrow
 			hint.Visible = not narrow
@@ -263,8 +300,9 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 			end
 		end
 		arrange_header(size)
-		on_layout(size)
+		on_layout(size, width)
 	end
+	Prefs.Watch(style, function() arrange_header(window.GetExpandedSize()) end)
 	layout(window.GetExpandedSize())
 	const function fit_preferred_size()
 		const size = Prefs.WindowSize()
@@ -298,7 +336,9 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		Navigation = nav,
 		Search = search,
 		Cursor = cursor,
+		Appearance = appearance,
 		SetSection = function(name: string, navigation: boolean)
+			appearance.Close()
 			if currentPage ~= name then
 				currentPage = name
 				heading.Text = Prefs.Text(name)

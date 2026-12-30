@@ -14,7 +14,7 @@ local function create(class)
 		ClassName = class,
 		Size = r.UDim2.new(),
 		AbsoluteSize = r.Vector2.zero,
-		MouseEnter = signal(), MouseLeave = signal(), Activated = signal(), Destroying = signal(),
+		MouseMoved = signal(), MouseEnter = signal(), MouseLeave = signal(), Activated = signal(), Destroying = signal(),
 		GetPropertyChangedSignal = function(self, key)
 			self[key .. "Changed"] = signal()
 			return self[key .. "Changed"]
@@ -23,20 +23,21 @@ local function create(class)
 	table.insert(nodes, node)
 	return node
 end
+local updates = {}
 local modules = {
 	["@s/library/features/scale"] = { Of = function() return 1 end },
 	["@s/library/features/home_layout"] = require("../../src/library/features/home_layout"),
-	["@s/library/preferences"] = { Text = tostring, Bind = noop, Watch = noop, Pins = {} },
-	["@s/library/features/metrics"] = { Bind = noop },
+	["@s/library/preferences"] = { English = function() return true end, Text = tostring, Bind = noop, Watch = noop, Pins = {} },
+	["@s/library/features/metrics"] = { Bind = function(graph,fn) graph.Sample = fn end },
 	["@s/utils/format"] = { FormatNum = tostring },
 	["@s/library/elements/digital_grid"] = create,
 	["@s/library/elements/smiley"] = function() return noop end,
-	["@s/library/motion"] = { Enabled = function() return false end, Button = noop },
+	["@s/library/motion"] = { Enabled = function() return false end, Button = noop, Play = function(o, _, g) o.Size = g.Size end },
 	["@s/library/elements/bee"] = create,
 	["@s/types"] = {},
-	["@s/core/config"] = { State = {}, Subscribe = noop, BindUpdate = noop },
+	["@s/core/config"] = { State = {}, Subscribe = noop, BindUpdate = function(_,id,cb) updates[id]=cb end },
 	["@s/library/utils"] = { AddBorder = create, AddCorner = noop, AddPadding = noop },
-	["@s/library/icons"] = {},
+	["@s/library/icons"] = require("../../src/library/icons"),
 	["@s/library/features/search/highlight"] = noop,
 	["@s/library/features/overview"] = { Bosses = {} },
 }
@@ -55,6 +56,32 @@ local cards = {}
 for _, node in nodes do
 	if node.Name then cards[node.Name] = node end
 end
+updates.home_field("Pine Tree Forest")
+local icon = cards.CurrentFieldIcon
+assert(icon.Image == "rbxassetid://2908769190" and cards.FieldFallback.Visible)
+icon.IsLoaded = true
+icon.IsLoadedChanged.fire()
+assert(not cards.FieldFallback.Visible)
+updates.home_field("Coconut Field")
+assert(icon.Image == "rbxassetid://2908769010")
+local hit = cards.InspectHistory
+hit.Parent.AbsolutePosition = r.Vector2.new(5, 0)
+hit.Parent.AbsoluteSize = r.Vector2.new(300, 81)
+local values = table.create(30,0)
+values[1],values[30] = 15,47
+cards.HoneyHistory.Sample(values)
+local function hasText(value)
+	for _, node in nodes do
+		if node.Parent == cards.HoneyHistory and node.Text == value then return true end
+	end
+	return false
+end
+hit.MouseMoved.fire(5)
+assert(hasText("15"))
+hit.MouseMoved.fire(305)
+assert(hasText("47"))
+hit.MouseLeave.fire()
+assert(hasText("↑ 47"))
 assert(cards.Overview.Size.X.Scale == 1, "Home must claim its width even before the first measurement")
 page.Frame.AbsoluteSize = r.Vector2.new(612, 0)
 page.Frame.AbsoluteSizeChanged.fire()

@@ -49,6 +49,13 @@ local function selectTheme(v,partial)
 	assert(bee.BeeTheme==(if v=="Custom" then "Standard" else v))
 	if tick and not partial then tick(1) end
 end
+selectTheme("Iris")
+assert(pin.TextColor3==C.fromHex("D1AAFF"))
+local swatch=button("PaletteSwatch")
+table.insert(nodes,swatch)
+screen.DescendantAdded.fire(swatch)
+selectTheme("Lagoon")
+assert(pin.TextColor3==C.fromHex("70F3D0") and swatch.BackgroundColor3==C.fromHex("223562"))
 selectTheme("Ultra Black")
 assert(pin.BackgroundColor3==C.fromHex("252525"))
 pin.BackgroundColor3=C.fromHex("283E6C")

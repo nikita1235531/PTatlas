@@ -151,7 +151,11 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		})
 	end
 
-	const hero = card(root, "Session", "202645", "483E97")
+	const hero = card(root, "Session", "192640", "5042A2")
+	const divider = block(hero, WHITE, 1)
+	divider.BackgroundTransparency = 0.85
+	divider.Position = UDim2.fromOffset(269,16)
+	divider.Size = UDim2.fromOffset(1,68)
 	const pattern = Grid(hero)
 	const shine = add_shine(hero)
 	const mark = DigitalBee(hero, 96)
@@ -217,12 +221,37 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	end
 	updateMood()
 	now.Destroying:Once(Config.Subscribe("autofarm", updateMood))
-	const field_icon = image(now, 10, 23, 24)
+	const fieldTile = block(now, Utils.ObjectColor, 8)
+	fieldTile.Position = UDim2.fromOffset(9,22)
+	fieldTile.Size = UDim2.fromOffset(28,28)
+	Utils.AddBorder(fieldTile, Utils.Line).Transparency = 0.4
+	const symbol = text(fieldTile, "", 0, 0, 28, 17)
+	symbol.Name = "FieldFallback"
+	symbol.Size = UDim2.fromScale(1,1)
+	symbol.TextXAlignment = Enum.TextXAlignment.Center
+	const field_icon = image(fieldTile,2,2,24)
+	field_icon.Name = "CurrentFieldIcon"
+	field_icon.ScaleType = Enum.ScaleType.Fit
+	const function showField()
+		symbol.Visible = not field_icon.IsLoaded or field_icon.Image == ""
+	end
+	field_icon:GetPropertyChangedSignal("IsLoaded"):Connect(showField)
+	const fallback = {
+		["Pine Tree Forest"]="🌲", ["Sunflower Field"]="🌻", ["Mushroom Field"]="🍄",
+		["Clover Field"]="🍀", ["Dandelion Field"]="🌼", ["Pumpkin Patch"]="🎃",
+		["Rose Field"]="🌹", ["Blue Flower Field"]="🪻", ["Bamboo Field"]="🎋",
+		["Pineapple Patch"]="🍍", ["Coconut Field"]="🥥", ["Pepper Patch"]="🌶",
+		["Spider Field"]="🕷", ["Stump Field"]="🪵", ["Strawberry Field"]="🍓",
+		["Cactus Field"]="🌵", ["Mountain Top Field"]="⛰",
+	}
 	const field = text(now, "—", 40, 19, 132, 11, true)
 	field.Size = UDim2.new(1, -154, 0, 16)
 	Config.BindUpdate(field, "home_field", function(value)
 		field.Text = tostring(value)
-		field_icon.Image = Icons.Fields[field.Text] or Icons.Fields.None
+		symbol.Text = fallback[field.Text] or "◇"
+		const asset = Icons.Fields[field.Text] or Icons.Fields.None
+		if field_icon.Image ~= asset then field_icon.Image = asset end
+		showField()
 	end)
 	const status = bind(text(now, "—", 40, 35, 108, 10), "home_status")
 	status.Size = UDim2.new(1, -154, 0, 15)
@@ -256,9 +285,9 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	text(bosses, "Boss Timers", 12, 7, 160, 13, true)
 	for i, boss in Overview.Bosses do
 		const y = 29 + 22 * (i - 1)
-		require("@s/library/elements/boss_icon")(bosses, i, 11, y + 2)
-		const bossTitle = text(bosses, boss[1], 32, y, 139, 12)
-		bossTitle.Size = UDim2.new(1, -127, 0, 16)
+		require("@s/library/elements/boss_icon")(bosses, i, 9, y - 2)
+		const bossTitle = text(bosses, boss[1], 36, y, 139, 12)
+		bossTitle.Size = UDim2.new(1, -131, 0, 16)
 		const value = bind(text(bosses, "—", 0, y, 80, 12, true), `home_boss_{i}`)
 		value.Position = UDim2.new(1, -92, 0, y)
 		value:GetPropertyChangedSignal("Text"):Connect(function()
@@ -277,7 +306,20 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		const zone = bind(text(pots, "", 0, y, 97, 11), `home_zone_{i}`)
 		zone.Position = UDim2.new(0.5, 0, 0, y)
 		zone.Size = UDim2.new(0.5, -65, 0, 15)
-		const growth = bind(text(pots, "", 0, y, 49, 11, true), `home_growth_{i}`)
+		const growth = text(pots, "", 0, y, 49, 11, true)
+		const meter = block(pots, Utils.ObjectLightColor, 1)
+		meter.Visible = false
+		meter.Position = UDim2.new(1,-55,0,y+16)
+		meter.Size = UDim2.fromOffset(44,2)
+		const progress = block(meter, Utils.Ice, 1)
+		Config.BindUpdate(growth, `home_growth_{i}`, function(value)
+			growth.Text = tostring(value)
+			const amount = tonumber(growth.Text:match("[%d.]+") or "")
+			meter.Visible = amount ~= nil
+			progress.Size = UDim2.fromScale(math.clamp((amount or 0) / 100,0,1),1)
+			progress.BackgroundColor3 = if amount and amount >= 100 then Color3.fromHex("82EAC5") else Utils.Ice
+			growth.TextColor3 = progress.BackgroundColor3
+		end)
 		growth.TextColor3 = Utils.Ice
 		growth.Position = UDim2.new(1, -60, 0, y)
 		growth.TextXAlignment = Enum.TextXAlignment.Right
@@ -305,6 +347,20 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		line.BackgroundTransparency = 0.9
 	end
 	const columns: {Frame} = {}
+	const legend = text(graph, "", 12, 120, 134, 10)
+	local selected: number? = nil
+	local samples: {number} = {}
+	local high = 0
+	const function inspect(slot: number?)
+		if slot ~= selected then
+			if selected then columns[selected].BackgroundTransparency = if selected == 30 then 0 else 0.26 end
+			if slot then columns[slot].BackgroundTransparency = 0 end
+		end
+		selected = slot
+		legend.Text = if slot then `−{(31-slot)*2} … {if slot == 30 then "0" else "−" .. tostring((30-slot)*2)} {if Prefs.English() then "min" else "мин"}` else Prefs.Text("2 min per bar")
+		peak.Text = if slot then FormatNum(samples[slot] or 0) else "↑ " .. FormatNum(high)
+		peak.TextColor3 = if slot then Utils.Ice else SUBTLE
+	end
 	for i = 1, 30 do
 		const bar = block(plot, WHITE, 2)
 		bar.AnchorPoint = Vector2.new(0, 1)
@@ -314,13 +370,40 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		tint(bar, if i == 30 then "A2FADB" else "ABB7FF", if i == 30 then "32BB9D" else "5961DC", true)
 		columns[i] = bar
 	end
-	text(graph, "2 min per bar", 12, 120, 127, 10)
+	-- A single hit surface covers short and empty columns as well as tall ones.
+	const hit = Instance.new("TextButton")
+	hit.Name = "InspectHistory"
+	hit.Text = ""
+	hit.BackgroundTransparency = 1
+	hit.Size = UDim2.fromScale(1,1)
+	hit.Parent = plot
+	local activation = 0
+	const function sample(x: number)
+		const width = plot.AbsoluteSize.X
+		if width > 0 then
+			const section = math.clamp(1 + math.floor((x - plot.AbsolutePosition.X) * 30 / width),1,30)
+			if section ~= selected then inspect(section) end
+		end
+	end
+	hit.MouseMoved:Connect(sample)
+	hit.MouseLeave:Connect(function() inspect(nil) end)
+	hit.Activated:Connect(function(input)
+		if not input or input.UserInputType ~= Enum.UserInputType.Touch then return end
+		sample(input.Position.X)
+		activation += 1
+		const token = activation
+		task.delay(2,function()
+			if peak.Parent and activation == token then inspect(nil) end
+		end)
+	end)
+	Prefs.Watch(legend, function() inspect(selected) end)
 	const latest = text(graph, "Now", 0, 120, 70, 10)
 	latest.Position = UDim2.new(1, -82, 0, 120)
 	latest.TextXAlignment = Enum.TextXAlignment.Right
 	Metrics.Bind(graph, function(values)
-		const high = math.max(table.unpack(values))
-		peak.Text = "↑ " .. FormatNum(high)
+		samples = values
+		high = math.max(table.unpack(values))
+		inspect(selected)
 		for i, value in values do
 			const h = math.max(1, math.round(81 * value / math.max(1, high)))
 			if columns[i].Size.Y.Offset ~= h then
@@ -405,6 +488,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		reset.Size = UDim2.fromOffset(dims.ResetWidth, 24)
 		graphTitle.Size = UDim2.fromOffset(dims.ChartTitle, 17)
 		const wide, height = dims.Wide, dims.Height
+		divider.Visible = wide
 		const body = height + 10
 		const left, right = dims.Left, dims.Right
 		const top = if wide then body else body + 332
