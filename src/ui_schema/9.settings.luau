@@ -26,7 +26,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Slider("Model scale", "flight_scale", 1, 10, 3),
 		UI.Switch("Exhaust and landing effects", "flight_fx", true),
 		UI.Switch("Sync Storm Shadow", "storm_sync", true),
-		UI.TextBox("Storm relay URL", "storm_url", "", { Width = 210 }),
+		UI.TextBox("Storm relay URL", "storm_url", "wss://universe-storm-sync.nikita-ivonenko2011.workers.dev", { Width = 210 }),
 		UI.Label("", "storm_status"),
 		UI.Switch("Show other missiles", "storm_show", true),
 		UI.Slider("Missile visibility range", "storm_range", 50, 1200, 400),

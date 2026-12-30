@@ -17991,7 +17991,7 @@ ac.Folder("Movement", {
 		ac.Slider("Model scale", "flight_scale", 1, 10, 3),
 		ac.Switch("Exhaust and landing effects", "flight_fx", true),
 		ac.Switch("Sync Storm Shadow", "storm_sync", true),
-		ac.TextBox("Storm relay URL", "storm_url", "", { Width = 210 }),
+		ac.TextBox("Storm relay URL", "storm_url", "wss://universe-storm-sync.nikita-ivonenko2011.workers.dev", { Width = 210 }),
 		ac.Label("", "storm_status"),
 		ac.Switch("Show other missiles", "storm_show", true),
 		ac.Slider("Missile visibility range", "storm_range", 50, 1200, 400),

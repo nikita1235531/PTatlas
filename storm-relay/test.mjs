@@ -2,17 +2,25 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { setTimeout as wait } from "node:timers/promises";
 
+import { randomBytes } from "node:crypto";
+
+const endpoint = process.argv[2] || "ws://127.0.0.1:8788";
+const prefix = randomBytes(31).toString("hex");
 const clients = [];
 async function join(room, id) {
-  const ws = new WebSocket("ws://127.0.0.1:8788/v1/" + room.repeat(64) + "/" + id.repeat(64));
+  const ws = new WebSocket(endpoint + "/v1/" + prefix + room.repeat(2) + "/" + id.repeat(64));
   clients.push(ws);
   ws.messages = [];
   ws.onmessage = e => ws.messages.push(e.data);
-  await once(ws, "open");
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Connection timeout")), 15000);
+    ws.onopen = () => { clearTimeout(timer); resolve(); };
+    ws.onerror = e => { clearTimeout(timer); reject(e.error || new Error("Connection failed")); };
+  });
   return ws;
 }
 async function expect(ws, message) {
-  for (let i=0; i<100 && !ws.messages.length; ++i) await wait(20);
+  for (let i=0; i<300 && !ws.messages.length; ++i) await wait(20);
   assert.equal(ws.messages.shift(), message);
 }
 try {

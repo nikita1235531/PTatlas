@@ -17,7 +17,9 @@ npx wrangler@4.92.0 login
 npx wrangler@4.92.0 deploy
 ```
 
-В выдаче deploy замените https:// на wss:// и скопируйте адрес целиком без пути. Всем игрокам нужен один и тот же адрес. В Settings включите Enable Websocket, Sync Storm Shadow и Show other missiles. Введите адрес в Storm relay URL. По умолчанию поле пустое и соединение отключено. Проверьте статус Connected. Чтобы отправить свой полёт, включите Storm Shadow model и выберите Storm Shadow. Войдите в один сервер Roblox с двух клиентов и проверьте взлёт и посадку по очереди.
+В выдаче deploy замените https:// на wss:// и скопируйте адрес целиком без пути. Всем игрокам нужен один и тот же адрес. В Settings включите Enable Websocket, Sync Storm Shadow и Show other missiles. Введите адрес в Storm relay URL. В сборке Universe адрес уже задан. Чтобы отключить синхронизацию, выключите Sync Storm Shadow. Проверьте статус Connected. Чтобы отправить свой полёт, включите Storm Shadow model и выберите Storm Shadow. Войдите в один сервер Roblox с двух клиентов и проверьте взлёт и посадку по очереди.
+
+Проверка опубликованной версии — `node test.mjs wss://<адрес-worker>`. Тест использует две случайные комнаты.
 
 ## Границы протокола
 
