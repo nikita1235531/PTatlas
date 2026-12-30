@@ -69,7 +69,26 @@ assert(run({})==false and state.FieldName=="Rose Field" and cfg.field=="Other")
 assert(table.concat(got,",")=="3,2,1")
 fly.Parent=nil
 assert(run({})==false)
-now+=4
+-- A flight gap must not release the scheduler to the ordinary farm.
+now+=5
+assert(run({})==false)
+fly.Parent=true
+fly.Position=V.new(64,2,0)
+function state.Humanoid:Move(dir)
+ state.Root.Position+=dir*self.WalkSpeed*0.1
+end
+now+=0.3
+assert(run({})==false and math.abs(state.Root.Position.X-64)<1.36)
+-- Same instance lands again before the old four-second cooldown.
+fly.Position=V.new(76,2,0)
+assert(run({})==false and math.abs(state.Root.Position.X-76)<1.36)
+-- No ping-pong to a static landing and no indefinite wait.
+now+=13
+assert(run({}))
+fly.Position=V.new(87,2,0)
+now+=1
+assert(run({})==false)
+dark=false
 assert(run({}))
 state.Task1={Name="fireflies"}
 cfg.fireflies=false
