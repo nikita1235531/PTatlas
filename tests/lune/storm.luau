@@ -48,9 +48,9 @@ function run:UnbindFromRenderStep(key)
 	assert(key==binding)
 	render,binding=nil,nil
 end
-local loaded
+local loaded,failed
 local modules={
-	["@s/movement/storm_mesh"]={Scale=asset.Scale,Get=function() return loaded end},
+	["@s/movement/storm_mesh"]={Scale=asset.Scale,Preload=function() end,Get=function() return loaded,failed end},
 	["@s/services"]={RunService=run},
 }
 local fallback
@@ -85,6 +85,21 @@ floating.Adornee={IsDescendantOf=function(_,model) return model==character end}
 other.Adornee={IsDescendantOf=function() return false end}
 local gui={DescendantAdded=signal(),DescendantRemoving=signal(),GetDescendants=function() return {floating,other} end}
 modules["@s/services"].LocalPlayer={FindFirstChildOfClass=function() return gui end}
+local config={flight_model="Storm Shadow",flight_scale=3}
+local pending=begin(character,r.Vector3.zero,r.Vector3.xAxis,config)
+pending.Move(r.Vector3.xAxis,0.01)
+assert(not fallback and not render and body.LocalTransparencyModifier==0.25)
+pending.Close()
+loaded=model
+pending.Move(r.Vector3.xAxis,0.01)
+assert(not model.Parent and not render)
+loaded=nil
+pending=begin(character,r.Vector3.zero,r.Vector3.xAxis,config)
+loaded=model
+pending.Move(r.Vector3.xAxis,0.01)
+assert(model.Parent and not fallback and model.frame.Position==r.Vector3.xAxis)
+pending.Close()
+assert(not model.Parent and body.LocalTransparencyModifier==0.25)
 for _,delta in {r.Vector3.new(10,6,-3),r.Vector3.yAxis} do
 	local flight=begin(character,r.Vector3.zero,delta)
 	assert(not floating.Enabled and other.Enabled)
@@ -95,10 +110,7 @@ for _,delta in {r.Vector3.new(10,6,-3),r.Vector3.yAxis} do
 	assert(not meter.Enabled and not off.Enabled)
 	meter.Enabled=true
 	assert(body.LocalTransparencyModifier==1 and face.LocalTransparencyModifier==1)
-	if not loaded then
-		assert(fallback.Parent and fallback.scale==3)
-		loaded=model
-	end
+	assert(model.Parent and not fallback)
 	flight.Hide(hat)
 	body.LocalTransparencyModifier,face.LocalTransparencyModifier,hat.LocalTransparencyModifier=0,0,0
 	render()
@@ -108,7 +120,7 @@ for _,delta in {r.Vector3.new(10,6,-3),r.Vector3.yAxis} do
 	render()
 	assert(hat.LocalTransparencyModifier==0.1)
 	flight.Move(delta,0.2)
-	assert(not fallback.Parent and model.Parent and model.frame.LookVector:Dot(delta.Unit)>0.999)
+	assert(not fallback and model.Parent and model.frame.LookVector:Dot(delta.Unit)>0.999)
 	local stale=render
 	flight.Close()
 	flight.Close()
@@ -122,7 +134,11 @@ print("Storm Shadow geometry, triple scale, camera overrides, accessories and av
 for _,mode in {"Glider","Delta","Storm Shadow"} do
 	for _,size in {1,10,3} do
 		local flight=begin(character,r.Vector3.zero,r.Vector3.xAxis,{flight_model=mode,flight_scale=size})
-		assert(fallback.Parent and fallback.scale==size)
+		if mode=="Storm Shadow" then
+			assert(not fallback.Parent and model.Parent and model.Size==r.Vector3.new(2,1,8)*size)
+		else
+			assert(fallback.Parent and fallback.scale==size)
+		end
 		flight.Move(r.Vector3.xAxis,0.4)
 		if mode=="Storm Shadow" then
 			assert(model.Parent and model.Size==r.Vector3.new(2,1,8)*size)
@@ -134,5 +150,12 @@ for _,mode in {"Glider","Delta","Storm Shadow"} do
 	end
 end
 print("Alternate aircraft, deploy phase, scale reset and cleanup passed")
+
+loaded,failed=nil,true
+local flight=begin(character,r.Vector3.zero,r.Vector3.xAxis,config)
+assert(fallback.Parent and not model.Parent)
+flight.Close()
+assert(not fallback.Parent and body.LocalTransparencyModifier==0.25)
+print("Storm first frame, pending load, cancellation and unavailable mesh passed")
 local preview=begin(nil,nil,nil,{previewOnly=true,size=2})
 assert(preview.scale==2 and preview.PrimaryPart.Anchored and not preview.PrimaryPart.CanCollide)

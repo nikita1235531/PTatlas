@@ -13390,34 +13390,37 @@ for al=0,ab.Vertices-1 do
 	end
 end
 
-local af, ag = false
-local function ah()
+local af, ag, ah = false, false
+local function ai()
 	if af then return end
 	af = true
 	task.spawn(function()
-		local ai, aj = pcall(function()
-			local ai = game:GetService"AssetService"
-local aj = select(1, ai:CreateEditableMesh(), "Mesh unavailable")
-ae(aj, ad(ab.Mesh))
-			local al = ai:CreateMeshPartAsync(Content.fromObject(aj), {CollisionFidelity=Enum.CollisionFidelity.Box})
-			al.Size = al.Size * ac
-			al.Name = "Storm Shadow Ukraine"
-			al.Anchored, al.CanCollide, al.CanTouch, al.CanQuery = true,false,false,false
-			al.CastShadow = false
-			al.Material = Enum.Material.SmoothPlastic
-			local am = pcall(function()
-				local am = Vector2.new(512,512)
-				local an = ai:CreateEditableImage{Size=am}
-an:WritePixelsBuffer(Vector2.zero,am,ad(ab.Pixels))
-				al.TextureContent = Content.fromObject(an)
+		local aj, al = pcall(function()
+			local aj = game:GetService"AssetService"
+local al = select(1, aj:CreateEditableMesh(), "Mesh unavailable")
+ae(al, ad(ab.Mesh))
+			local am = aj:CreateMeshPartAsync(Content.fromObject(al), {CollisionFidelity=Enum.CollisionFidelity.Box})
+			am.Size = am.Size * ac
+			am.Name = "Storm Shadow Ukraine"
+			am.Anchored, am.CanCollide, am.CanTouch, am.CanQuery = true,false,false,false
+			am.CastShadow = false
+			am.Material = Enum.Material.SmoothPlastic
+			local an = pcall(function()
+				local an = Vector2.new(512,512)
+				local ao = aj:CreateEditableImage{Size=an}
+ao:WritePixelsBuffer(Vector2.zero,an,ad(ab.Pixels))
+				am.TextureContent = Content.fromObject(ao)
 			end)
-			al.Color = if am then Color3.new(1,1,1) else Color3.fromRGB(105,119,122)
-			ag = al
+			am.Color = if an then Color3.new(1,1,1) else Color3.fromRGB(105,119,122)
+			ah = am
 		end)
-		if not ai then warn("Storm Shadow: using simplified model",aj) end
+		if not aj then
+			ag = true
+			warn("Storm Shadow: using simplified model",al)
+		end
 	end)
 end
-return { Preload=ah, Get=function() return ag end, Fill=ae, Scale=ac }
+return { Preload=ai, Get=function() return ah, ag end, Fill=ae, Scale=ac }
 end a.bm=function()local ab=a.cache.bm if not ab then ab={c=aa()}a.cache.bm=ab end return ab.c end end do local function aa()
 local ab = a.bm()
 local ac = a.a()
@@ -13477,154 +13480,173 @@ al.Name = "Universe Storm Shadow"
 end
 
 local aj
-return function(al, am, an, ao)
-	if ao and ao.previewOnly then
-		local b,c=ai(1)
-		for d,e in c do
-			local f=CFrame.new(e.side*0.46,0.38,-0.95)*CFrame.Angles(0,-e.side*0.19,0)
-			e.wing.CFrame=f*CFrame.new(e.side*1.56,0,0)
-			e.tip.CFrame=f*CFrame.new(e.side*3.12,0,0)
+local function al(am, an, ao, b)
+	if b and b.previewOnly then
+		local c,d=ai(1)
+		for e,f in d do
+			local g=CFrame.new(f.side*0.46,0.38,-0.95)*CFrame.Angles(0,-f.side*0.19,0)
+			f.wing.CFrame=g*CFrame.new(f.side*1.56,0,0)
+			f.tip.CFrame=g*CFrame.new(f.side*3.12,0,0)
 		end
-		b:ScaleTo(ao.size)
-		return b
+		c:ScaleTo(b.size)
+		return c
 	end
-	if an.Magnitude < 0.01 then return nil end
-	local b=ao and ao.flight_model or "Storm Shadow"
-	ae=math.clamp(ao and ao.flight_scale or ab.Scale,1,10)
-	local c = if ao then nil else ab.Get()
-	local d=ao and ao.flight_cam and workspace.CurrentCamera
-	local e,f
-	if d then e,f=d.CameraType,d.CFrame end
-	local g
-	if not c then
+	if ao.Magnitude < 0.01 then return nil end
+	local c=b and b.flight_model or "Storm Shadow"
+	ae=math.clamp(b and b.flight_scale or ab.Scale,1,10)
+	local d
+	if c=="Storm Shadow" then
+		ab.Preload()
+		local e, f = ab.Get()
+		if not e and not f then
+
+local h ,g= false
+			return {
+				Move=function(i,j)
+					if h then return end
+					if g then g.Move(i,j) return end
+					local k, l = ab.Get()
+					if k or l then
+						g = al(am,i,ao,b)
+					end
+				end,
+				Hide=function(i)
+					if g and not h then g.Hide(i) end
+				end,
+				Close=function()
+					h = true
+					if g then g.Close() end
+				end,
+			}
+		end
+		d = e
+		if d then
+			aj=aj or d.Size/ab.Scale
+			d.Size=aj*ae
+		end
+	end
+	local e=b and b.flight_cam and workspace.CurrentCamera
+	local f,g
+	if e then f,g=e.CameraType,e.CFrame end
+	local h
+	if not d then
 		if not ag then ag,ah=ai(ae) end
 		ag:ScaleTo(ae)
-		for h,i in ah do
-			local j=if b=="Glider" then 5 elseif b=="Delta" then 3.8 else 3.12
-			i.width=j
-			i.wing.Size=Vector3.new(j,0.11,if b=="Delta" then 2.2 else 0.72)*ae
+		for i,j in ah do
+			local k=if c=="Glider" then 5 elseif c=="Delta" then 3.8 else 3.12
+			j.width=k
+			j.wing.Size=Vector3.new(k,0.11,if c=="Delta" then 2.2 else 0.72)*ae
 		end
-		c = ag
+		d = ag
 	end
-	local h = if math.abs(an.Unit.Y)>0.99 then Vector3.zAxis else Vector3.yAxis
-	local i = CFrame.lookAt(Vector3.zero,an.Unit,h)
-	local j = {}
+	local i = if math.abs(ao.Unit.Y)>0.99 then Vector3.zAxis else Vector3.yAxis
+	local j = CFrame.lookAt(Vector3.zero,ao.Unit,i)
 	local k = {}
-	local l,m
-	local n, o = 0,false
-	local p, q = false
-local function r(s)
-		if o then return end
-		if s:IsA"SurfaceGui"or s:IsA"BillboardGui"then
-			if k[s] == nil then k[s] = s.Enabled end
-			s.Enabled = false
-		elseif s:IsA"BasePart"or s:IsA"Decal"then
-			if j[s] == nil then j[s] = s.LocalTransparencyModifier end
-			s.LocalTransparencyModifier = 1
+	local l = {}
+	local m,n
+	local o, p = 0,false
+	local q, r = false
+local function s(t)
+		if p then return end
+		if t:IsA"SurfaceGui"or t:IsA"BillboardGui"then
+			if l[t] == nil then l[t] = t.Enabled end
+			t.Enabled = false
+		elseif t:IsA"BasePart"or t:IsA"Decal"then
+			if k[t] == nil then k[t] = t.LocalTransparencyModifier end
+			t.LocalTransparencyModifier = 1
 		end
-	end
-	local function s(t)
-		if o or not (t:IsA"SurfaceGui"or t:IsA"BillboardGui") then return end
-		if t.Adornee and t.Adornee:IsDescendantOf(al) then r(t) end
 	end
 	local function t(u)
-		if k[u] ~= nil then
-			local v = k[u]
-			k[u] = nil
-			pcall(function() u.Enabled = v end)
+		if p or not (u:IsA"SurfaceGui"or u:IsA"BillboardGui") then return end
+		if u.Adornee and u.Adornee:IsDescendantOf(am) then s(u) end
+	end
+	local function u(v)
+		if l[v] ~= nil then
+			local w = l[v]
+			l[v] = nil
+			pcall(function() v.Enabled = w end)
 			return
 		end
-		local v = j[u]
-		if v == nil then return end
-		j[u] = nil
-		pcall(function() u.LocalTransparencyModifier = v end)
-	end
-	local function u()
-		if o then return end
-
-for v in j do
-			if v.LocalTransparencyModifier ~= 1 then v.LocalTransparencyModifier = 1 end
-		end
-		for v in k do
-			if v.Enabled then v.Enabled = false end
-		end
+		local w = k[v]
+		if w == nil then return end
+		k[v] = nil
+		pcall(function() v.LocalTransparencyModifier = w end)
 	end
 	local function v()
-		if o then return end
-		o = true
-		if g then g:Destroy() end
-		if d and d.Parent then d.CameraType=e d.CFrame=f end
-		if p then ad:UnbindFromRenderStep(af) end
-		if q then q:Disconnect() end
-		if l then l:Disconnect() end
-		if m then m:Disconnect() end
-		c.Parent = nil
-		for w in j do t(w) end
-		for w in k do t(w) end
+		if p then return end
+
+for w in k do
+			if w.LocalTransparencyModifier ~= 1 then w.LocalTransparencyModifier = 1 end
+		end
+		for w in l do
+			if w.Enabled then w.Enabled = false end
+		end
 	end
-	local function w(x,y)
-		n+=y
-		local z=if ao then math.sin(n*1.7)*0.12 else 0
-		local A = CFrame.new(x) * i * CFrame.Angles(0,0,z)
-		if d and d.Parent then
-			d.CameraType=Enum.CameraType.Scriptable
-			local B=A:PointToWorldSpace(Vector3.new(2,3,10)*ae)
-			d.CFrame=d.CFrame:Lerp(CFrame.lookAt(B,x+an.Unit*ae),1-math.exp(-7*y))
+	local function w()
+		if p then return end
+		p = true
+		if h then h:Destroy() end
+		if e and e.Parent then e.CameraType=f e.CFrame=g end
+		if q then ad:UnbindFromRenderStep(af) end
+		if r then r:Disconnect() end
+		if m then m:Disconnect() end
+		if n then n:Disconnect() end
+		d.Parent = nil
+		for x in k do u(x) end
+		for x in l do u(x) end
+	end
+	local function x(y,z)
+		o+=z
+		local A=if b then math.sin(o*1.7)*0.12 else 0
+		local B = CFrame.new(y) * j * CFrame.Angles(0,0,A)
+		if e and e.Parent then
+			e.CameraType=Enum.CameraType.Scriptable
+			local C=B:PointToWorldSpace(Vector3.new(2,3,10)*ae)
+			e.CFrame=e.CFrame:Lerp(CFrame.lookAt(C,y+ao.Unit*ae),1-math.exp(-7*z))
 		end
-		local B = b=="Storm Shadow" and (not ao or n>=0.32) and ab.Get()
-		if B and c ~= B then
-			c.Parent = nil
-			c = B
-			if ao then
-				aj=aj or B.Size/ab.Scale
-				B.Size=aj*ae
-			end
-			c:PivotTo(A)
-			c.Parent = workspace
-		else
-			c:PivotTo(A)
-		end
-		if ao and ao.flight_fx then
-			if not g then
-				g=Instance.new"Attachment"
-g.Position=Vector3.new(0,0,3.55*ae)
-				local C=Instance.new("Fire",g)
+		d:PivotTo(B)
+		if b and b.flight_fx then
+			if not h then
+				h=Instance.new"Attachment"
+h.Position=Vector3.new(0,0,3.55*ae)
+				local C=Instance.new("Fire",h)
 				C.Size=1.4*ae
 				C.Heat=0
-				local D=Instance.new("Smoke",g)
+				local D=Instance.new("Smoke",h)
 				D.Opacity=0.28
 				D.Size=1.25*ae
 				D.RiseVelocity=1
 			end
-			g.Parent=if c==ag then ag.PrimaryPart else c
+			h.Parent=if d==ag then ag.PrimaryPart else d
 		end
-		if c == ag then
-			local C = (if b=="Delta" then 0.75 elseif b=="Glider" then 0.04 else 0.19) + 1.28 * math.max(0,1-n/0.32)^2
+		if d == ag then
+			local C = (if c=="Delta" then 0.75 elseif c=="Glider" then 0.04 else 0.19) + 1.28 * math.max(0,1-o/0.32)^2
 			for D,E in ah do
 				local F = E.side
-				local G = A * CFrame.new(F*0.46*ae,0.38*ae,-0.95*ae) * CFrame.Angles(0,-F*C,0)
+				local G = B * CFrame.new(F*0.46*ae,0.38*ae,-0.95*ae) * CFrame.Angles(0,-F*C,0)
 				E.wing.CFrame = G * CFrame.new(F*E.width*0.5*ae,0,0)
 				E.tip.CFrame = G * CFrame.new(F*E.width*ae,0,0)
 			end
 		end
 	end
-	local x, y = pcall(function()
-		w(am,0)
-		for x,y in al:GetDescendants() do r(y) end
-		q = al.DescendantRemoving:Connect(t)
-		local x=ac.LocalPlayer and ac.LocalPlayer:FindFirstChildOfClass"PlayerGui"
-if x then
-			for y,z in x:GetDescendants() do s(z) end
-			l=x.DescendantAdded:Connect(s)
-			m=x.DescendantRemoving:Connect(t)
+	local y, z = pcall(function()
+		x(an,0)
+		for y,z in am:GetDescendants() do s(z) end
+		r = am.DescendantRemoving:Connect(u)
+		local y=ac.LocalPlayer and ac.LocalPlayer:FindFirstChildOfClass"PlayerGui"
+if y then
+			for z,A in y:GetDescendants() do t(A) end
+			m=y.DescendantAdded:Connect(t)
+			n=y.DescendantRemoving:Connect(u)
 		end
-		ad:BindToRenderStep(af, Enum.RenderPriority.Last.Value, u)
-		p = true
-		c.Parent = workspace
+		ad:BindToRenderStep(af, Enum.RenderPriority.Last.Value, v)
+		q = true
+		d.Parent = workspace
 	end)
-	if not x then v() error(y) end
-	return { Move=w, Hide=r, Close=v }
+	if not y then w() error(z) end
+	return { Move=x, Hide=s, Close=w }
 end
+return al
 end a.bn=function()local ab=a.cache.bn if not ab then ab={c=aa()}a.cache.bn=ab end return ab.c end end do local function aa()
 
 local ab = game:GetService"Debris"

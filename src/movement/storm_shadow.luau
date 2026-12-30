@@ -56,7 +56,7 @@ local function build(scale)
 end
 
 local meshSize
-return function(character, origin, delta, options)
+local function begin(character, origin, delta, options)
 	if options and options.previewOnly then
 		local model,parts=build(1)
 		for _,item in parts do
@@ -70,7 +70,38 @@ return function(character, origin, delta, options)
 	if delta.Magnitude < 0.01 then return nil end
 	local mode=options and options.flight_model or "Storm Shadow"
 	scale=math.clamp(options and options.flight_scale or Asset.Scale,1,10)
-	local visual = if options then nil else Asset.Get()
+	local visual
+	if mode=="Storm Shadow" then
+		Asset.Preload()
+		local loaded, failed = Asset.Get()
+		if not loaded and not failed then
+			-- Keep the avatar visible while the mesh is being prepared. No
+			-- background callback can attach a visual after the flight ends.
+			local active, cancelled = nil, false
+			return {
+				Move=function(pos,dt)
+					if cancelled then return end
+					if active then active.Move(pos,dt) return end
+					local ready, unavailable = Asset.Get()
+					if ready or unavailable then
+						active = begin(character,pos,delta,options)
+					end
+				end,
+				Hide=function(part)
+					if active and not cancelled then active.Hide(part) end
+				end,
+				Close=function()
+					cancelled = true
+					if active then active.Close() end
+				end,
+			}
+		end
+		visual = loaded
+		if visual then
+			meshSize=meshSize or visual.Size/Asset.Scale
+			visual.Size=meshSize*scale
+		end
+	end
 	local camera=options and options.flight_cam and workspace.CurrentCamera
 	local oldType,oldFrame
 	if camera then oldType,oldFrame=camera.CameraType,camera.CFrame end
@@ -150,19 +181,7 @@ return function(character, origin, delta, options)
 			local eye=frame:PointToWorldSpace(Vector3.new(2,3,10)*scale)
 			camera.CFrame=camera.CFrame:Lerp(CFrame.lookAt(eye,pos+delta.Unit*scale),1-math.exp(-7*dt))
 		end
-		local loaded = mode=="Storm Shadow" and (not options or elapsed>=0.32) and Asset.Get()
-		if loaded and visual ~= loaded then
-			visual.Parent = nil
-			visual = loaded
-			if options then
-				meshSize=meshSize or loaded.Size/Asset.Scale
-				loaded.Size=meshSize*scale
-			end
-			visual:PivotTo(frame)
-			visual.Parent = workspace
-		else
-			visual:PivotTo(frame)
-		end
+		visual:PivotTo(frame)
 		if options and options.flight_fx then
 			if not fx then
 				fx=Instance.new("Attachment")
@@ -204,3 +223,4 @@ return function(character, origin, delta, options)
 	if not ok then close() error(err) end
 	return { Move=update, Hide=hide, Close=close }
 end
+return begin

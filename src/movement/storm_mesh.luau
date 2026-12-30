@@ -26,7 +26,7 @@ local function fill(mesh, bytes)
 	end
 end
 
-local started, part = false, nil
+local started, failed, part = false, false, nil
 local function preload()
 	if started then return end
 	started = true
@@ -50,7 +50,10 @@ local function preload()
 			result.Color = if textured then Color3.new(1,1,1) else Color3.fromRGB(105,119,122)
 			part = result
 		end)
-		if not ok then warn("Storm Shadow: using simplified model",err) end
+		if not ok then
+			failed = true
+			warn("Storm Shadow: using simplified model",err)
+		end
 	end)
 end
-return { Preload=preload, Get=function() return part end, Fill=fill, Scale=scale }
+return { Preload=preload, Get=function() return part, failed end, Fill=fill, Scale=scale }
