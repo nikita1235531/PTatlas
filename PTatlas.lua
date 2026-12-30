@@ -23018,145 +23018,219 @@ local ae = a.n()
 local af = a.R()
 local ag = 35
 local ah = a.a()
-.UserInputService
+local ai = ah.UserInputService
 
-return function(ai, aj, ak)
-	local al = ab.State
-	local am = Instance.new"Frame"	am.BackgroundTransparency = 1
-	am.Parent = aj.Box
-	local an = if ak then "token_order" else "farm_order"
-	local function ao(ap, aq, ar, as, at)
-		local au = Instance.new"TextButton"
-au.Position = UDim2.new(if ar < 0 then 1 else 0, ar, 0, 0)
-		au.Size = UDim2.new(if as <= 0 then 1 else 0, as, 1, 0)
-		au.BackgroundTransparency = 1
-		au.Font = Enum.Font.BuilderSansMedium
-		au.TextSize = 13
-		au.TextColor3 = if at then ae.Ice else ae.Text
-		au.TextTruncate = Enum.TextTruncate.AtEnd
-		au.Text = aq
-		au.Parent = ap
-		if at then au.Activated:Connect(at) end
-		return au
+return function(aj, ak, al)
+	local am = ab.State
+	local an = Instance.new"Frame"
+an.BackgroundTransparency = 1
+	an.Parent = ak.Box
+	local ao = if al then "token_order" else "farm_order"
+	local function ap(aq, ar, as, at, au)
+		local av = Instance.new"TextButton"
+av.Position = UDim2.new(if as < 0 then 1 else 0, as, 0, 0)
+		av.Size = UDim2.new(if at <= 0 then 1 else 0, at, 1, 0)
+		av.BackgroundTransparency = 1
+		av.Font = Enum.Font.BuilderSansMedium
+		av.TextSize = 13
+		av.TextColor3 = if au then ae.Ice else ae.Text
+		av.TextTruncate = Enum.TextTruncate.AtEnd
+		av.Text = ar
+		av.Parent = aq
+		if au then av.Activated:Connect(au) end
+		return av
 	end
-	local ap
-	local function aq()
-		ap = nil
-		am:ClearAllChildren()
-		local ar = if ak then ac.Tokens(al) else ac.Farm(al.farm_order)
-		local as, at = {}, {}
-		for au, av in ar do
-			if ak or ac.Visible(al, av) then table.insert(as, av) end
+	local aq
+	local function ar(as, at, au, av)
+		local aw = as.UserInputType == Enum.UserInputType.Touch
+		if aq or (not aw and as.UserInputType ~= Enum.UserInputType.MouseButton1) then return end
+		local ax = at[au]
+		local ay = ax.AbsoluteSize.Y / 30
+		if ay <= 0 or #at < 2 then return end
+
+if aw and as.Position.X - ax.AbsolutePosition.X > 36 * ay then return end
+		local az = an:FindFirstAncestorWhichIsA"ScrollingFrame"
+local aA, aB = as.Position.Y, an.AbsolutePosition.Y
+		local aC, aD, aE = aA, au, false
+		local aF = ax.Position.Y.Offset
+		local aG, aH = ax.ZIndex, ax.BackgroundColor3
+		local aI = {}
+		local function aJ(aK)
+			for aL, aM in at do
+				local aN = aL
+				if aL > au and aL <= aK then aN -= 1 end
+				if aL < au and aL >= aK then aN += 1 end
+				aM.Position = UDim2.fromOffset(0, aF + (aN - au) * ag)
+			end
 		end
-		aj.SetCount(#as)
-		local au = 0
-		local function av()
-			local aw = Instance.new"Frame"
-aw.Size = UDim2.new(1, 0, 0, 30)
-			aw.Position = UDim2.fromOffset(0, au)
-			aw.BorderSizePixel = 0
-			aw.BackgroundColor3 = ae.ObjectColor
-			ae.AddCorner(aw, 8)
-			aw.Parent = am
-			au += ag
-			return aw
+		local function aK(aL)
+			local aM = aC - aA
+			if not aE then
+				if math.abs(aM) < 4 then return end
+				aE = true
+				ax.ZIndex = aG + 2
+				ax.BackgroundColor3 = ae.ObjectLightColor
+			end
+			local aN = aB + aF * ay + 15 * ay + aM
+			if az and aL > 0 then
+				local aO, aP = az.AbsolutePosition.Y, az.AbsoluteWindowSize.Y
+				local aQ = math.min(32, aP / 3)
+				if aQ > 0 then
+					local aR = math.clamp((aN - aO - aP + aQ) / aQ, 0, 1)
+						- math.clamp((aO + aQ - aN) / aQ, 0, 1)
+					if aR ~= 0 then
+						local aS = az.CanvasPosition
+						local c = math.max(0, az.AbsoluteCanvasSize.Y - aP)
+						az.CanvasPosition = Vector2.new(aS.X, math.clamp(aS.Y + aR * 420 * math.min(aL, 0.05), 0, c))
+					end
+				end
+			end
+			local aO = math.clamp((aM + aB - an.AbsolutePosition.Y) / ay,
+				(1 - au) * ag, (#at - au) * ag)
+			local aP = au + math.round(aO / ag)
+			if aP ~= aD then
+				aD = aP
+				aJ(aD)
+			end
+			ax.Position = UDim2.fromOffset(0, aF + aO)
 		end
-		if ak then
-			for aw, ax in ad.Choices do at[ax.Name] = ax.Icon end
-			local aw = av()
-			local ax = ao(aw, "  " .. af.Text"Add Tokens", 0, 0, function()
+		local function aL(aM)
+			for aN, aO in aI do aO:Disconnect() end
+			aq = nil
+			if aE and ax.Parent then
+				ax.ZIndex, ax.BackgroundColor3 = aG, aH
+				aJ(if aM then aD else au)
+				if aM then av(au, aD) end
+			end
+		end
+		aq = function() aL(false) end
+		aI[1] = ai.InputChanged:Connect(function(aM)
+			if (aw and aM == as) or (not aw and aM.UserInputType == Enum.UserInputType.MouseMovement) then
+				aC = aM.Position.Y
+			end
+		end)
+		aI[2] = ai.InputEnded:Connect(function(aM)
+			if (aw and aM == as) or (not aw and aM.UserInputType == Enum.UserInputType.MouseButton1) then
+				aC = aM.Position.Y
+				aK(0)
+				aL(aM.UserInputState ~= Enum.UserInputState.Cancel)
+			end
+		end)
+		aI[3] = ai.WindowFocusReleased:Connect(aq)
+		aI[4] = ah.RunService.RenderStepped:Connect(function(aM)
+			if not an.Parent or (az and not az.Visible) then aL(false) else aK(aM) end
+		end)
+	end
+	an.Destroying:Once(function() if aq then aq() end end)
+	local function as()
+		if aq then aq() end
+		an:ClearAllChildren()
+		local at = if al then ac.Tokens(am) else ac.Farm(am.farm_order)
+		local au, av = {}, {}
+		for aw, ax in at do
+			if al or ac.Visible(am, ax) then table.insert(au, ax) end
+		end
+		ak.SetCount(#au)
+		local aw = 0
+		local function ax()
+			local ay = Instance.new"Frame"
+ay.Size = UDim2.new(1, 0, 0, 30)
+			ay.Position = UDim2.fromOffset(0, aw)
+			ay.BorderSizePixel = 0
+			ay.BackgroundColor3 = ae.ObjectColor
+			ae.AddCorner(ay, 8)
+			ay.Parent = an
+			aw += ag
+			return ay
+		end
+		if al then
+			for ay, az in ad.Choices do av[az.Name] = az.Icon end
+			local ay = ax()
+			local az = ap(ay, "  " .. af.Text"Add Tokens", 0, 0, function()
 				ab.RunAction"priority_tokens_open"
 end)
-			ax.TextXAlignment = Enum.TextXAlignment.Left
-			local ay = Instance.new"TextLabel"
-ay.BackgroundTransparency = 1
-			ay.Position = UDim2.new(1, -87, 0, 0)
-			ay.Size = UDim2.new(0, 85, 1, 0)
-			ay.Font = Enum.Font.BuilderSansBold
-			ay.TextSize = 12
-			ay.TextColor3 = ae.Text
-			ay.Text = #as .. " / " .. #ad.Choices .. "   ▾"
-			ay.Parent = ax
-			for az = 1, math.min(3, #as) do
-				local aA = Instance.new"ImageLabel"
-aA.Size = UDim2.fromOffset(18, 18)
-				aA.Position = UDim2.new(1, -87- 17 * az, 0, 6)
-				aA.BackgroundTransparency = 1
-				aA.Image = at[as[az] ] or ""
-				aA.Parent = ax
+			az.TextXAlignment = Enum.TextXAlignment.Left
+			local aA = Instance.new"TextLabel"
+aA.BackgroundTransparency = 1
+			aA.Position = UDim2.new(1, -87, 0, 0)
+			aA.Size = UDim2.new(0, 85, 1, 0)
+			aA.Font = Enum.Font.BuilderSansBold
+			aA.TextSize = 12
+			aA.TextColor3 = ae.Text
+			aA.Text = #au .. " / " .. #ad.Choices .. "   ▾"
+			aA.Parent = az
+			for aB = 1, math.min(3, #au) do
+				local aC = Instance.new"ImageLabel"
+aC.Size = UDim2.fromOffset(18, 18)
+				aC.Position = UDim2.new(1, -87- 17 * aB, 0, 6)
+				aC.BackgroundTransparency = 1
+				aC.Image = av[au[aB] ] or ""
+				aC.Parent = az
 			end
 		end
-		local function aw(ax, ay)
-			if not as[ay] or ax == ay then return end
-			local az, aA = table.find(ar, as[ax]), table.find(ar, as[ay])
-			table.insert(ar, aA, table.remove(ar, az))
-			ab.Set(an, table.concat(ar, "|"))
+		local function ay(az, aA)
+			if not au[aA] or az == aA then return end
+			local aB, aC = table.find(at, au[az]), table.find(at, au[aA])
+			table.insert(at, aC, table.remove(at, aB))
+			ab.Set(ao, table.concat(at, "|"))
 		end
-		for ax, ay in as do
-			local az = av()
-			local aA = ao(az, "⠿ " .. ax, 0, 36)
-			aA.TextColor3 = if ax == 1 then ae.Ice else ae.Lilac
-			if ax == 1 then ae.AddBorder(az, ae.Ice).Transparency = 0.62 end
-			aA.InputBegan:Connect(function(aB)
-				if aB.UserInputType == Enum.UserInputType.MouseButton1 or aB.UserInputType == Enum.UserInputType.Touch then
-					az.BackgroundColor3 = ae.ObjectLightColor
-					ap = { aB, az, function(aC) aw(ax, math.clamp(ax + math.round(aC / ag), 1, #as)) end, aB.Position.Y }
-				end
-			end)
-			if ak then
-				local aB = Instance.new"ImageLabel"
-aB.Size = UDim2.fromOffset(19, 19)
-				aB.Position = UDim2.fromOffset(36, 5)
-				aB.BackgroundTransparency = 1
-				aB.Image = at[ay] or ("rbxassetid://" .. (ay:match"^#(%d+)$"or "0"))
-				aB.Parent = az
+		local az = {}
+		for aA, aB in au do
+			local aC = ax()
+			az[aA] = aC
+			local aD = ap(aC, "⠿ " .. aA, 0, 36)
+			aD.TextColor3 = if aA == 1 then ae.Ice else ae.Lilac
+			if aA == 1 then ae.AddBorder(aC, ae.Ice).Transparency = 0.62 end
+			if al then
+				local aE = Instance.new"ImageLabel"
+aE.Size = UDim2.fromOffset(19, 19)
+				aE.Position = UDim2.fromOffset(36, 5)
+				aE.BackgroundTransparency = 1
+				aE.Image = av[aB] or ("rbxassetid://" .. (aB:match"^#(%d+)$"or "0"))
+				aE.Parent = aC
 			end
-			local aB = if ak then -72 else -48
-local aC = if ak then 59 else 38
-			ao(az, if ak then ay else af.Text(ac.Names[ay]), aC, aB - aC).TextXAlignment = Enum.TextXAlignment.Left
-			if ax > 1 then ao(az, "↑", aB, 24, function() aw(ax, ax-1) end) end
-			if ax < #as then ao(az, "↓", aB + 24, 24, function() aw(ax, ax+1) end) end
-			if ak then
-				ao(az, "×", -24, 24, function()
-					local aD = table.clone(al.priority_tokens)
-					aD[ay] = nil
-					ab.Set("priority_tokens", aD)
-					ab.Set(an, table.concat(ac.Tokens(al), "|"))
+			local aE = if al then -72 else -48
+local aF = if al then 59 else 38
+			ap(aC, if al then aB else af.Text(ac.Names[aB]), aF, aE - aF).TextXAlignment = Enum.TextXAlignment.Left
+			local aG = ap(aC, "", 0, aE)
+			aG.Name = "DragRow"
+			aG.AutoButtonColor = false
+			aG.ZIndex = 2
+			aG.InputBegan:Connect(function(aH) ar(aH, az, aA, ay) end)
+			if aA > 1 then ap(aC, "↑", aE, 24, function() ay(aA, aA-1) end) end
+			if aA < #au then ap(aC, "↓", aE + 24, 24, function() ay(aA, aA+1) end) end
+			if al then
+				ap(aC, "×", -24, 24, function()
+					local aH = table.clone(am.priority_tokens)
+					aH[aB] = nil
+					ab.Set("priority_tokens", aH)
+					ab.Set(ao, table.concat(ac.Tokens(am), "|"))
 				end)
 			end
 		end
-		ao(av(), af.Text(if ak then "Reset Tokens" else "Reset Order"), 0, 0, function()
-			if ak then ab.Set("priority_tokens", {}) end
-			ab.Set(an, "")
+		ap(ax(), af.Text(if al then "Reset Tokens" else "Reset Order"), 0, 0, function()
+			if al then ab.Set("priority_tokens", {}) end
+			ab.Set(ao, "")
 		end)
-		am.Size = UDim2.new(1, -11, 0, au)
-		aj.SetChildHeight(am, au)
+		an.Size = UDim2.new(1, -11, 0, aw)
+		ak.SetChildHeight(an, aw)
 	end
-	local ar = ah.InputEnded:Connect(function(ar)
-		local as = ap
-		if as and (ar == as[1] or ar.UserInputType == Enum.UserInputType.MouseButton1) then
-			ap = nil
-			as[2].BackgroundColor3 = ae.ObjectColor
-			as[3](ar.Position.Y - as[4])
-		end
-	end)
-	am.Destroying:Once(function() ar:Disconnect() end)
-	local as = false
-	local function at()
-		if as then return end
-		as = true
+	local at = false
+	local function au()
+		if at then return end
+		at = true
 		task.defer(function()
-			as = false
-			if am.Parent then aq() end
+			at = false
+			if an.Parent then as() end
 		end)
 	end
-	for au in ab.Defaults do
-		if au == an or ak and au == "priority_tokens" or not ak and
-			(ac.Names[au] or table.find({"ai_enabled","ai_flame","ai_bubble","pop_star","smiley","duped_tokens","quest_duped_tokens"}, au)) then
-			am.Destroying:Once(ab.Subscribe(au, at))
+	for av in ab.Defaults do
+		if av == ao or al and av == "priority_tokens" or not al and
+			(ac.Names[av] or table.find({"ai_enabled","ai_flame","ai_bubble","pop_star","smiley","duped_tokens","quest_duped_tokens"}, av)) then
+			an.Destroying:Once(ab.Subscribe(av, au))
 		end
 	end
-	af.Watch(am, aq)
+	af.Watch(an, as)
 end
 end a.cJ=function()local ab=a.cache.cJ if not ab then ab={c=aa()}a.cache.cJ=ab end return ab.c end end do local function aa()
 
