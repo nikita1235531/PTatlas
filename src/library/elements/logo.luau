@@ -1,3 +1,5 @@
+const bind = require("@s/library/elements/embedded_texture")
+const nova = bind(require("@s/library/elements/logo_atlas"), "atlas/universe-nova.png")
 const FADE = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 const Mode = require("@s/library/elements/logo_mode")
 const white = Color3.new(1, 1, 1)
@@ -16,78 +18,59 @@ const stripes = ColorSequence.new({
 return function(parent: GuiObject, size: number)
 	const logo = Instance.new("Frame")
 	logo.Name = "Universe"
-	logo.BackgroundColor3 = white
-	logo.BorderSizePixel = 0
+	logo.BackgroundTransparency = 1
 	logo.Size = UDim2.fromOffset(size, size)
-	const corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.25, 0)
-	corner.Parent = logo
-	local sky = Instance.new("UIGradient", logo)
-	sky.Rotation = 55
-	sky.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(66, 206, 251)),
-		ColorSequenceKeypoint.new(0.47, Color3.fromRGB(76, 80, 219)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(68, 22, 143)),
-	})
-	-- ColorSequence cannot be tweened. Blend a second surface under the letters.
-	const overlay = Instance.new("Frame")
+	local art = Instance.new("ImageLabel")
+	art.Name = "Nova"
+	art.Size = UDim2.fromScale(1,1)
+	art.BackgroundTransparency = 1
+	art.ScaleType = Enum.ScaleType.Fit
+	art.Parent = logo
+	local loaded = nova(art)
+	local flag = Mode.Active()
+	if not loaded then
+		art.BackgroundTransparency = 0
+		art.BackgroundColor3 = Color3.fromHex("101933")
+		Instance.new("UICorner",art).CornerRadius = UDim.new(0.24,0)
+		local star = Instance.new("TextLabel",art)
+		star.BackgroundTransparency = 1
+		star.Text = "✦"
+		star.TextColor3 = white
+		star.TextSize = math.round(size * 0.32)
+		star.Position = UDim2.fromScale(0.62,0.03)
+		star.Size = UDim2.fromScale(0.32,0.32)
+	end
+
+	local overlay = Instance.new("Frame",logo)
 	overlay.Name = "Tricolor"
-	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.Size = UDim2.fromScale(1,1)
 	overlay.BorderSizePixel = 0
 	overlay.BackgroundColor3 = white
-	overlay.BackgroundTransparency = if Mode.Active() then 0 else 1
-	overlay.Interactable = false
-	corner:Clone().Parent = overlay
-	const flagGradient = Instance.new("UIGradient")
-	flagGradient.Color = stripes
-	flagGradient.Rotation = 90
-	flagGradient.Parent = overlay
-	overlay.Parent = logo
+	overlay.BackgroundTransparency = if flag then 0 else 1
+	Instance.new("UICorner",overlay).CornerRadius = UDim.new(0.24,0)
+	local gradient = Instance.new("UIGradient",overlay)
+	gradient.Color = stripes
+	gradient.Rotation = 90
 
-	-- A narrow tilted orbit remains visible at the mobile button's 32 px size.
-	local orbit = Instance.new("Frame", logo)
-	orbit.Name = "Orbit"
-	orbit.BackgroundTransparency = 1
-	orbit.AnchorPoint = Vector2.new(0.5, 0.5)
-	orbit.Position = UDim2.fromScale(0.5, 0.52)
-	orbit.Size = UDim2.fromScale(0.86, 0.25)
-	orbit.Rotation = -32
-	Instance.new("UICorner", orbit).CornerRadius = UDim.new(1, 0)
-	local ring = Instance.new("UIStroke", orbit)
-	ring.Thickness = size / 30
-	ring.Color = Color3.fromRGB(174, 235, 255)
-	ring.Transparency = 0.25
-	local satellite = Instance.new("Frame", logo)
-	satellite.Name = "Satellite"
-	satellite.AnchorPoint = Vector2.new(0.5, 0.5)
-	satellite.Position = UDim2.fromScale(0.83, 0.26)
-	satellite.Size = UDim2.fromScale(0.145, 0.145)
-	satellite.BorderSizePixel = 0
-	satellite.BackgroundColor3 = white
-	satellite.Rotation = 45
-	Instance.new("UICorner", satellite).CornerRadius = UDim.new(0.21, 0)
-
-	const letters = Instance.new("TextLabel")
+	local letters = Instance.new("TextLabel",logo)
 	letters.BackgroundTransparency = 1
-	letters.Size = UDim2.fromScale(1, 1)
+	letters.Size = UDim2.fromScale(1,1)
 	letters.Text = "U"
-	letters.TextSize = math.round(size * 0.74)
+	letters.TextSize = math.round(size * 0.72)
 	letters.Font = Enum.Font.BuilderSansBold
+	letters.TextColor3 = if loaded or flag then white else Color3.fromHex("99E8FF")
 	letters.TextStrokeColor3 = ink
-	letters.Parent = logo
-	local flag = Mode.Active()
-	letters.TextColor3 = white
-	letters.TextStrokeTransparency = if flag then 0.24 else 0.84
-	const function render()
-		if flag == Mode.Active() then
-			return
-		end
+	letters.TextTransparency = if flag or not loaded then 0 else 1
+	letters.TextStrokeTransparency = if flag then 0.24 else 1
+	local function render()
+		if flag == Mode.Active() then return end
 		flag = Mode.Active()
 		local Motion = require("@s/library/motion")
 		Motion.Play(overlay, FADE, { BackgroundTransparency = if flag then 0 else 1 })
 		Motion.Play(letters, FADE, {
-
-			TextStrokeTransparency = if flag then 0.24 else 0.84,
+			TextColor3 = if loaded or flag then white else Color3.fromHex("99E8FF"),
+			TextTransparency = if flag or not loaded then 0 else 1,
+			TextStrokeTransparency = if flag then 0.24 else 1,
 		})
 	end
 	logo.Destroying:Once(Mode.Watch(render))
