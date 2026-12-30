@@ -29,6 +29,9 @@ def main():
     issue.add_argument("--days", type=int, default=0, choices=range(36501), metavar="0..36500")
     issue.add_argument("--output", type=Path, required=True)
     issue.add_argument("--user-id", type=user_id)
+    extend = commands.add_parser("extend")
+    extend.add_argument("id")
+    extend.add_argument("--days", type=int, required=True, choices=range(1,36501), metavar="1..36500")
     account = commands.add_parser("account")
     account.add_argument("id")
     account.add_argument("user_id", type=user_id)
@@ -60,6 +63,12 @@ def main():
         args.output.touch(mode=0o600, exist_ok=False)
         args.output.write_text(key + "\n")
         print("Issued", ident)
+    elif args.action == "extend":
+        record = records.get(args.id)
+        if not record or not record.get("expires"):
+            parser.error("Expected an existing temporary key")
+        record["expires"] = max(record["expires"], int(time.time())) + args.days * 86400
+        print("Expires", time.strftime("%F %T UTC", time.gmtime(record["expires"])))
     elif args.action in {"account", "reset-account"}:
         if args.id not in records:
             parser.error("Unknown key ID")

@@ -217,7 +217,7 @@ return function(player)
 	end
 	local logo = require("@s/library/elements/logo")(panel, 40)
 	logo.Position = UDim2.fromOffset(24, 22)
-	local title = text(panel, "TextLabel", "Title", 76, 21, 230, 42, "Universe · K3", 23, white)
+	local title = text(panel, "TextLabel", "Title", 76, 21, 230, 42, "Universe · K4", 23, white)
 	title.Font = Enum.Font.GothamBold
 	local cancel = text(panel, "TextButton", "Close", 356, 22, 40, 40, "×", 25, muted, rgb(42, 49, 78))
 	text(panel, "TextLabel", "Label", 24, 80, 240, 22, "Roblox ID · " .. tostring(player.UserId), 14, white)
@@ -258,7 +258,7 @@ return function(player)
 	)
 	local function sync()
 		option.Visible = available
-		option.Text = (if remember then "●  " else "○  ") .. "Запомнить на устройстве"
+		option.Text = (if remember then "●  " else "○  ") .. "Запомнить и входить автоматически"
 		clear.Visible = saved
 	end
 	local function erase()
@@ -309,7 +309,7 @@ return function(player)
 			saved, remember = true, true
 			input.Text = value
 			refresh()
-			status.Text = "Сохранённый ключ · нажми Активировать"
+			status.Text = "Автовход через 2 с · коснись поля для отмены"
 		end
 	end
 	sync()
@@ -364,10 +364,14 @@ return function(player)
 		revealed = not revealed
 		refresh()
 	end)
+	local auto = saved
 	input.Focused:Connect(function()
+		auto = false
+		if not busy then status.Text = hint end
 		animate(outline, { Color = accent })
 	end)
 	local function activate()
+		auto = false
 		if closed or busy then
 			return
 		end
@@ -446,6 +450,14 @@ return function(player)
 	resize()
 	animate(shade, { BackgroundTransparency = 0.38 }, 0.3)
 	animate(panel, { Position = UDim2.fromScale(0.5, 0.5) }, 0.34)
+	if auto then
+		local original = input.Text
+		task.delay(2, function()
+			if auto and not closed and saved and remember and not busy and not revealed and input.Text == original then
+				activate()
+			end
+		end)
+	end
 	local accepted = done.Event:Wait()
 	gui:Destroy()
 	done:Destroy()

@@ -83,7 +83,19 @@ local function report(now)
 	publish("report_daily", table.concat(rows, "\n"))
 end
 
+local pingAt = 0
 local function tick(now, field, dt, honey, continuous)
+	if now >= pingAt and Session.PickupWait then
+		pingAt = now + 2
+		local perf = Session.Performance
+		local ok, ping = pcall(function() return Player:GetNetworkPing() end)
+		if ok and type(ping)=="number" and ping>=0 and ping<5 then
+			perf.Ping = if perf.Ping then perf.Ping*0.65 + ping*0.35 else ping
+		else
+			perf.Ping = nil
+		end
+		publish("pickup_latency", Text("Pickup wait") .. " · " .. math.round(Session.PickupWait(cfg)*1000) .. " ms")
+	end
 	local stamp = os.time()
 	local boosted = field and (Buff(field .. " Boost") or Buff("Pop Star Aura") or Buff("Scorching Star Aura")
 		or Buff("Gummy Star Aura") or Buff("Festive Blessing")) ~= nil

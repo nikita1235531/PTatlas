@@ -49,13 +49,20 @@ return function(model, data, now)
 	data.SamplePos, data.SampleTime = p, now
 	local pollen, capacity = value(model, "Pollen"), value(model, "Capacity")
 	if type(pollen) == "number" and type(capacity) == "number" and capacity > 0 then
-		if pollen >= capacity then
-			return false
+		if pollen >= capacity then return false end
+		-- Smooth successive samples. Discard the forecast on a reset or plateau.
+		if not data.PollenTime or now-data.PollenTime>=0.5 then
+			local rate = if data.PollenTime then (pollen-data.PollenSample)/(now-data.PollenTime) else 0
+			data.PollenRate = if rate>0 then (data.PollenRate or rate)*0.65 + rate*0.35 else nil
+			data.FillAt = if data.PollenRate then now+(capacity-pollen)/data.PollenRate else nil
+			data.PollenSample, data.PollenTime = pollen, now
 		end
-	elseif fullLabel(body) then
-		return false
+	else
+		data.PollenTime, data.PollenRate, data.FillAt = nil, nil, nil
+		if fullLabel(body) then return false end
 	end
 	local left = value(model, "TimeLeft")
+	data.EndsAt = if type(left)=="number" then now+left else nil
 	return not (
 		type(left) == "number" and left <= 0
 		or value(model, "Full") == true

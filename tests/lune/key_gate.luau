@@ -7,11 +7,11 @@ local function signal()
 		end,
 	}
 end
-local function run(cancel, userId, reverse, stale)
+local function run(cancel, userId, reverse, stale, auto)
 	local ui, timers = {}, {}
 	local requests = 0
 	local clipboard
-	local file = ""
+	local file = if auto then "UNI-abcdef123456-" .. string.rep("1", 32) else ""
 	local function new(class)
 		local item = {
 			AbsoluteSize = { X = 320, Y = 300 },
@@ -72,7 +72,7 @@ local function run(cancel, userId, reverse, stale)
 				end,
 				HttpGet = function()
 					requests += 1
-					if requests == 1 then
+					if requests == 1 and not auto then
 						coroutine.yield()
 					end
 					return "{}"
@@ -129,6 +129,20 @@ local function run(cancel, userId, reverse, stale)
 	local main = coroutine.create(gate())
 	assert(coroutine.resume(main, { WaitForChild = noop, UserId=userId }))
 	assert(ui.UIScale.Scale < 1 and ui.Input.TextTransparency == 1)
+	if auto then
+		if cancel then ui.Input.Focused.fire() end
+		timers[1]()
+		if cancel or userId==42 then
+			assert(requests==(if cancel then 0 else 1) and not ui.BindableEvent.result)
+			ui.Close.Activated.fire()
+		else
+			assert(requests==1 and #timers==3)
+			timers[3]()
+			assert(ui.BindableEvent.result==true)
+		end
+		assert(coroutine.resume(main,ui.BindableEvent.result))
+		return
+	end
 	ui.Submit.Activated.fire()
 	assert(requests == 0)
 	ui.Input.Text = "UNI-abcdef123456-" .. string.rep("1", 32)
@@ -174,3 +188,7 @@ run(false,12345678901)
 run(false,42)
 
 run(false,12345678901,true,true)
+
+run(false,12345678901,false,false,true)
+run(false,42,false,false,true)
+run(true,12345678901,false,false,true)

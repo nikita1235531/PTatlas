@@ -28,3 +28,11 @@ print("Overnight clock, protected tasks, limits and recovery stages passed")
 assert(not Night.allowed(s,"toys",30000,{toys_enabled=true}))
 assert(not Night.allowed(s,"toys",30000,{memorymatch_night=true}))
 assert(Night.allowed(s,"toys",30000,{toys_enabled=true,memorymatch_night=true}))
+s=fresh()
+for i=1,10 do
+ local action=Night.step(s,100+i,{moving=true,moved=false,pollen=true,gain=2})
+ assert(action==(if i==10 then "route" else nil))
+end
+assert(s.honey==20 and s.interventions==1)
+Night.step(s,111,{moving=true,moved=true,pollen=true,gain=0})
+assert(s.stage==0 and s.still==0)

@@ -21,7 +21,7 @@ def panel():
         print("\n  1 / 7 / 30 — выдать на срок в днях     0 — бессрочно")
         print("  a — привязать Roblox UserId     x — снять привязку UserId")
         print("  b — привязать HWID     u — сбросить HWID")
-        print("  r — отозвать     q — выход")
+        print("  e — продлить     r — отозвать     q — выход")
         choice = input("> ").strip().lower()
         if choice == "q":
             return
@@ -55,6 +55,12 @@ def panel():
             if ident not in records or input(f"Снять привязку {ident}? [да] > ").strip() != "да":
                 continue
             args = ["reset", ident]
+        elif choice == "e":
+            ident = input("ID для продления > ").strip().lower()
+            days = input("Добавить дней > ").strip()
+            if ident not in records or not days.isdecimal():
+                continue
+            args = ["extend", ident, "--days", days]
         elif choice == "r":
             ident = input("ID для отзыва > ").strip()
             if ident not in records or input(f"Отозвать {ident}? [да] > ").strip() != "да":

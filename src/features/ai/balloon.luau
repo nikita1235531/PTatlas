@@ -42,7 +42,7 @@ local function overlap(start, center, size, context)
 			end
 		end
 		for id in cached.ids do
-			if not balloons[id] then
+			if not balloons[id] or (balloons[id].Body.Position-cached.positions[id]).Magnitude>1.5 then
 				same = false
 				break
 			end
@@ -51,9 +51,10 @@ local function overlap(start, center, size, context)
 			return cached.pos, cached.group
 		end
 	end
-	local list, ids, weights = {}, {}, {}
+	local list, ids, weights, positions = {}, {}, {}, {}
 	for id, data in balloons do
 		ids[id] = true
+		positions[id] = data.Body.Position
 		local p = data.Body.Position
 		if math.abs(p.X - center.X) <= size.X / 2 and math.abs(p.Z - center.Z) <= size.Z / 2 then
 			table.insert(list, Vector3.new(p.X, center.Y, p.Z))
@@ -122,7 +123,7 @@ local function overlap(start, center, size, context)
 	if inside then
 		consider(centroid)
 	end
-	cached = { pos = best, group = group, ids = ids }
+	cached = { pos = best, group = group, ids = ids, positions = positions }
 	lastArea, lastSize, lastOrigin, lastRange = center, size, context.Origin, context.Range
 	refresh = now + math.max(0.35, (cfg.perf_zones or 250) / 1000)
 	return best, group

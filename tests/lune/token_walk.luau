@@ -464,3 +464,22 @@ for name,bucket in cases do
 	assert(callback({}) and rec.Collected and not bucket[91],name)
 end
 print("Atlas pickup confirmation and retry for all three token jobs passed")
+
+-- A delayed acknowledgement should not trigger a retry before it arrives.
+session.Performance.Ping, session.Performance.FPS = 0.18, 30
+cfg.ping_pickup, cfg.ai_enabled = true, true
+local delayed = {End=now+3}
+local ack = now+0.32
+local sourceDelayed = {[123]=root.Position}
+records[123] = delayed
+function step:Wait()
+	now+=1/30
+	if now>=ack then
+		delayed.Collected=true
+		records[123],sourceDelayed[123]=nil,nil
+	end
+	return 1/30
+end
+assert(walk.Collect({},root.Position,sourceDelayed,123))
+assert(not walk.Reachable(delayed,0,20,now))
+print("Delayed confirmation at simulated 180 ms ping passed")

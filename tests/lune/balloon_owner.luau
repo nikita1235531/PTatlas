@@ -89,6 +89,21 @@ change.fire()
 assert(not next(owned))
 owner.Value = "Me"
 change.fire()
+cfg.predict_fill = true
+local state = mods["@s/state"]
+state.Root = {Position=V.xAxis*32}
+state.Humanoid = {WalkSpeed=16}
+model.TimeLeft = 1
+heartbeat.fire(.2)
+assert(not owned[model])
+model.TimeLeft = 8
+heartbeat.fire(.2)
+assert(owned[model])
+state.Root.Position = V.zero
+model.TimeLeft = 0.5
+heartbeat.fire(.2)
+assert(owned[model])
+model.TimeLeft = nil
 ctx.BalloonFarm, ctx.Origin = true, V.zero
 model.Pollen, model.Capacity = 99, 100
 heartbeat.fire(0.2)
@@ -98,6 +113,12 @@ heartbeat.fire(0.2)
 assert(not owned[model] and ctx.Cancelled2)
 local ok = mods["@s/features/ai/balloon_status"]
 local data = { Body = body }
+model.Pollen = 20
+local growing = {Body=body}
+assert(ok(model,growing,0))
+model.Pollen = 40
+assert(ok(model,growing,1) and growing.FillAt==4)
+assert(ok(model,growing,2) and growing.FillAt==nil)
 model.Pollen = 1
 assert(ok(model, data, 0))
 body.Position = V.new(2, 0, 0)

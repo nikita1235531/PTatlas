@@ -3,6 +3,9 @@ const UI = require("@s/ui_schema/builder")
 return UI.Tab("AI", "rbxassetid://10734949856", {
 	UI.NavBar("Planner", {
 		UI.Folder("Automation", {
+		UI.Switch("Token Magnet", "token_magnet", true),
+		UI.Switch("Adapt pickup wait to ping", "ping_pickup", true),
+		UI.Label("", "pickup_latency"),
 		UI.Switch("Smart Token Link", "smart_link", true),
 		UI.Slider("Tokens before link", "link_min", 1, 40, 8),
 		UI.Switch("Smart Bear Morph", "smart_bear", true),
@@ -13,6 +16,7 @@ return UI.Tab("AI", "rbxassetid://10734949856", {
 		UI.Switch("Human Movement", "smooth_run", true),
 		UI.Slider("Turn time (ms)", "turn_ms", 30, 250, 150),
 		UI.Switch("Stay under balloons", "stay_under_balloons", false),
+		UI.Switch("Predict balloon fill", "predict_fill", true),
 		UI.Switch("Prefer larger, fresher balloons","smart_shadow",true),
 		UI.Switch("Anti-ZigZag","steady_route",true),
 		UI.Slider("Reverse penalty","reverse_cost",0,15,6),

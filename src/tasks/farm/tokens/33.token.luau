@@ -16,6 +16,7 @@ const GetBuffTile = require("@s/remotes").GetBuffTile
 type Candidate = {
 	Bonus: number,
 	Id: number,
+	Record: Types.Token,
 	Source: Types.TokenBucket,
 	Pos: Vector3,
 	Cost: number,
@@ -121,6 +122,7 @@ const function choose(context: Types.Context): { Candidate }
 		end
 		table.insert(options, index, {
 			Id = id,
+			Record = record,
 			Source = source,
 			Pos = pos,
 			Cost = cost,
@@ -174,11 +176,11 @@ const function choose(context: Types.Context): { Candidate }
 		if ai then Config.ai_depth else 2,
 		speed,
 		now,
-		if ai then Config.ai_wait / 1000 else 0.25,
+		Session.PickupWait(Config),
 		blocked,
 		ai and Config.smart_combo,
 		if ai and Config.perf_budget then Config.perf_budget*(if Session.Limited(Config) then 0.5 else 1) else nil,
-		if ai and Config.steady_route then Config.reverse_cost else nil,start
+		if ai and Config.steady_route then Config.reverse_cost else nil,start, ai and Config.token_magnet
 	)
 end
 

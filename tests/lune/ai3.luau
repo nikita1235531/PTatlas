@@ -79,3 +79,22 @@ assert(monitor.night(false, 1400) == 1200 and monitor.night(false, 1500) == 1100
 print(
 	"AI 3.0: ten targets, expiry, directed yield, cleanup, three balloon overlap, task counters and observed day passed"
 )
+local perf = session.Performance
+perf.FPS, perf.Ping = 20, 0.18
+local latency = {ai_enabled=true,ai_wait=180,ping_pickup=true}
+assert(math.abs(session.PickupWait(latency)-0.445)<0.001)
+perf.Ping=2
+assert(session.PickupWait(latency)==0.6)
+latency.ping_pickup=false
+assert(session.PickupWait(latency)==0.18)
+local cluster={}
+for i,x in {-1,6,6.5,7} do
+	cluster[i]={Id=i,Pos=V.new(x,0,0),Distance=math.abs(x),Expires=100,Cost=math.abs(x)}
+end
+local function choose(magnet)
+	return route(cluster,2,20,0,.1,nil,false,nil,nil,V.zero,magnet)[1].Id
+end
+assert(choose(false)==1 and choose(true)~=1)
+cluster[3].Expires, cluster[4].Expires=.35,.35
+assert(choose(true)==1)
+print("Bounded ping adaptation and reachable cluster scoring passed")

@@ -269,6 +269,14 @@ local function heat(field, now, cfg)
 	table.sort(cells, function(a,b) return a.rate > b.rate end)
 	return cells, peak
 end
+-- Keep the configured wait as a floor. A single slow packet must not
+-- stall all later pickups, and no server confirmation is synthesized.
+local function pickupWait(cfg)
+	local base = if cfg.ai_enabled then (cfg.ai_wait or 180)/1000 else 0.18
+	if not cfg.ping_pickup or not performance.Ping then return base end
+	local frame = 1/math.clamp(performance.FPS > 0 and performance.FPS or 60, 10, 144)
+	return math.max(base, math.min(0.6, 2*performance.Ping + frame + 0.035))
+end
 local function calibrate(radius, brake, speed)
 	local fps = performance.FPS
 	if fps <= 0 or speed <= 0 then return radius, brake end
@@ -276,7 +284,7 @@ local function calibrate(radius, brake, speed)
 	return math.clamp(radius + (step - 0.5) * 0.18, 0.4, 2.5), math.clamp(brake + step * 0.012, 0.03, 0.22)
 end
 return {
-	TopRoutes=topRoutes, Prune = prune, Snapshot = snapshot, Restore = restore, Heat = heat, Calibrate = calibrate,
+	PickupWait=pickupWait, TopRoutes=topRoutes, Prune = prune, Snapshot = snapshot, Restore = restore, Heat = heat, Calibrate = calibrate,
 	Frame = frame,
 	Performance = performance,
 	Limited = limited,

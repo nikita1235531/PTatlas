@@ -14,7 +14,7 @@ local function setup()
 		["@s/library/preferences"]={Text=tostring},["@s/library/utils"]={SettingsIcon="i",OriginalColor={ToHex=function() return "ffffff" end}},
 		["@s/movement/field"]={FieldNames={["Rose Field"]=true},List=function() return {} end,Set=function() end},
 		["@s/core/tasks"]={Add=function(_,fn) co=coroutine.create(fn) assert(coroutine.resume(co)) end,Get=function() return true end},
-		["@s/core/diagnostics"]={Record=function(_,err) error(err) end},
+		["@s/core/diagnostics"]={Record=function(_,err) if not state.testError then error(err) end end},
 		["@s/ui_modals/list"]=function(_,_,rows) report=rows() end,
 	}
 	local function load(name)
@@ -45,7 +45,7 @@ local function setup()
 		local ok,err=coroutine.resume(co)
 		assert(ok,err)
 	end
-	return state,config,tick,close,function() config.RunAction("night_report") return report end
+	return state,config,tick,close,function() config.RunAction("night_report") return report end,player
 end
 local s,c,tick,close=setup()
 local day=c.Export()
@@ -74,3 +74,20 @@ assert(s3.Night)
 c3.Set("autofarm",false)
 assert(not s3.Night and not serde.decode("json",file).running)
 print("Night session resume, deadline, report, manual stop and profile restoration passed")
+
+local s4,c4,step4,_,_,player=setup()
+c4.RunAction("night_start")
+s4.testError=true
+local saved=player.CoreStats.Pollen
+player.CoreStats.Pollen=nil
+step4()
+assert(s4.Night and s4.Night.taskErrors==1)
+player.CoreStats.Pollen=saved
+step4()
+player.CoreStats.Pollen=nil
+step4()
+step4()
+assert(s4.Night and s4.Night.taskErrors==3)
+step4()
+assert(not s4.Night and not c4.State.autofarm)
+print("Overnight intermittent error recovery and bounded shutdown passed")

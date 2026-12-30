@@ -52,7 +52,9 @@ local function start()
 	return history, session, controller
 end
 local a, s, c = start()
+services.LocalPlayer.GetNetworkPing = function() return 0.18 end
 c.Tick(1,"A",1,0,false)
+assert(s.Performance.Ping==0.18 and labels.pickup_latency:find("412",1,true))
 assert(config.State.ai_mode=="Red Hive" and s.Stats.Boost=="A")
 s.Sample("A",V.zero, 60,10,os.clock(),120)
 c.Tick(10,"A",1,30,true)

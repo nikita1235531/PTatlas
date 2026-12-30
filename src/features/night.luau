@@ -263,17 +263,32 @@ return function(library)
 			last.idle+=now-last.updated
 			last.resumes+=1
 			last.progress,last.updated,last.stage=now,now,0
+			last.still,last.waitSince,last.returnUntil=0,nil,nil
 			start(last)
 		else
 			status(Text("Night paused"))
 		end
 	end
 	Tasks.Add("night",function()
+		local failures, session = 0, nil
 		while alive do
 			task.wait(1)
 			if alive and State.Night then
-				local ok,err=pcall(tick,State.Night,os.time())
-				if not ok then Log.Record("Night",err) finish("Night stopped") end
+				local active = State.Night
+				if session ~= active then session, failures = active, 0 end
+				local ok,err=pcall(tick,active,os.time())
+				if ok then
+					failures = 0
+				elseif State.Night == active then
+					failures += 1
+					active.taskErrors = (active.taskErrors or 0) + 1
+					Log.Record("Night",err)
+					if not active.recover or failures >= 3 or os.time() >= active.deadline then
+						finish("Night stopped")
+					else
+						save()
+					end
+				end
 			end
 		end
 	end)

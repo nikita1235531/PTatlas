@@ -37,5 +37,17 @@ with tempfile.TemporaryDirectory() as tmp:
     rebound = run("account", ident, "42")[ident]
     assert rebound["device"] == old["device"] and rebound["account"] != entry["account"]
     assert run("reset", ident)[ident]["account"] == rebound["account"]
+    run("extend", ident, "--days", "1", ok=False)
     assert run("revoke", ident) == {}
+    temp = run("issue", "--days", "1", "--output", Path(tmp) / "temp.txt", "--user-id", user)
+    ident, entry = next(iter(temp.items()))
+    run("extend", ident, "--days", "0", ok=False)
+    extended = run("extend", ident, "--days", "7")[ident]
+    assert extended == dict(entry, expires=entry["expires"]+7*86400)
+    extended["expires"] = 1
+    registry.write_text(json.dumps({ident:extended}))
+    import time
+    start = int(time.time())
+    renewed = run("extend", ident, "--days", "1")[ident]
+    assert start+86400 <= renewed["expires"] <= int(time.time())+86400
 print("Account issuance, migration, independent resets and revocation passed")

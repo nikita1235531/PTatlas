@@ -1,6 +1,6 @@
 -- Try every first pickup, then extend each path greedily. Replan after
 -- every pickup so a missing token never commits us to an obsolete route.
-return function(options, depth, speed, now, waitTime, blocked, combo, budgetMs, reverseCost, start)
+return function(options, depth, speed, now, waitTime, blocked, combo, budgetMs, reverseCost, start, magnet)
 	local deadline = budgetMs and os.clock()+budgetMs/1000
 	local count = #options
 	if count == 0 or speed <= 0 then
@@ -10,19 +10,26 @@ return function(options, depth, speed, now, waitTime, blocked, combo, budgetMs, 
 	if depth == 1 then
 		return { options[1] }
 	end
-	local links = {}
+	local links, density = {}, {}
 	for i, a in options do
 		local row = {}
 		links[i] = row
+		density[i] = 0
 		for j = 1, i - 1 do
 			local b = options[j]
 			local dx, dz = a.Pos.X - b.Pos.X, a.Pos.Z - b.Pos.Z
 			local gap = math.sqrt(dx * dx + dz * dz)
 			if not blocked or not blocked(a.Pos, b.Pos) then
 				row[j] = gap
+				if magnet and gap<6 and b.Expires > now+(a.Distance+gap)/speed+waitTime+0.08 then
+					density[i] = math.min(4, density[i]+(6-gap)*0.4)
+				end
 			end
 			if not blocked or not blocked(b.Pos, a.Pos) then
 				links[j][i] = gap
+				if magnet and gap<6 and a.Expires > now+(b.Distance+gap)/speed+waitTime+0.08 then
+					density[j] = math.min(4, density[j]+(6-gap)*0.4)
+				end
 			end
 		end
 	end
@@ -31,6 +38,7 @@ return function(options, depth, speed, now, waitTime, blocked, combo, budgetMs, 
 		if i>1 and deadline and os.clock()>=deadline then break end
 		local path, seen = { first }, { [i] = true }
 		local current, cost = i, first.Cost
+		if magnet and first.Expires-now-first.Distance/speed>1.5 then cost-=density[i] end
 		local previous=start
 		local time = now + first.Distance / speed
 		local discount = 0.45

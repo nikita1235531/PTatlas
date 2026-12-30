@@ -12,7 +12,7 @@ const retry: { [Types.Token]: number } = setmetatable({}, { __mode = "k" })
 const failures: { [Types.Token]: number } = setmetatable({}, { __mode = "k" })
 
 const function reachable(token: Types.Token?, distance: number, speed: number, now: number): boolean
-	if not token or speed <= 0 or (retry[token] or 0) > now then
+	if not token or token.Collected or speed <= 0 or (retry[token] or 0) > now then
 		return false
 	end
 	const radius = if Config.ai_enabled then Config.ai_radius else 1.1
@@ -63,13 +63,14 @@ const function collect(
 	const field = State.FieldName
 	const ai = Config.ai_enabled
 	local radius = if ai then Config.ai_radius else 1.1
-	const confirm = if ai then Config.ai_wait / 1000 else 0.18
+	const confirm = Session.PickupWait(Config)
 	local brake = if ai then Config.ai_brake / 1000 else 0.07
 	if ai and Config.smart_calibrate then
 		radius, brake = Session.Calibrate(radius, brake, humanoid.WalkSpeed)
 	end
 	const stuck = if ai then Config.ai_stuck / 1000 else 0.55
-	local best, progress, dt = math.huge, os.clock(), 1 / 60
+	local fps = Session.Performance.FPS
+	local best, progress, dt = math.huge, os.clock(), 1 / (if fps>0 then math.clamp(fps,10,144) else 60)
 	local arrived: number? = nil
 	local via: Vector3? = nil
 	local attempts = 0
@@ -87,6 +88,8 @@ const function collect(
 	local function flow(waiting)
 		local nextToken=path and path[2]
 		if not ai or not Config.smooth_run or not nextToken or context.Cancelled or context.Cancelled2
+			or context.BalloonFarm and not require("@s/features/ai/under")(nextToken.Pos)
+			or not Records[nextToken.Id] or nextToken.Record and Records[nextToken.Id] ~= nextToken.Record
 			or not nextToken.Source[nextToken.Id] or context.Avoid or State.Humanoid~=humanoid then return false end
 		local offset=(nextToken.Pos-root.Position)*Vector3.new(1,0,1)
 		if offset.Magnitude<0.1 or not reachable(Records[nextToken.Id],offset.Magnitude,humanoid.WalkSpeed,os.clock()) then return false end

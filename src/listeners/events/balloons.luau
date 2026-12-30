@@ -5,7 +5,9 @@ local owned = require("@s/listeners/state").Items.Balloon
 local available = require("@s/features/ai/balloon_status")
 local state = require("@s/state")
 local items = require("@s/listeners/state").Items
-local function remove(model)
+local tracked = {}
+local function remove(model, temporary)
+	if not temporary then tracked[model] = nil end
 	if owned[model] then
 		owned[model] = nil
 		items.BalloonRevision = (items.BalloonRevision or 0) + 1
@@ -13,6 +15,28 @@ local function remove(model)
 		if ctx.BalloonFarm and ctx.Origin and not require("@s/features/ai/under")(ctx.Origin) then
 			ctx.Cancelled2 = true
 		end
+	end
+end
+local function reachable(data, start, now)
+	if not cfg.predict_fill then return true end
+	local deadline = math.min(data.EndsAt or math.huge, data.FillAt or math.huge)
+	if deadline == math.huge then return true end
+	local pos = data.Body.Position
+	local gap = math.sqrt((start.X-pos.X)^2+(start.Z-pos.Z)^2)
+	-- A prediction alone must not eject the player from an active shadow.
+	if gap<=10 then return true end
+	return deadline-now > gap/math.max(1,state.Humanoid and state.Humanoid.WalkSpeed or 16)+0.25
+end
+-- Keep sampling temporarily unreachable balloons. A slower fill rate may
+-- make them viable again. All selectors share the same active registry.
+local function sample(model,data,now)
+	if not available(model,data,now) then
+		remove(model)
+	elseif state.Root and not reachable(data,state.Root.Position,now) then
+		remove(model,true)
+	elseif owned[model] ~= data then
+		owned[model] = data
+		items.BalloonRevision = (items.BalloonRevision or 0) + 1
 	end
 end
 local folder
@@ -56,12 +80,8 @@ local function refresh(model)
 	end
 	if owner.Value == player and body and body:IsA("BasePart") then
 		local data = { Body = body, Seen = os.clock() }
-		if available(model, data, data.Seen) then
-			owned[model] = data
-			items.BalloonRevision = (items.BalloonRevision or 0) + 1
-		else
-			remove(model)
-		end
+		tracked[model] = data
+		sample(model,data,data.Seen)
 	else
 		remove(model)
 	end
@@ -110,8 +130,8 @@ local function bind(nextFolder)
 		if elapsed < 0.15 then return end
 		elapsed = 0
 		local now = os.clock()
-		for model, data in owned do
-			if not available(model, data, now) then remove(model) end
+		for model, data in tracked do
+			sample(model,data,now)
 		end
 	end))
 	for _, model in folder:GetChildren() do

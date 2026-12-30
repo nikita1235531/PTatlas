@@ -19,7 +19,7 @@ function Night.valid(s)
 		if type(x)~="number" or not (x>=0 and x<math.huge) then return false end
 	end
 	if type(s.running)~="boolean" or s.updated<s.started or s.updated>s.deadline or s.spent>s.limit then return false end
-	for _,key in {"returnUntil","waitSince","still","peak"} do
+	for _,key in {"returnUntil","waitSince","still","peak","taskErrors","skipped"} do
 		if s[key]~=nil and type(s[key])~="number" then return false end
 	end
 	if type(s.schedule)~="table" then return false end
@@ -64,7 +64,13 @@ function Night.step(s,now,x)
 	if now>=s.deadline then return "stop" end
 	if dt>5 then s.idle+=dt end
 	if x.gain>0 then s.honey+=x.gain end
-	if x.pollen or x.harvest or x.kill or x.picked or (x.gain>0 and not x.moving and not x.converting) then
+	-- Passive pollen and honey gains do not prove a blocked walk is moving.
+	if s.recover and x.moving and not x.moved and not x.waiting and not x.converting then
+		s.still = (s.still or 0) + math.min(dt, 2)
+	else
+		s.still = 0
+	end
+	if (x.pollen and s.still == 0) or x.harvest or x.kill or x.picked or (x.gain>0 and not x.moving and not x.converting) then
 		s.progress,s.stage=now,0
 		s.still=0
 		return
@@ -76,7 +82,6 @@ function Night.step(s,now,x)
 	local age=now-s.progress
 	if age>=30 and dt<=5 then s.idle+=dt end
 	if not s.recover then return end
-	s.still=if x.moving and not x.moved then (s.still or 0)+dt else 0
 	local action
 	if age>=600 and s.stage<5 then
 		s.stage=5
