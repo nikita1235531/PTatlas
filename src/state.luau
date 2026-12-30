@@ -55,6 +55,7 @@ export type Context = {
 	XFlame: boolean?,
 	CenterFarm: boolean?,
 	BalloonFarm: boolean?,
+	SproutTarget: Instance?,
 	Puff: boolean?,
 	Range: number?,
 	Origin: Vector3?,

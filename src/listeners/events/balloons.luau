@@ -2,12 +2,25 @@ local cfg = require("@s/core/config").State
 local listeners = require("@s/core/listeners")
 local player = require("@s/services").LocalPlayer.Name
 local owned = require("@s/listeners/state").Items.Balloon
+local available = require("@s/features/ai/balloon_status")
+local state = require("@s/state")
+local items = require("@s/listeners/state").Items
+local function remove(model)
+	if owned[model] then
+		owned[model] = nil
+		items.BalloonRevision = (items.BalloonRevision or 0) + 1
+		local ctx = state.Context
+		if ctx.BalloonFarm and ctx.Origin and not require("@s/features/ai/under")(ctx.Origin) then
+			ctx.Cancelled2 = true
+		end
+	end
+end
 local folder
 local watched = {}
 local serial = 0
 
 local function forget(model)
-	owned[model] = nil
+	remove(model)
 	local record = watched[model]
 	if record then
 		listeners.Disconnect(record.key)
@@ -27,7 +40,7 @@ local function refresh(model)
 		forget(model)
 	end
 	if not owner or not owner:IsA("StringValue") then
-		owned[model] = nil
+		remove(model)
 		return
 	end
 	if not watched[model] then
@@ -42,9 +55,15 @@ local function refresh(model)
 		)
 	end
 	if owner.Value == player and body and body:IsA("BasePart") then
-		owned[model] = { Body = body, Seen = os.clock() }
+		local data = { Body = body, Seen = os.clock() }
+		if available(model, data, data.Seen) then
+			owned[model] = data
+			items.BalloonRevision = (items.BalloonRevision or 0) + 1
+		else
+			remove(model)
+		end
 	else
-		owned[model] = nil
+		remove(model)
 	end
 end
 
@@ -52,6 +71,7 @@ local function bind(nextFolder)
 	if folder == nextFolder then
 		return
 	end
+	listeners.Disconnect("balloonActivity")
 	listeners.Disconnect("balloons1")
 	listeners.Disconnect("balloons2")
 	for model in watched do
@@ -84,6 +104,16 @@ local function bind(nextFolder)
 			end
 		end)
 	)
+	local elapsed = 0
+	listeners.Add("balloonActivity", require("@s/services").RunService.Heartbeat:Connect(function(dt)
+		elapsed += dt
+		if elapsed < 0.15 then return end
+		elapsed = 0
+		local now = os.clock()
+		for model, data in owned do
+			if not available(model, data, now) then remove(model) end
+		end
+	end))
 	for _, model in folder:GetChildren() do
 		refresh(model)
 	end

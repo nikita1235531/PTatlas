@@ -83,6 +83,8 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				"Epic+",
 			}, nil, { Multiple = true, Blacklist = true }),
 
+			UI.Slider("Sprout loot time (s)", "sprout_loot_time", 5, 45, 20),
+			UI.Label("", "sprout_last_loot"),
 			UI.Switch("Auto Plant Sprouts", "sprouts_plant", false),
 			UI.Switch("Day Only", "sprouts_plant_day", false, { Indent = true, ShowIf = { Id = "sprouts_plant" } }),
 			UI.Switch("Night Only", "sprouts_plant_night", false, { Indent = true, ShowIf = { Id = "sprouts_plant" } }),

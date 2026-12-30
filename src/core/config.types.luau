@@ -184,6 +184,7 @@ export type StateConfig = {
 	sprouts_enabled: boolean,
 	sprouts_fields_bl: { [string]: boolean? },
 	sprouts_rarity_bl: { [string]: boolean? },
+	sprout_loot_time: number,
 	sprouts_plant: boolean,
 	sprouts_plant_day: boolean,
 	sprouts_plant_night: boolean,

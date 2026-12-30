@@ -28,10 +28,18 @@ folder.GetChildren = function()
 end
 local cfg = { stay_under_balloons = true }
 local owned = {}
+local heartbeat = signal()
+local V = require("@lune/roblox").Vector3
+local ctx = {}
 local mods = {
+	["@s/state"] = { Context = ctx },
+	["@s/features/ai/under"] = function()
+		return false
+	end,
+	["@s/features/ai/balloon_status"] = require("../../src/features/ai/balloon_status"),
 	["@s/core/listeners"] = require("../../src/core/listeners"),
 	["@s/core/config"] = { State = cfg },
-	["@s/services"] = { LocalPlayer = { Name = "Me" } },
+	["@s/services"] = { RunService = { Heartbeat = heartbeat }, LocalPlayer = { Name = "Me" } },
 	["@s/listeners/state"] = { Items = { Balloon = owned } },
 }
 local chunk = assert(loadstring(fs.readFile("src/listeners/events/balloons.luau")))
@@ -64,6 +72,10 @@ local change = signal()
 owner.GetPropertyChangedSignal = function()
 	return change
 end
+model.GetAttribute = function(self, key)
+	return self[key]
+end
+body.Position = V.zero
 model.PlayerName = owner
 folder.DescendantAdded.fire(owner)
 model.BalloonBody = body
@@ -77,10 +89,45 @@ change.fire()
 assert(not next(owned))
 owner.Value = "Me"
 change.fire()
+ctx.BalloonFarm, ctx.Origin = true, V.zero
+model.Pollen, model.Capacity = 99, 100
+heartbeat.fire(0.2)
+assert(owned[model])
+model.Pollen = 100
+heartbeat.fire(0.2)
+assert(not owned[model] and ctx.Cancelled2)
+local ok = mods["@s/features/ai/balloon_status"]
+local data = { Body = body }
+model.Pollen = 1
+assert(ok(model, data, 0))
+body.Position = V.new(2, 0, 0)
+assert(ok(model, data, 0.2))
+body.Position = V.new(4, 0, 0)
+assert(not ok(model, data, 0.4))
+model.Returning = true
+assert(not ok(model, { Body = body }, 1))
+model.Returning, model.Capacity = false, nil
+body.Gui = obj(body)
+body.Gui.Bar = obj(body.Gui)
+local label = {
+	Text = "9,999 / 10,000",
+	IsA = function()
+		return true
+	end,
+}
+body.Gui.Bar.TextLabel = label
+local idle = { Body = body }
+assert(ok(model, idle, 0))
+body.Position = V.new(4, 0.2, 0)
+assert(ok(model, idle, 0.2))
+body.Position = V.new(4, 0, 0)
+assert(ok(model, idle, 0.4))
+label.Text = "10,000 / 10,000"
+assert(not ok(model, idle, 0.6))
 folder.DescendantRemoving.fire(model)
 assert(not next(owned) and not change.fire)
 cfg.stay_under_balloons = false
 cfg.ai_enabled, cfg.ai_balloon = true, 8
 toggle()
-assert(not folder.DescendantAdded.fire)
+assert(not folder.DescendantAdded.fire and not heartbeat.fire)
 print("Late balloon folder and body, foreign owner, ownership changes and cleanup passed")

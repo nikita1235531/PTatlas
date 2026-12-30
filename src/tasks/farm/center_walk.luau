@@ -30,7 +30,7 @@ return function(context, returning)
 		end
 	end
 	local best, progress, dt = math.huge, os.clock(), 0.1
-	while State.Active and Config.autofarm and (Config.center_only or context.Puff or context.BalloonFarm) and State.Root == root and State.Humanoid == hum and State.FieldName == field
+	while State.Active and Config.autofarm and (Config.center_only or context.SproutTarget or context.Puff or context.BalloonFarm) and State.Root == root and State.Humanoid == hum and State.FieldName == field
 		and not context.Cancelled and not context.Cancelled2 and hum.Health > 0 and hum.WalkSpeed > 0 do
 		if context.BalloonFarm and (not (Config.stay_under_balloons or Config.balloons) or not require("@s/features/ai/under")(goal)) then break end
 		const delta = (goal - root.Position) * flat

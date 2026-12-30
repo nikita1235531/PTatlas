@@ -24,7 +24,7 @@ Manager.Add("movetofield", function(context)
 		return false
 	end
 
-	if context.Puff and context.Origin and require("@s/core/config").State.route_tween then
+	if (context.Puff or context.SproutTarget) and context.Origin and require("@s/core/config").State.route_tween then
 		pos = Vector3.new(context.Origin.X, pos.Y, context.Origin.Z)
 	elseif field == "Coconut Field" then
 		pos += Vector3.new(0, 0, -10)

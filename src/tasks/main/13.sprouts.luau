@@ -12,7 +12,6 @@ const Sprouts = Items.Sprout
 const Services = require("@s/services")
 const Lighting = Services.Lighting
 const RunService = Services.RunService
-const Player = Services.LocalPlayer
 const WaitWhile = Services.WaitWhile
 
 const Remotes = require("@s/remotes")
@@ -51,13 +50,9 @@ Config.OnChange("sprouts_amount", function(value)
 	end
 end)
 
-const function get_sprout_amount()
-	local amount = 0
-	for _ in Sprouts do
-		amount += 1
-	end
-	return amount
-end
+local planted
+local nextPlant = 0
+local pending = false
 
 const function sprout_in_field(field: string): boolean
 	for _, data in Sprouts do
@@ -68,153 +63,87 @@ const function sprout_in_field(field: string): boolean
 	return false
 end
 
-const function farm_sprout(instance: Instance, data: Types.Sprout, planted_by_me: boolean?): boolean
+const function farm_sprout(instance: Instance, data: Types.Sprout): boolean
 	SetField(data.Field, true)
-
-	while instance.Parent and RunService.Heartbeat:Wait() and not Context.Cancelled do
-		Farm()
+	local origin = Vector3.new(data.Pos.X, State.FieldPosition.Y, data.Pos.Z)
+	local options = { SproutTarget = instance, CenterFarm = true, Origin = origin, Range = 24, OneSprinkler = true }
+	while instance.Parent and Sprouts[instance] and State.Active and StateConfig.autofarm and State.Humanoid.Health > 0 do
+		RunService.Heartbeat:Wait()
+		if Context.Cancelled then return false end
+		if not instance.Parent or not Sprouts[instance] then break end
+		Farm(options)
+		if Context.Cancelled then return false end
 	end
 
-	if Context.Cancelled then
-		return false
-	end
+	local own = planted == instance
+	if own then planted = nil end
+	current_sprout, current_data, Items.SproutCurrentRarity = nil, nil, nil
+	if Context.Cancelled or not StateConfig.autofarm or State.Humanoid.Health <= 0 then return false end
+	if own and not StateConfig.sprouts_collect then return true end
+	if FindField(State.Root.Position) ~= data.Field then return true end
 
 	Items.SproutLooting = true
-	Context.Priority = 0
-
-	local start = os.clock()
-	local last_farmed, planted
-
-	const options: Types.Context = {
-		Loot = true,
-	}
-
-	while not Context.Cancelled and os.clock() - start < 20 and RunService.Heartbeat:Wait() do
-		if State.Humanoid.Health == 0 then
-			break
-		end
-
-		if not planted_by_me or StateConfig.sprouts_collect then
-			if Farm(options) then
-				last_farmed = os.clock()
-			end
-
-			if last_farmed and os.clock() - last_farmed > 1.5 then
-				break
-			end
-		end
-
-		if planted then
-			for i, data_new in Sprouts do
-				if data_new.Field == data.Field then
-					Items.SproutLooting = nil
-					current_sprout = i
-					current_data = data_new
-
-					const console = assert(State.Console)
-					console.Status(nil, "Farming", data_new.RarityName, "Sprout in", data_new.Field)
-					return farm_sprout(i, data_new, true)
-				end
-			end
-		end
-
-		if
-			StateConfig.sprouts_plant
-			and StateConfig.field == data.Field
-			and plant_amount_left > 0
-			and (data.Field ~= "Stump Field" or not IsMobReady("StumpSnail"))
-			and (data.Field ~= "Coconut Field" or not IsMobReady("CoconutCrab"))
-			and (data.Field ~= "Mountain Top Field" or not Items.Mondo)
-			and (not StateConfig.sprouts_plant_day and not StateConfig.sprouts_plant_night or StateConfig.sprouts_plant_night and (Lighting.ClockTime >= 19 or Lighting.ClockTime <= 5) or StateConfig.sprouts_plant_day and Lighting.ClockTime < 19 and Lighting.ClockTime > 5)
-			and not sprout_in_field(data.Field)
-		then
-			const cache = Cache()
-			const last = cache.PlayerActiveTimes["Magic Bean"]
-			const amount = cache.Eggs.MagicBean
-
-			if not require("@s/features/economy").Protected(StateConfig,"Magic Bean",amount or 0) and (not last or workspace:GetServerTimeNow() - last > 5) then
-				plant_amount_left -= 1
-				update_amount_label()
-				--todo webhook.stats["Total Sprouts"] += 1
-
-				Remotes.Event.PlayerActivesCommand({
-					Name = "Magic Bean",
-				})
-
-				const console = assert(State.Console)
-				console.Log("Planting sprout in", data.Field)
-
-				start = os.clock()
-				last_farmed = nil
-				planted = true
-			end
-		end
-	end
-
+	table.clear(Context)
+	Context.Priority, Context.Loot, Context.Loot2, Context.IgnorePrio = 0, true, true, true
+	local ok, result = pcall(function()
+		return require("@s/features/sprout_loot")(Context, data.Field, StateConfig.sprout_loot_time or 20)
+	end)
 	Items.SproutLooting = nil
-	return true
+	Context.Priority, Context.Loot, Context.Loot2, Context.IgnorePrio, Context.IgnoreFlower = nil, nil, nil, nil, nil
+	if not ok then error(result, 0) end
+	local update = Config.GetUpdateEvent("sprout_last_loot")
+	if update then update(data.RarityName .. " · " .. data.Field .. " · ×" .. tostring(result)) end
+	return not Context.Cancelled
 end
 
 const function plant_sprout(): boolean
-	const data = Cache()
-	const magic_beans = data.Eggs.MagicBean
-	local amount = get_sprout_amount()
-
-	if not require("@s/features/economy").Protected(StateConfig,"Magic Bean",magic_beans or 0) then
-		const console = assert(State.Console)
-		console.Status(nil, "Planting sprout in", StateConfig.field)
-		SetField(StateConfig.field)
-
-		if FindField(State.Root.Position) ~= StateConfig.field then
-			if not Movement.GummyLeave() then
-				return false
-			end
-
-			if not Pathfind(assert(State.FieldPosition), StateConfig.field) then
-				return false
-			end
-		end
-
-		const last = data.PlayerActiveTimes["Magic Bean"]
-		if last and workspace:GetServerTimeNow() - last < 5 then
-			WaitWhile(function()
-				return not Context.Cancelled and get_sprout_amount() <= amount
-			end, 5)
-
-			if Context.Cancelled then
-				return false
-			end
-
-			if get_sprout_amount() > amount then
-				return true
-			end
-		end
-
-		if require("@s/features/economy").Protected(StateConfig,"Magic Bean",Cache().Eggs.MagicBean or 0) then return true end
-		plant_amount_left -= 1
-		update_amount_label()
-
-		Remotes.Event.PlayerActivesCommand({
-			Name = "Magic Bean",
-		})
-
-		WaitWhile(function()
-			return not Context.Cancelled and get_sprout_amount() <= amount
-		end, 5)
-
-		if Context.Cancelled then
-			return false
-		end
-
-		if get_sprout_amount() > amount then
-			return true
-		end
+	local field = StateConfig.field
+	if pending or os.clock() < nextPlant or sprout_in_field(field) then return true end
+	local function blocked()
+		local data = Cache()
+		local last = data.PlayerActiveTimes["Magic Bean"]
+		return not StateConfig.sprouts_plant or plant_amount_left <= 0 or Context.Cancelled
+			or not StateConfig.autofarm or StateConfig.field ~= field or sprout_in_field(field)
+			or last and workspace:GetServerTimeNow() - last < 5
+			or require("@s/features/economy").Protected(StateConfig,"Magic Bean",data.Eggs.MagicBean or 0)
 	end
-
-	return true
+	if blocked() then return true end
+	SetField(field)
+	if FindField(State.Root.Position) ~= field then
+		if not Movement.GummyLeave() or not Pathfind(assert(State.FieldPosition), field) then return false end
+	end
+	if blocked() or FindField(State.Root.Position) ~= field then return false end
+	local before = Cache().Eggs.MagicBean
+	nextPlant = os.clock() + 8
+	pending = true
+	local ok, err = pcall(function()
+		Remotes.Event.PlayerActivesCommand({ Name = "Magic Bean" })
+		WaitWhile(function()
+			return not Context.Cancelled and StateConfig.sprouts_plant and not sprout_in_field(field)
+		end, 5)
+	end)
+	pending = false
+	if not ok then error(err, 0) end
+	for id, entry in Sprouts do
+		if entry.Field == field then planted = id break end
+	end
+	local after = Cache().Eggs.MagicBean
+	if planted or after and after < before then
+		plant_amount_left = math.max(0,plant_amount_left-1)
+		update_amount_label()
+	else
+		-- Do not blindly spend another bean after an ambiguous response.
+		plant_amount_left = 0
+		update_amount_label()
+		local update = Config.GetUpdateEvent("sprout_last_loot")
+		if update then update(require("@s/library/preferences").Text("Planting unconfirmed")) end
+		if State.Console then State.Console.Log("Magic Bean unconfirmed. Auto planting paused.") end
+	end
+	return not Context.Cancelled
 end
 
 Manager.Add("sprouts", function(context)
+	if planted and not Sprouts[planted] then planted = nil end
 	if not next(Sprouts) and not (StateConfig.sprouts_plant and plant_amount_left > 0) then
 		Manager.EnabledTasks.sprouts = nil
 		return true
@@ -238,12 +167,10 @@ Manager.Add("sprouts", function(context)
 
 			if
 				(
-					field == StateConfig.field
-					or StateConfig.sprouts_enabled and not StateConfig.sprouts_rarity_bl[data.RarityName]
+					i == planted or StateConfig.sprouts_enabled and not StateConfig.sprouts_rarity_bl[data.RarityName] and not StateConfig.sprouts_fields_bl[field]
 				)
 				and not (
-					field ~= StateConfig.field and StateConfig.sprouts_fields_bl[field]
-					or field == "Stump Field" and IsMobReady("StumpSnail")
+					field == "Stump Field" and IsMobReady("StumpSnail")
 					or field == "Coconut Field" and IsMobReady("CoconutCrab")
 					or field == "Mountain Top Field" and Items.Mondo
 				)

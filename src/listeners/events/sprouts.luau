@@ -55,7 +55,8 @@ const function added(instance: Instance)
 	}
 
 	const t1 = State.Task1
-	if Items.SproutLooting or not t1 then
+	if Items.SproutLooting or not t1 or not StateConfig.sprouts_enabled
+		or StateConfig.sprouts_fields_bl[field] or StateConfig.sprouts_rarity_bl[rarities_name[rarity]] then
 		return
 	end
 
@@ -64,6 +65,7 @@ end
 
 const function removed(instance: Instance)
 	if instance.Name == "Sprout" then
+		if Context.SproutTarget == instance then Context.Cancelled2 = true end
 		Sprouts[instance] = nil
 	end
 end

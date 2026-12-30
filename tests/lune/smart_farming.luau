@@ -47,7 +47,7 @@ local function add(x, pollen, left)
 	items[model] = { Seen = os.clock(), Body = { Position = V.new(x, 25, 0), Size = V.new(6, 6, 6) } }
 	return model
 end
-local old = add(-10, 100, 1)
+local old = add(-10, 99, 1)
 local fresh = add(13, 20, 60)
 local pick = load("features/ai/balloon", {
 	["@s/state"] = { Root = { Position = V.zero }, FieldSize = V.new(100, 0, 100), FieldPosition = V.zero },

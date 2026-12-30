@@ -3,12 +3,17 @@ const Types = require("@s/types")
 export type BalloonData = {
 	read Body: BasePart,
 	Seen: number?,
+	SamplePos: Vector3?,
+	SampleTime: number?,
+	Motion: Vector3?,
+	Anchor: Vector3?,
 	Refresh: number?,
 	Weight: number?,
 	Field: string?,
 }
 
 export type BalloonsState = {
+	BalloonRevision: number?,
 	Balloon: { [Instance]: BalloonData? },
 }
 
