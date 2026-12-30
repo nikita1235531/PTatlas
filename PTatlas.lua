@@ -873,7 +873,7 @@ end a.l=function()local c=a.cache.l if not c then c={c=b()}a.cache.l=c end retur
 const c = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 const d = a.d()
 const e = Color3.new(1, 1, 1)
-const f = Color3.fromRGB(12, 12, 12)
+const f = Color3.fromHex"99E8FF"
 const g = Color3.fromRGB(0, 50, 160)
 const h = Color3.fromRGB(218, 41, 28)
 const i = ColorSequence.new{
@@ -888,78 +888,63 @@ const i = ColorSequence.new{
 return function(j, k)
 	const l = Instance.new"Frame"
 l.Name = "Universe"
-	l.BackgroundColor3 = e
-	l.BorderSizePixel = 0
+	l.BackgroundTransparency = 1
 	l.Size = UDim2.fromOffset(k, k)
-	const m = Instance.new"UICorner"
-m.CornerRadius = UDim.new(0.25, 0)
-	m.Parent = l
-	local n = Instance.new("UIGradient", l)
-	n.Rotation = 55
-	n.Color = ColorSequence.new{
+
+local function m(n, o, p, q, r, s, t, u, v)
+		local w = Instance.new"Frame"
+w.Name = o
+		w.BorderSizePixel = 0
+		w.BackgroundColor3 = t
+		w.Position = UDim2.fromScale(p/100, q/100)
+		w.Size = UDim2.fromScale(r/100, s/100)
+		w.Rotation = v or 0
+		if u then
+			Instance.new("UICorner", w).CornerRadius = UDim.new(u/math.min(r,s), 0)
+		end
+		w.Parent = n
+		return w
+	end
+	local n = m(l,"Bee",0,0,100,100,e,nil,10)
+	n.BackgroundTransparency = 1
+	m(n,"WingL",1,33,26,14,f,4,22)
+	m(n,"WingR",73,33,26,14,f,4,-22)
+	m(n,"FinL",7,51,20,10,f,3,-12)
+	m(n,"FinR",73,51,20,10,f,3,12)
+	m(n,"Base",20,20,60,64,Color3.fromHex"281673",10)
+	local o = m(n,"Face",20,16,60,62,e,10)
+	local p = Instance.new("UIGradient", o)
+	p.Rotation = 55
+	p.Color = ColorSequence.new{
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(66, 206, 251)),
 		ColorSequenceKeypoint.new(0.47, Color3.fromRGB(76, 80, 219)),
 		ColorSequenceKeypoint.new(1, Color3.fromRGB(68, 22, 143)),
 	}
+local q = m(n,"Tricolor",20,16,60,62,e,10)
+	local r = d.Active()
+	q.BackgroundTransparency = if r then 0 else 1
+	local s = Instance.new("UIGradient",q)
+	s.Color = i
+	s.Rotation = 90
 
-const o = Instance.new"Frame"
-o.Name = "Tricolor"
-	o.Size = UDim2.fromScale(1, 1)
-	o.BorderSizePixel = 0
-	o.BackgroundColor3 = e
-	o.BackgroundTransparency = if d.Active() then 0 else 1
-	o.Interactable = false
-	m:Clone().Parent = o
-	const p = Instance.new"UIGradient"
-p.Color = i
-	p.Rotation = 90
-	p.Parent = o
-	o.Parent = l
-
-local q = Instance.new("Frame", l)
-	q.Name = "Orbit"
-	q.BackgroundTransparency = 1
-	q.AnchorPoint = Vector2.new(0.5, 0.5)
-	q.Position = UDim2.fromScale(0.5, 0.52)
-	q.Size = UDim2.fromScale(0.86, 0.25)
-	q.Rotation = -32
-Instance.new("UICorner", q).CornerRadius = UDim.new(1, 0)
-	local r = Instance.new("UIStroke", q)
-	r.Thickness = k / 30
-	r.Color = Color3.fromRGB(174, 235, 255)
-	r.Transparency = 0.25
-	local s = Instance.new("Frame", l)
-	s.Name = "Satellite"
-	s.AnchorPoint = Vector2.new(0.5, 0.5)
-	s.Position = UDim2.fromScale(0.83, 0.26)
-	s.Size = UDim2.fromScale(0.145, 0.145)
-	s.BorderSizePixel = 0
-	s.BackgroundColor3 = e
-	s.Rotation = 45
-	Instance.new("UICorner", s).CornerRadius = UDim.new(0.21, 0)
-
-const t = Instance.new"TextLabel"
-t.BackgroundTransparency = 1
-	t.Size = UDim2.fromScale(1, 1)
-	t.Text = "U"
-	t.TextSize = math.round(k * 0.74)
-	t.Font = Enum.Font.BuilderSansBold
-	t.TextStrokeColor3 = f
-	t.Parent = l
-	local u = d.Active()
-	t.TextColor3 = e
-	t.TextStrokeTransparency = if u then 0.24 else 0.84
-	const function v()
-		if u == d.Active() then
-			return
+local t = {
+		m(n,"EyeL",32,31,10,10,e),
+		m(n,"EyeR",58,31,10,10,e),
+		m(n,"SmileL",31,48,9,12,e),
+		m(n,"SmileR",60,48,9,12,e),
+		m(n,"Smile",37,57,26,9,e),
+	}
+	local function u()
+		for v, w in t do
+			w.BackgroundColor3 = if r and v<=2 then Color3.fromHex"070B19"else e
 		end
-		u = d.Active()
-		local w = a.l()
-		w.Play(o, c, { BackgroundTransparency = if u then 0 else 1 })
-		w.Play(t, c, {
-
-TextStrokeTransparency = if u then 0.24 else 0.84,
-		})
+	end
+	u()
+	local function v()
+		if r == d.Active() then return end
+		r = d.Active()
+		u()
+a.l().Play(q, c, { BackgroundTransparency = if r then 0 else 1 })
 	end
 	l.Destroying:Once(d.Watch(v))
 	l.Parent = j
@@ -9292,7 +9277,6 @@ const ad = a.i()
 const ae = a.q()
 .Cache
 const af = a.l()
-
 const ag = a.j()
 const ah = ag.State
 
@@ -9304,6 +9288,7 @@ const al = ak.AddCorner
 const c = 3982592
 const d = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local e
+
 const function f()
 	if not e then
 		const g = Instance.new"Frame"
@@ -10578,8 +10563,8 @@ end
 return ac.Tab("Materials", "", af)
 end a.aV=function()local ab=a.cache.aV if not ab then ab={c=aa()}a.cache.aV=ab end return ab.c end end do local function aa()
 const ab = a.O()
-const ac = a.l()
-a.f()
+const ac = a.l()a.f()
+
 const ae = a.j()
 const af = ae.GetSliderValue
 
@@ -14068,13 +14053,13 @@ const ad = a.j()
 const ae = a.a()
 .TextService
 const af = a.l()
-
 const ag = a.aK()
 const ah = a.aL()
 const ai = a.k()
 const aj = ai.AddCorner
 
 local ak
+
 return function(al, am, an, ao)
 	if not ak then
 		const c = Instance.new"TextButton"
@@ -19813,8 +19798,8 @@ for ai, aj in ah do
 	return table.concat(ah, " / ")
 end
 
-const af = a.l()
-a.f()
+const af = a.l()a.f()
+
 const ah = a.i()
 const ai = a.j()
 .Values
@@ -21447,8 +21432,7 @@ const ae = a.bh()
 .FormatNum
 const af = a.cn()
 const ag = a.co()
-const ah = a.l()
-const ai = a.cs()
+const ah = a.l()const ai = a.cs()
 a.f()
 const ak = a.j()
 const al = a.k()
@@ -21457,7 +21441,8 @@ const an = a.cc()
 const ao = a.cu()
 
 const c = Color3.fromRGB(250, 250, 250)
-const d = Color3.fromHex"C3D4EF"const e = TweenInfo.new(0.95, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+const d = Color3.fromHex"C3D4EF"
+const e = TweenInfo.new(0.95, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 const f = TweenInfo.new(0.38, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out)
 
 const function g(h, i, j)
@@ -21903,8 +21888,8 @@ ae.Parent = ac
 end
 end a.cx=function()local ab=a.cache.cx if not ab then ab={c=aa()}a.cache.cx=ab end return ab.c end end do local function aa()
 const ab = a.O()
-const ac = a.l()
-a.f()
+const ac = a.l()a.f()
+
 const ae = a.j()
 
 const af = a.aL()
@@ -23752,8 +23737,8 @@ end
 	end)
 end
 end a.cJ=function()local ab=a.cache.cJ if not ab then ab={c=aa()}a.cache.cJ=ab end return ab.c end end do local function aa()
-const ab = a.l()
-a.f()
+const ab = a.l()a.f()
+
 const ad = a.j()
 const ae = a.k()
 

@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b1014"><title>Universe · Live Dashboard</title>
+<meta name="theme-color" content="#070b19"><title>Universe · Live Dashboard</title>
 <link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
 </head><body>
-<header><div class="brand"><svg viewBox="0 0 42 46" width="35" aria-hidden="true"><path fill="#bcfa66" d="M21 0 41 11v24L21 46 1 35V11Z"/><path fill="#0b1014" d="M10 15h6v12h10V15h6v14l-11 6-11-6Z"/></svg>Universe</div><span id="connection">Нет связи</span></header>
+<header><div class="brand"><img src="/mark.svg" width="46" height="46" alt="">Universe</div><span id="connection">Нет связи</span></header>
 <main>
 <div class="intro"><div><small>LIVE DASHBOARD</small><h1>Пульт фарма</h1></div><button id="unlink" hidden>Отключиться</button></div>
-<section id="login"><div><h2>Подключи игру</h2><p>В Universe открой «Настройки» → «Панель с телефона». Нажми «Подключить телефон», затем «Скопировать личную ссылку». Открой её на телефоне или вставь ниже.</p>
+<section id="login"><div><h2>Подключи игру</h2><p>В настройках Universe открой «Панель с телефона» и нажми «Подключить телефон». Скопируй личную ссылку и вставь её ниже.</p>
 <form><input aria-label="Личная ссылка" type="password" placeholder="Личная ссылка" required autocomplete="off"><button class="primary">Подключить</button></form>
-<p id="error" role="alert"></p><button id="demo">Посмотреть демо</button></div><div class="art"><div>U</div></div></section>
+<p id="error" role="alert"></p><button id="demo">Посмотреть демо →</button></div><div class="art" aria-hidden="true"><img src="/mark.svg" alt=""></div></section>
 <div id="dash" hidden>
 <section class="metrics"><article><small>МЁД НА СЧЁТЕ</small><strong id="honey">—</strong></article><article><small>РЮКЗАК</small><strong id="bag">—</strong><progress max="100" value="0"></progress></article><article><small>ТЕКУЩЕЕ ПОЛЕ</small><strong id="field">—</strong></article></section>
 <section class="grid"><article class="control"><small>УПРАВЛЕНИЕ</small><h2 id="status">Ожидание игры</h2>
@@ -17,6 +17,6 @@
 <article class="map"><div class="row"><h2>Миникарта</h2><span id="scale"></span></div>
 <canvas width="640" height="640" aria-label="Позиции относительно персонажа"></canvas>
 <footer><span>◆ Вы</span><span id="players">● Игроки</span><span id="bossCount">◆ Боссы</span></footer></article>
-<article><div class="row"><h2>Boss Radar</h2><small>STUDS</small></div><div id="bosses"></div></article>
+<article><div class="row"><h2>Радар боссов</h2><small>STUDS</small></div><div id="bosses"></div></article>
 <article><div class="row"><h2>Группа</h2><span id="members"></span></div><div id="party"></div></article></section>
 </div></main></body></html>

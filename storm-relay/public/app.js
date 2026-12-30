@@ -27,17 +27,19 @@ function draw(points){
   text("scale",radius+" stud");
   ctx.clearRect(0,0,640,640);ctx.save();ctx.translate(320,320);
   const circle=(r,fill)=>{ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill()}else ctx.stroke()};
-  ctx.strokeStyle="#33414b";ctx.lineWidth=1.5;
-  circle(280,"#0b141a");
+  ctx.strokeStyle="#283e6c";ctx.lineWidth=1.5;
+  circle(280,"#080d20");
   for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,280);ctx.stroke();ctx.rotate(Math.PI/4)}
   for(const r of [70,140,210,280]) circle(r);
-  ctx.fillStyle="#9fadb8";ctx.font="18px monospace";ctx.textAlign="center";
+  ctx.fillStyle="#99b5e1";ctx.font="18px monospace";ctx.textAlign="center";
   ctx.fillText("N",0,-293);ctx.fillText("S",0,306);ctx.fillText("W",-300,6);ctx.fillText("E",300,6);
   for(const p of [...points,{x:0,z:0,kind:"self"}]){
     ctx.save();ctx.translate(p.x*275/radius,p.z*275/radius);
-    const color=p.kind==="boss"?"#ffab64":p.kind==="self"||p.friend?"#bcfa66":"#64daff";
+    const color=p.kind==="boss"?"#ff85e9":p.kind==="self"||p.friend?"#c1a8ff":"#99e8ff";
     circle(22,color+"21");
-    if(p.kind==="player")circle(8,color);
+    if(p.kind==="self"){
+      ctx.fillStyle="#fff";ctx.rotate(Math.PI/4);ctx.fillRect(-10,-10,20,20);
+    }else if(p.kind==="player")circle(8,color);
     else {ctx.rotate(Math.PI/4);ctx.fillStyle=color;ctx.fillRect(-8,-8,16,16)}
     ctx.restore();
   }
@@ -64,7 +66,7 @@ function render(s){
   text("bossCount","◆ Боссы · "+bosses.length);text("players","● Игроки · "+(points.length-bosses.length));
   list("bosses",bosses,"В зоне видимости боссов нет",p=>[p.name,"",p.distance]);
   text("members",party.length+" / 6");
-  list("party",party,"Создай группу в настройках игры",p=>[p.name,p.field,(p.running?"▶ ":"■ ")+p.bag+"%"]);
+  list("party",party,"Создай группу в настройках игры",p=>[p.name,p.field,(p.running?"▶︎ ":"■ ")+p.bag+"%"]);
 }
 function command(key,value){
   if(demo)return render({...current,[key]:value,...(key==="selected"?{field:value}:{})});

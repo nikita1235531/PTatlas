@@ -336,7 +336,7 @@ luau-compile --null dist/script.luau dist/dev.luau
 
 Оба изображения встроены в сборку. Для отображения используется EditableImage. Если этот API недоступен, скрипт сохраняет локальную копию в `atlas/pt-digital-bee.png` и использует `getcustomasset`. При замене PNG обновите модуль изображений командой `node .vscode/pack_bee.cjs` (Node.js 24 с пакетом sharp).
 
-Основная сборка записывается в `dist/script.luau`, сборка для разработки — в `dist/dev.luau`. В этом выпуске `PTatlas.lua` совпадает с основной сборкой. Исходники интерфейса находятся в `src/library/`, схема вкладок — в `src/ui_schema/`. [Векторный знак PTatlas](assets/PTatlas.svg) также реализован средствами Luau в `src/library/elements/logo.luau`.
+Основная сборка записывается в `dist/script.luau`, сборка для разработки — в `dist/dev.luau`. В этом выпуске `PTatlas.lua` совпадает с основной сборкой. Исходники интерфейса находятся в `src/library/`, схема вкладок — в `src/ui_schema/`. [Векторный знак Universe](assets/Universe.svg) также реализован средствами Luau в `src/library/elements/logo.luau`.
 
 Проверены компиляция, смена изображений, размеры интерфейса и сценарии движения с имитацией игрового окружения. В клиенте Roblox версия не проверялась.
 
