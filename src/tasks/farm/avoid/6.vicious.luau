@@ -24,10 +24,11 @@ Manager.Add("avoidvicious", function(context)
 	context.Origin = vicious.Root.Position
 	context.Range = 30
 
-	local thorn = workspace.Particles.WTs:FindFirstChild("WaitingThorn")
+	local findThorn = require("@s/features/vicious_thorn")
+	local thorn = findThorn(vicious.Field, vicious.Root.Position)
 	if thorn and thorn:IsA("BasePart") then
 		context.Loot = true
-		context.Origin = thorn.Position + Vector3.new(0, 0, 5)
+		context.Origin = thorn.Position
 		context.Range = 6
 	end
 

@@ -767,6 +767,7 @@ const labels: { [string]: string } = {
 	["Boss dodge Tween"] = "Уклонение от боссов через Tween",
 	["Fly to bosses on spawn"] = "Вылет при появлении босса",
 	["Fly directly to enabled bosses on spawn or Ready, even with Route Tween off. Skips waiting for Baby Love."] = "Лететь прямо к выбранному боссу при появлении или статусе «Готов», даже с выключенным Tween и без ожидания Baby Love.",
+	["Activating Vicious Bee"] = "Активирую шип Vicious Bee",
 	["Flying to boss"] = "Вылетаю к боссу",
 	["Dodge speed"] = "Скорость уклонения",
 	["Loot time (s)"] = "Время сбора наград (с)",
