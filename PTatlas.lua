@@ -4769,7 +4769,7 @@ if setclipboard then
 end
 
 ac.OnChange("discord_copy", function()
-	af("Discord", "discord.gg/KevBAZ3SE9")
+	af("Discord", "https://discord.gg/QgFSG6E9Jp")
 end)
 
 ac.OnChange("dashboard_copy", function()
@@ -13868,40 +13868,41 @@ end
 return {Boost=ab,Theme=ac}
 end a.bs=function()local ab=a.cache.bs if not ab then ab={c=aa()}a.cache.bs=ab end return ab.c end end do local function aa()
 
-local ab="https://static.wikia.nocookie.net/bee-swarm-simulator/images/2/27/Digital_Bee.png"
-local ac={Standard=0xE2E6EF,Blue=0x6BE3FF,Red=0xFF8590,Gummy=0x32C99D,["Ultra Black"]=0xAAAAAA}
-local ad={"▁","▂","▃","▄","▅","▆","▇","█"}
+local ab="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/"
+local ac=ab.."1f41d.png"
+local ad={Standard=0xE2E6EF,Blue=0x6BE3FF,Red=0xFF8590,Gummy=0x32C99D,["Ultra Black"]=0xAAAAAA}
+local ae={"▁","▂","▃","▄","▅","▆","▇","█"}
 
-local function ae(af)
-	if type(af)~="string" then return nil end
-	local ag=af:match"^%s*(.-)%s*$"
-if #ag>300 then return nil end
-	local ah,ai=ag:match"^https://discord%.com/api/webhooks/(%d+)/([%w_%.%-]+)$"
-if ah and #ah>=15 and #ah<=22 and #ai>=30 and not ai:find("..",1,true) then return ag end
+local function af(ag)
+	if type(ag)~="string" then return nil end
+	local ah=ag:match"^%s*(.-)%s*$"
+if #ah>300 then return nil end
+	local ai,aj=ah:match"^https://discord%.com/api/webhooks/(%d+)/([%w_%.%-]+)$"
+if ai and #ai>=15 and #ai<=22 and #aj>=30 and not aj:find("..",1,true) then return ah end
 	return nil
 end
 
-local function af(ag)
-	local ah=0
-	for ai,aj in ag do ah=math.max(ah,aj) end
-	local ai={}
-	for aj,al in ag do
-		table.insert(ai,ad[1+math.floor(7*al/math.max(1,ah))])
+local function ag(ah)
+	local ai=0
+	for aj,al in ah do ai=math.max(ai,al) end
+	local aj={}
+	for al,am in ah do
+		table.insert(aj,ae[1+math.floor(7*am/math.max(1,ai))])
 	end
-	return table.concat(ai)
+	return table.concat(aj)
 end
 
-local function ag(ah,ai,aj,al,am)
-	local an={
-		title=ah,color=ac[ai] or ac.Standard,
+local function ah(ai,aj,al,am,an)
+	local ao={
+		title=ai,color=ad[aj] or ad.Standard,
 		footer={text="UNIVERSE  /  DIGITAL BEE"},
-		timestamp=os.date("!%Y-%m-%dT%H:%M:%SZ",am),
+		timestamp=os.date("!%Y-%m-%dT%H:%M:%SZ",an),
 	}
-	if al and al~="" then an.description=al end
-	if aj and #aj>0 then an.fields=aj end
-	return {username="Universe",avatar_url=ab,allowed_mentions={parse={}},embeds={an}}
+	if am and am~="" then ao.description=am end
+	if al and #al>0 then ao.fields=al end
+	return {username="Universe",avatar_url=ac,allowed_mentions={parse={}},embeds={ao}}
 end
-return {Address=ae,Graph=af,Card=ag}
+return {Address=af,Graph=ag,Card=ah,HoneyIcon=ab.."1f36f.png"}
 end a.bt=function()local ab=a.cache.bt if not ab then ab={c=aa()}a.cache.bt=ab end return ab.c end end do local function aa()
 
 local ab={Comforting="🌙",Motivating="💜",Refreshing="💧",Satisfying="☀️",Invigorating="🔥"}
@@ -13915,85 +13916,98 @@ local ad={Paper="📄",Ticket="🎟️",Sticker="🏷️",Festive="🎁",Plastic
 	BlueClay="🔵",Tacky="🟨",Pesticide="☣️",Petal="🌸",HeatTreated="🔥",Hydroponic="💧",TheOfPlenty="🌈",OfPlenty="🌈"}
 local ae={Bandage="🩹",Thimble="🪡",["Pink Eraser"]="🧼",["Autumn Sunhat"]="👒",["Rose Headband"]="🌹",
 	Pinecone="🌲",["Candy Ring"]="💍",["Toy Drum"]="🥁",["Pink Shades"]="🕶️",["Safety Cone"]="🚧"}
-local function af(ag,ah)
-	local ai,aj={}
-for al=1,6 do
-		local am=if type(ag)=="table" then ag["Dapper Bundle "..al] else nil
-		if type(am)~="table" then continue end
-		local an=tonumber(am.NextUpdate)
-		if an and an>ah and (not aj or an<aj) then aj=an end
-		local ao,b
-		for c,d in (if type(am.Packs)=="table" then am.Packs else {}) do
-			if type(d)~="table" or d.Category and d.Category~="Beequip" then continue end
-			local e=if type(d.File)=="table" then d.File else {}
-			ao=e.T or d.Type
-			b=tonumber(e.Q or d.Quality)
-			if ao then break end
+
+local af={
+	["Honey Per Hour"]="📈", ["Session Honey"]="🍯", Uptime="⏱️", Nectars="🧪",
+	Planters="🪴", Balloon="🎈", Drives="💾", ["Dapper Shop"]="🛍️", Items="🎒",
+}
+local ag={Ticket="🎟️",Glitter="✨",Glue="🧴",Strawberry="🍓",Blueberry="🫐",
+	Pineapple="🍍",SunflowerSeed="🌻",RoyalJelly="👑",StarJelly="🌟",MoonCharm="🌙",
+	DiamondEgg="💎",MythicEgg="🥚",Gumdrops="🍬",MicroConverter="🔋",Snowflake="❄️",
+	GingerbreadBear="🧸",MagicBean="🫘",Coconut="🥥",Stinger="🦂",Treat="🍪"}
+local function ah(ai,aj)
+	local al,am={}
+for an=1,6 do
+		local ao=if type(ai)=="table" then ai["Dapper Bundle "..an] else nil
+		if type(ao)~="table" then continue end
+		local b=tonumber(ao.NextUpdate)
+		if b and b>aj and (not am or b<am) then am=b end
+		local c,d
+		for e,f in (if type(ao.Packs)=="table" then ao.Packs else {}) do
+			if type(f)~="table" or f.Category and f.Category~="Beequip" then continue end
+			local g=if type(f.File)=="table" then f.File else {}
+			c=g.T or f.Type
+			d=tonumber(g.Q or f.Quality)
+			if c then break end
 		end
-		ao=ao or am.DisplayName
-		if type(ao)=="string" then
-			local c=if b and b>=0 and b<=1 then string.format(" - %.1f potential",b*5) else ""
-			table.insert(ai,(ae[ao] or "🔸").." "..ao..c)
+		c=c or ao.DisplayName
+		if type(c)=="string" then
+			local e=if d and d>=0 and d<=1 then string.format(" - %.1f potential",d*5) else ""
+			table.insert(al,(ae[c] or "🔸").." "..c..e)
 		end
 	end
-	if aj then table.insert(ai,1,"Resets <t:"..math.floor(aj)..":R>") end
-	return table.concat(ai,"\n")
+	if am then table.insert(al,1,"Resets <t:"..math.floor(am)..":R>") end
+	return table.concat(al,"\n")
 end
 
-return function(ag,ah,ai)
-	local aj={}
-	local function al(am,an,ao)
-		table.insert(aj,{name=am..":",value=if an=="" then "—" else an,inline=ao~=false})
+return function(ai,aj,al)
+	local am={}
+	local function an(ao,b,c)
+		table.insert(am,{name=af[ao].."  "..ao..":",value=if b=="" then "—" else b,inline=c~=false})
 	end
-	al("Honey Per Hour",ah.rate)
-	al("Session Honey",ah.earned)
-	al("Uptime",ai.FormatTime(ah.elapsed))
-	if ag.webhook_nectars then
-		local am={}
-		for an,ao in {"Motivating","Comforting","Refreshing","Satisfying","Invigorating"} do
-			local b=ah.nectars[ao]
-			if b and b>0 then table.insert(am,ab[ao].." "..ai.FormatTime(b)) end
+	an("Honey Per Hour",aj.rate)
+	an("Session Honey",aj.earned)
+	an("Uptime",al.FormatTime(aj.elapsed))
+	if ai.webhook_nectars then
+		local ao={}
+		for b,c in {"Motivating","Comforting","Refreshing","Satisfying","Invigorating"} do
+			local d=aj.nectars[c]
+			if d and d>0 then table.insert(ao,ab[c].." "..c.." · "..al.FormatTime(d)) end
 		end
-		al("Nectars",table.concat(am,"\n"))
+		an("Nectars",table.concat(ao,"\n"))
 	end
-	if ag.webhook_planters then
-		local am={}
-		for an,ao in ah.planters do
-			if not ao.mine or not ao.field then continue end
-			local b=(ao.name or ""):gsub("Planter",""):gsub("[^%a]","")
-			local c=(ac[ao.field] or "🌱")..(ab[ah.byField[ao.field] ] or "")..(ad[b] or "🪴")
-			local d=if ao.seconds==0 or ao.percent>=100 then "Ready" else string.format("%.1f%%",ao.percent)
-			if ao.seconds and ao.seconds>0 then d=ai.FormatTime(math.ceil(ao.seconds)):gsub("^00:","").." left" end
-			table.insert(am,c.." "..d)
+	if ai.webhook_planters then
+		local ao={}
+		for b,c in aj.planters do
+			if not c.mine or not c.field then continue end
+			local d=(c.name or ""):gsub("Planter",""):gsub("[^%a]","")
+			local e=(ac[c.field] or "🌱")..(ab[aj.byField[c.field] ] or "")..(ad[d] or "🪴")
+			local f=if c.seconds==0 or (c.percent or 0)>=100 then "Ready" else string.format("%.1f%%",c.percent or 0)
+			if f~="Ready" and c.seconds and c.seconds>0 then f=al.FormatTime(math.ceil(c.seconds)):gsub("^00:","").." left" end
+			table.insert(ao,e.." "..(c.name or "Planter").." · "..f)
 		end
-		table.sort(am)
-		al("Planters",table.concat(am,"\n"))
+		table.sort(ao)
+		an("Planters",table.concat(ao,"\n"))
 	end
-	if ag.webhook_balloon then
-		al("Balloon","Pollen: "..ai.FormatNum(ah.pollen).."\nBlessing: x"..ah.blessing)
+	if ai.webhook_balloon then
+		an("Balloon","Pollen: "..al.FormatNum(aj.pollen).."\nBlessing: x"..aj.blessing)
 	end
 
-if #aj==4 then
-		aj[4].inline=false
-	elseif #aj==5 and (ag.webhook_drives or ag.webhook_dapper) then
-		table.insert(aj,{name="\u{200B}",value="\u{200B}",inline=true})
+if #am==4 then
+		am[4].inline=false
+	elseif #am==5 and (ai.webhook_drives or ai.webhook_dapper) then
+		table.insert(am,{name="\u{200B}",value="\u{200B}",inline=true})
 	end
-	if ag.webhook_drives then
-		local am={}
-		for an,ao in {"RedDrive","WhiteDrive","BlueDrive","GlitchedDrive"} do
-			table.insert(am,({"🔴","⚪","🔵","🌈"})[an].." x"..(ah.eggs[ao] or 0))
+	if ai.webhook_drives then
+		local ao={}
+		for b,c in {"RedDrive","WhiteDrive","BlueDrive","GlitchedDrive"} do
+			table.insert(ao,({"🟥 Red","⬜ White","🟦 Blue","🟪 Glitched"})[b].." ×"..(aj.eggs[c] or 0))
 		end
-		al("Drives",table.concat(am,"\n"))
+		an("Drives",table.concat(ao,"\n"))
 	end
-	if ag.webhook_dapper then al("Dapper Shop",af(ah.offers,ah.now)) end
-	if ag.webhook_items then
-		local am,an={},{}
-		for ao,b in ah.loot do if b>0 then table.insert(am,ao) end end
-		table.sort(am,function(ao,b) return ah.loot[ao]>ah.loot[b] or ah.loot[ao]==ah.loot[b] and ao<b end)
-		for ao=1,math.min(5,#am) do table.insert(an,am[ao].." ×"..ah.loot[am[ao] ]) end
-		if #an>0 then al("Items","```\n"..table.concat(an,"\n").."\n```",false) end
+	if ai.webhook_dapper then an("Dapper Shop",ah(aj.offers,aj.now)) end
+	if ai.webhook_items then
+		local ao,b={},{}
+		for c,d in aj.loot do if d>0 then table.insert(ao,c) end end
+		table.sort(ao,function(c,d) return aj.loot[c]>aj.loot[d] or aj.loot[c]==aj.loot[d] and c<d end)
+		for c=1,math.min(5,#ao) do
+			local d=ao[c]
+			local e=ag[(d:gsub("%s",""))] or ae[d] or "🔹"
+			table.insert(b,e.." "..d.." ×"..aj.loot[d])
+		end
+		if #b>0 then an("Items",table.concat(b,"\n"),false) end
 	end
-	return aj
+	return am
 end
 end a.bu=function()local ab=a.cache.bu if not ab then ab={c=aa()}a.cache.bu=ab end return ab.c end end do local function aa()
 const ab= {
@@ -14248,11 +14262,11 @@ local y={
 			if z and type(A)=="table" then y.offers=A end
 		end
 		local z=b(ac,y,aj)
-		if ad.Night then table.insert(z,{name=am"Night remaining",value=aj.FormatTime(math.max(0,ad.Night.deadline-os.time()))}) end
-		if ac.discord_graph and k~="" then table.insert(z,{name=am"Honey · 60 min",value="`"..k.."`"}) end
+		if ad.Night then table.insert(z,{name="🌙  "..am"Night remaining",value=aj.FormatTime(math.max(0,ad.Night.deadline-os.time()))}) end
+		if ac.discord_graph and k~="" then table.insert(z,{name="📊  "..am"Honey · 60 min",value="`"..k.."`"}) end
 		local A=t("Farm report",z)
 		local B=A.embeds[1]
-		B.author={name="Honey Update - Universe",icon_url=A.avatar_url}
+		B.author={name="Honey Update - Universe",icon_url=ao.HoneyIcon}
 		B.title,B.footer,B.timestamp=nil,nil,nil
 		return A
 	end
@@ -14304,18 +14318,23 @@ task.wait(math.max(1,E or 3))
 	end)
 	local x={boss={"discord_boss","Boss defeated"},pot={"discord_pot","Planter collected"},
 		network={"webhook_disconnect","Connection lost"},night={"night_alerts","Night Mode"}}
-	ad.DiscordEvent=function(y,z)
-		local A=x[y]
-		if not A or not ac.universe_discord or not ac[A[1] ] or not h then return end
-		local B=p
+	local y={boss="⚔️",pot="🪴",network="📡",night="🌙"}
+	ad.DiscordEvent=function(z,A)
+		local B=x[z]
+		if not B or not ac.universe_discord or not ac[B[1] ] or not h then return end
+		local C=p
 		task.defer(function()
-			if m and B==p and ac[A[1] ] then pcall(function() w(t(A[2],nil,z)) end) end
+			if m and C==p and ac[B[1] ] then pcall(function()
+				local D=t(B[2],nil,A)
+				D.embeds[1].title=y[z].."  "..D.embeds[1].title
+				w(D)
+			end) end
 		end)
 	end
-	for y,z in {"universe_discord","webhook_interval","discord_periodic","autofarm"} do
-		g.Screen.Destroying:Once(ab.Subscribe(z,function()
+	for z,A in {"universe_discord","webhook_interval","discord_periodic","autofarm"} do
+		g.Screen.Destroying:Once(ab.Subscribe(A,function()
 			o=nil
-			if not ac.universe_discord and z=="universe_discord" then p+=1 table.clear(q) end
+			if not ac.universe_discord and A=="universe_discord" then p+=1 table.clear(q) end
 		end))
 	end
 	g.Screen.Destroying:Once(function()
@@ -14328,12 +14347,12 @@ a.Q()
 		while m do
 			task.wait(1)
 			if m and h and ac.universe_discord and ac.discord_periodic and ac.autofarm then
-				local y=os.clock()
-				o=o or y+60*ac.webhook_interval
-				if y>=o then
+				local z=os.clock()
+				o=o or z+60*ac.webhook_interval
+				if z>=o then
 					o=nil
-					local z,A=pcall(u)
-					if z then w(A) else r"Report unavailable"end
+					local A,B=pcall(u)
+					if A then w(B) else r"Report unavailable"end
 				end
 			end
 		end

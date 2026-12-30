@@ -98,11 +98,11 @@ return function(library)
 			if ok and type(offers)=="table" then data.offers=offers end
 		end
 		local fields=HoneyReport(cfg,data,Format)
-		if State.Night then table.insert(fields,{name=Text("Night remaining"),value=Format.FormatTime(math.max(0,State.Night.deadline-os.time()))}) end
-		if cfg.discord_graph and chart~="" then table.insert(fields,{name=Text("Honey · 60 min"),value="`"..chart.."`"}) end
+		if State.Night then table.insert(fields,{name="🌙  "..Text("Night remaining"),value=Format.FormatTime(math.max(0,State.Night.deadline-os.time()))}) end
+		if cfg.discord_graph and chart~="" then table.insert(fields,{name="📊  "..Text("Honey · 60 min"),value="`"..chart.."`"}) end
 		local payload=make("Farm report",fields)
 		local embed=payload.embeds[1]
-		embed.author={name="Honey Update - Universe",icon_url=payload.avatar_url}
+		embed.author={name="Honey Update - Universe",icon_url=Card.HoneyIcon}
 		embed.title,embed.footer,embed.timestamp=nil,nil,nil
 		return payload
 	end
@@ -154,12 +154,17 @@ return function(library)
 	end)
 	local events={boss={"discord_boss","Boss defeated"},pot={"discord_pot","Planter collected"},
 		network={"webhook_disconnect","Connection lost"},night={"night_alerts","Night Mode"}}
+	local eventIcons={boss="⚔️",pot="🪴",network="📡",night="🌙"}
 	State.DiscordEvent=function(kind,message)
 		local event=events[kind]
 		if not event or not cfg.universe_discord or not cfg[event[1]] or not endpoint then return end
 		local ticket=generation
 		task.defer(function()
-			if alive and ticket==generation and cfg[event[1]] then pcall(function() enqueue(make(event[2],nil,message)) end) end
+			if alive and ticket==generation and cfg[event[1]] then pcall(function()
+				local payload=make(event[2],nil,message)
+				payload.embeds[1].title=eventIcons[kind].."  "..payload.embeds[1].title
+				enqueue(payload)
+			end) end
 		end)
 	end
 	for _,id in {"universe_discord","webhook_interval","discord_periodic","autofarm"} do

@@ -67,18 +67,18 @@ assert(#posts==0)
 actions.webhook_test()
 assert(#posts==2 and status=="Delivered to Discord")
 local m=posts[2]
-assert(m.username=="Universe" and m.avatar_url:find("Digital_Bee.png",1,true))
+assert(m.username=="Universe" and m.avatar_url:find("1f41d.png",1,true))
 local embed=m.embeds[1]
 local f=embed.fields
-assert(embed.color==0x6BE3FF and embed.author.icon_url==m.avatar_url and embed.author.name=="Honey Update - Universe")
+assert(embed.color==0x6BE3FF and embed.author.icon_url:find("1f36f.png",1,true) and embed.author.name=="Honey Update - Universe")
 for i,name in {"Honey Per Hour","Session Honey","Uptime","Nectars","Planters","Balloon","Drives","Dapper Shop","Items"} do
-	assert(f[i].name==name..":" and f[i].inline==(i<9) and #f[i].value>0)
+	assert(f[i].name:find("  "..name..":",1,true) and not f[i].name:match("^%a") and f[i].inline==(i<9) and #f[i].value>0)
 end
 assert(f[1].value=="4.8B" and f[2].value=="2.4B" and f[3].value=="01:51:57")
-assert(f[4].value:find("00:09:10",1,true) and f[5].value=="🌹💜🍭 25:55 left")
-assert(f[6].value=="Pollen: 270k\nBlessing: x20" and f[7].value:find("🔴 x2",1,true))
+assert(f[4].value:find("00:09:10",1,true) and f[5].value=="🌹💜🍭 Candy Planter · 25:55 left")
+assert(f[6].value=="Pollen: 270k\nBlessing: x20" and f[7].value:find("🟥 Red ×2",1,true))
 assert(f[8].value:find("<t:1800000000:R>",1,true) and f[8].value:find("Bandage - 1.1 potential",1,true))
-assert(f[8].value:find("Rose Headband - 4.2 potential",1,true) and f[9].value:find("Ticket ×12",1,true))
+assert(f[8].value:find("Rose Headband - 4.2 potential",1,true) and f[9].value:find("🎟️ Ticket ×12",1,true))
 local savedOffers=offers
 offers={["Dapper Bundle 1"]={Packs=false}}
 actions.discord_preview()
@@ -93,6 +93,7 @@ cfg.theme="Red"
 state.DiscordEvent("boss","Windy Bee")
 state.DiscordEvent("night","Done")
 state.DiscordEvent("network","277")
+assert(posts[3].embeds[1].title:find("⚔️",1,true))
 assert(#posts==4 and posts[3].embeds[1].color==0xFF8590 and posts[4].embeds[1].description=="Done")
 local function step()
 	local ok,err=coroutine.resume(periodic)

@@ -1,5 +1,6 @@
--- Digital Bee, a single transparent sprite, not the two-frame UI texture.
-local avatar="https://static.wikia.nocookie.net/bee-swarm-simulator/images/2/27/Digital_Bee.png"
+-- Twemoji graphics © Twitter and contributors, CC BY 4.0, see THIRD_PARTY.md.
+local icons="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/"
+local avatar=icons.."1f41d.png"
 local colors={Standard=0xE2E6EF,Blue=0x6BE3FF,Red=0xFF8590,Gummy=0x32C99D,["Ultra Black"]=0xAAAAAA}
 local blocks={"▁","▂","▃","▄","▅","▆","▇","█"}
 
@@ -32,4 +33,4 @@ local function card(title,theme,fields,detail,stamp)
 	if fields and #fields>0 then embed.fields=fields end
 	return {username="Universe",avatar_url=avatar,allowed_mentions={parse={}},embeds={embed}}
 end
-return {Address=address,Graph=graph,Card=card}
+return {Address=address,Graph=graph,Card=card,HoneyIcon=icons.."1f36f.png"}

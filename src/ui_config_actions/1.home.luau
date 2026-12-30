@@ -14,7 +14,7 @@ const function copy(title: string, url: string)
 end
 
 Config.OnChange("discord_copy", function()
-	copy("Discord", "discord.gg/KevBAZ3SE9")
+	copy("Discord", "https://discord.gg/QgFSG6E9Jp")
 end)
 
 Config.OnChange("dashboard_copy", function()

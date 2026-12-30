@@ -13,3 +13,7 @@ The terrain and movement logic in src/features/battle.luau and src/tasks/main/21
 Adapted from [MadbukScripts/BSSX at 0164491](https://github.com/MadbukScripts/BSSX/tree/016449142c12dd073605eef35e5f8073e55f3399/src) under GNU AGPL v3 (see LICENSE). The source includes contributions from [amer6767's Atlas PR 46](https://github.com/Chris12089/atlasbss/pull/46) for field rotation and planter reward tracking.
 
 The port covers the anomalies, Robo Party, Sticker-Seeker, pickups and presents tasks, the list modal, the requirements check, field rotation, quest field checks, anomaly state, steering, climbing, arena, reach, tools, collection, token watch, token state, loot, codes, recorder, planter recipes and storage. Adaptations include the Universe scheduler, movement, token format, separate local storage and an AI mark-weight comparison. Universe uses its own quest ordering and combat geometry.
+
+## Discord webhook artwork
+
+Bee and honey pot PNGs from [Twemoji 14.0.2](https://github.com/twitter/twemoji/tree/v14.0.2/assets/72x72), © Twitter and other contributors, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original PNGs are linked without modification.
