@@ -4,35 +4,46 @@ local messages = {
 	account = "Ключ привязан к другому аккаунту Roblox",
 	device = "Ключ привязан к другому устройству",
 	unavailable = "Идентификатор устройства недоступен",
-	invalid = "Ключ неверный или отозван",
+	invalid = "Ключ не совпадает. Скопируй его целиком",
+	missing = "Ключ не найден в реестре или отозван",
 	expired = "Срок действия ключа истёк",
 	network = "Не удалось загрузить список. Повтори попытку",
 	hash = "Для проверки нужен SHA-256 (crypt.hash)",
 }
 
+-- Some runtimes silently accept reversed arguments and hash the algorithm name.
+-- Select a provider only after a SHA-256 known-answer check.
+local provider
+local function hexHash(fn, input)
+	local ok, value = pcall(fn, input)
+	if not ok or type(value) ~= "string" then return nil end
+	if #value == 64 and value:match("^%x+$") then return value:lower() end
+	if #value == 32 then
+		return (value:gsub(".", function(c) return string.format("%02x", string.byte(c)) end))
+	end
+	return nil
+end
+
 local function digest(key)
+	if provider then return hexHash(provider, key) end
 	local api = crypt or (syn and syn.crypt)
+	local candidates = {}
 	if api and api.hash then
-		for _, args in ipairs({ { key, "sha256" }, { "sha256", key }, { key, "sha-256" } }) do
-			local ok, value = pcall(api.hash, table.unpack(args))
-			if ok and type(value) == "string" and #value == 64 and value:match("^%x+$") then
-				return value:lower()
-			end
+		for _, algo in {"sha256", "sha-256"} do
+			table.insert(candidates, function(input) return api.hash(input, algo) end)
+			table.insert(candidates, function(input) return api.hash(algo, input) end)
 		end
 	end
-	local ok, value = pcall(function()
-		return game:GetService("EncodingService"):ComputeStringHash(key, Enum.HashAlgorithm.Sha256)
+	table.insert(candidates, function(input)
+		return game:GetService("EncodingService"):ComputeStringHash(input, Enum.HashAlgorithm.Sha256)
 	end)
-	if ok and type(value) == "string" then
-		if #value == 64 then
-			return value:lower()
-		end
-		if #value == 32 then
-			return (value:gsub(".", function(c)
-				return string.format("%02x", string.byte(c))
-			end))
+	for _, fn in candidates do
+		if hexHash(fn, "abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" then
+			provider = fn
+			return hexHash(fn, key)
 		end
 	end
+	return nil
 end
 
 -- Scope the device code to the supplied key. Never send or store the raw identifier.
@@ -104,9 +115,19 @@ local function verify(input,userId)
 		end
 		return "network"
 	end
-	local raw = game:HttpGet(url .. "?v=" .. tostring(math.floor(os.time() / 60)))
-	local records = game:GetService("HttpService"):JSONDecode(raw)
-	local entry = type(records) == "table" and records[id]
+	local function readRegistry(version)
+		local raw = game:HttpGet(url .. "?v=" .. version, true)
+		return game:GetService("HttpService"):JSONDecode(raw)
+	end
+	local records = readRegistry(tostring(math.floor(os.time() / 60)))
+	if type(records) == "table" and records[id] == nil then
+		-- A key issued this minute may be missing from the shared cached response.
+		-- Do not put the key, ID or account in the request URL.
+		records = readRegistry(tostring(os.time()) .. "-" .. tostring(math.random(100000, 999999)))
+	end
+	if type(records) ~= "table" then return "network" end
+	local entry = records[id]
+	if entry == nil then return "missing" end
 	local device = if type(entry) == "table" and entry.device ~= nil then binding(key, id) else nil
 	local account = if type(entry)=="table" and entry.account ~= nil then accountCode() else nil
 	local result = policy.check(records, id, hash, os.time(), device, account)

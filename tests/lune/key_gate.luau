@@ -7,7 +7,7 @@ local function signal()
 		end,
 	}
 end
-local function run(cancel, userId)
+local function run(cancel, userId, reverse, stale)
 	local ui, timers = {}, {}
 	local requests = 0
 	local clipboard
@@ -44,6 +44,7 @@ local function run(cancel, userId)
 			return { Play = noop }
 		end,
 		JSONDecode = function()
+			if stale and requests==2 then return {} end
 			if userId then
 				return { abcdef123456 = { accountDigest=string.rep("a",64), account=string.rep("b",64), expires=0 } }
 			end
@@ -104,7 +105,9 @@ local function run(cancel, userId)
 				clipboard = value
 			end,
 			crypt = {
-				hash = function(input)
+				hash = function(input, second)
+					if reverse then input=second end
+					if input=="abc" then return "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" end
 					if input=="UNI-account:abcdef123456:12345678901" then return string.rep("b",64) end
 					return string.rep("a", 64)
 				end,
@@ -155,6 +158,7 @@ local function run(cancel, userId)
 		end
 	end
 	assert(coroutine.resume(pending))
+	if stale then assert(requests==3) end
 	assert(#timers == (cancel and 1 or 3))
 	if not cancel then
 		timers[3]()
@@ -168,3 +172,5 @@ run(false)
 
 run(false,12345678901)
 run(false,42)
+
+run(false,12345678901,true,true)
