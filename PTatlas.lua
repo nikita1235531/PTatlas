@@ -3823,7 +3823,7 @@ Planner="Маршрут",
 	["Off uses original Atlas farming"] = "Выкл. — обычный фарм Atlas",
 	["Planter collection in progress"] = "Идёт сбор, жду у плантера",
 	["Harvest blocked during Robo Bear"] = "Сбор недоступен во время раунда Robo Bear",
-	["Atlas pickup confirmation"] = "Подтверждать подбор в Atlas",
+	["Extended Atlas targeting"] = "Расширенный выбор целей Atlas",
 	["Atlas planter rules"] = "Правила плантеров Atlas",
 	["Monthly rewards use Universe rules"] = "Месячные награды используют правила Universe",
 	["Use AI planner"] = "Планировщик AI",
@@ -16282,7 +16282,7 @@ ab.Switch("Auto AI Mode", "smart_hive", false),
 		ab.Folder("Smart Farm", {
 			ab.Switch("Use AI planner", "ai_enabled", false),
 			ab.Label"Off uses original Atlas farming",
-			ab.Switch("Atlas pickup confirmation", "atlas_extended", false, {ShowIf={Id="ai_enabled", Value=false}}),
+			ab.Switch("Extended Atlas targeting", "atlas_extended", false, {ShowIf={Id="ai_enabled", Value=false}}),
 			ab.Dropdown(
 				"Farm mode",
 				"ai_mode",
@@ -63174,7 +63174,7 @@ local f = 0
 		local n=1
 		if k then
 			local o=((av.Position-aq)*Vector3.new(1,0,1)).Magnitude
-			n=math.clamp((aA-o-0.1)/math.max(0.1,aw.WalkSpeed*math.max(b*2,0.12)),0,0.4)
+			n=math.clamp((math.min(aA,0.35)-o-0.05)/math.max(0.1,aw.WalkSpeed*math.max(b*2,0.12)),0,0.4)
 			if n<=0 then return false end
 		end
 		aw:Move(a.bJ()(aw.MoveDirection,m.Unit*n,b,ad.turn_ms),false)
@@ -63235,7 +63235,12 @@ while true do
 			continue
 		elseif not e and r <= aA then
 
-if not j(true) then aw:Move(Vector3.zero, false) end
+if r > 0.35 then
+				local t = math.max(r, n * math.clamp(b * 1.5, aC, 0.24))
+				aw:Move(Vector3.new(p / t, 0, q / t), false)
+			elseif not j(true) then
+				aw:Move(Vector3.zero, false)
+			end
 			d = d or l
 			if l - d >= aB then
 				if (not ap.Loot and (not az or not ad.ai_correct)) or g or r <= 0.35 then
@@ -71878,8 +71883,8 @@ ab.Add("center", function(ag)
 		if ah then
 			ag.BalloonFarm=true
 			ag.CenterFarm,ag.OneSprinkler=true,true
-			ag.Origin,ag.Range=ah,8
-			if not af(ac.Root.Position,ah,6) then
+			ag.Origin,ag.Range=ah,10
+			if not af(ac.Root.Position,ah,ag.Range) or not a.W()(ac.Root.Position) then
 				if not ae(ag,true) then return false end
 			end
 			return not ag.Cancelled and not ag.Cancelled2
@@ -74635,7 +74640,15 @@ local ap=0
 ac.Add("token", function(aq)
 
 local as=ae.ai_enabled and not aq.Loot and not aq.IgnoreField and (ae.perf_interval or 0)>0
-	if as and os.clock()<ap then return true end
+	if as and os.clock()<ap then
+
+const at = aj.Field[ad.FieldName]
+		if not at or not (next(at.Token) or next(at.BuffToken)
+			or (ae.honey_tokens or aq.Loot2) and next(at.TreatToken)
+			or aq.IgnorePrio and (next(at.PriorityToken) or next(at.PriorityTokenLoot) or next(at.TokenLink))) then
+			return true
+		end
+	end
 	const at = ao(aq)
 	const au = at[1]
 	if not au then
@@ -75180,7 +75193,7 @@ end a.fo=function()local ab=a.cache.fo if not ab then ab={c=aa()}a.cache.fo=ab e
 
 const ac = a.h()
 
-const ad = a.da().FarmParticle
+const ad = a.dL()
 const ae = a.dj()
 const af = a.dK()
 
@@ -75224,7 +75237,7 @@ if
 		end
 
 const aB = ai[av]
-		if aB and aB.End - aq - 0.5 < math.sqrt(aA) / ap then
+		if not ad.Reachable(aB, math.sqrt(aA), ap, aq) then
 			continue
 		end
 
@@ -75233,13 +75246,13 @@ as = av
 		au = aA
 	end
 
-return if at and as then ad(at, 4, am, as, true) else true
+return if at and as then ad.Collect(aj, at, am, as) else true
 end
 end a.fp=function()local ab=a.cache.fp if not ab then ab={c=aa()}a.cache.fp=ab end return ab.c end end do local function aa()a.q()
 
 const ac = a.h()
 
-const ad = a.da().FarmParticle
+const ad = a.dL()
 const ae = a.dj()
 const af = a.dK()
 const ag = a.p()
@@ -75285,7 +75298,7 @@ if
 		end
 
 const aF = aj[az]
-		if aF and aF.End - as - 0.5 < math.sqrt(aE) / aq then
+		if not ad.Reachable(aF, math.sqrt(aE), aq, as) then
 			continue
 		end
 
@@ -75315,7 +75328,7 @@ if
 			end
 
 const aG = aj[aA]
-			if aG and aG.End - as - 0.5 < math.sqrt(aF) / aq then
+			if not ad.Reachable(aG, math.sqrt(aF), aq, as) then
 				continue
 			end
 
@@ -75360,7 +75373,7 @@ if
 			end
 
 const aQ = aj[aG]
-			if aQ and aQ.End - as - 0.5 < math.sqrt(aL) / aq then
+			if not ad.Reachable(aQ, math.sqrt(aL), aq, as) then
 				continue
 			end
 
@@ -75374,7 +75387,7 @@ at = aA
 		end
 	end
 
-return if av and au then ad(av, 4, at, au, true) else true
+return if av and au then ad.Collect(ak, av, at, au) else true
 end
 end a.fq=function()local ab=a.cache.fq if not ab then ab={c=aa()}a.cache.fq=ab end return ab.c end end do local function aa()a.e()
 a.q()
@@ -75385,7 +75398,8 @@ const ae = a.i()
 .State
 const af = a.dU()
 const ag = a.dj()
-const ah = a.da().FarmParticle
+
+const ah = a.dL()
 const ai = a.dK()
 
 const aj = a.E().Items
@@ -75428,7 +75442,7 @@ if
 				or af(aA)
 			then
 				const aF = al[az]
-				if aF and aF.End - at - 0.5 < math.sqrt(aE) / as then
+				if not ah.Reachable(aF, math.sqrt(aE), as, at) then
 					continue
 				end
 
@@ -75461,7 +75475,7 @@ if
 
 if an.Loot or an.Avoid or not ae.balloons and not ae.marks or af(aB) then
 			const aG = al[az]
-			if aG and aG.End - at - 0.5 < math.sqrt(aF) / as then
+			if not ah.Reachable(aG, math.sqrt(aF), as, at) then
 				continue
 			end
 
@@ -75492,7 +75506,7 @@ if
 
 if an.Loot or an.Avoid or not ae.balloons and not ae.marks or af(aB) then
 			const aG = al[aA]
-			if aG and aG.End - at - 0.5 < math.sqrt(aF) / as then
+			if not ah.Reachable(aG, math.sqrt(aF), as, at) then
 				continue
 			end
 
@@ -75523,7 +75537,7 @@ if
 				end
 
 const aI = al[aD]
-				if aI and aI.End - at - 0.5 < math.sqrt(aH) / as then
+				if not ah.Reachable(aI, math.sqrt(aH), as, at) then
 					continue
 				end
 
@@ -75567,7 +75581,7 @@ if not az then
 at, au, av, aw = am(an, az, aw, ap, aq, as)
 	end
 
-return if av and au then ah(av, 4, at, au, true) else true
+return if av and au then ah.Collect(an, av, at, au) else true
 end
 end a.fr=function()local ab=a.cache.fr if not ab then ab={c=aa()}a.cache.fr=ab end return ab.c end end do local function aa()
 

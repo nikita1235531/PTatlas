@@ -4,7 +4,8 @@
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
-const FarmParticle = require("@s/movement").FarmParticle
+-- Universe: keep Atlas selection, confirm pickups and respect the retry delay.
+const Walk = require("@s/movement/token_walk")
 const CheckRange = require("@s/tasks/farm/check_range")
 const Hit = require("@s/utils/hit")
 
@@ -48,7 +49,7 @@ return function(context)
 		end
 
 		const token = TokensIdMap[i]
-		if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+		if not Walk.Reachable(token, math.sqrt(distance), speed, now) then
 			continue
 		end
 
@@ -57,5 +58,5 @@ return function(context)
 		nearestd = distance
 	end
 
-	return if nearest and id then FarmParticle(nearest, 4, bucket, id, true) else true
+	return if nearest and id then Walk.Collect(context, nearest, bucket, id) else true
 end

@@ -93,7 +93,7 @@ const function collect(
 		local speed=1
 		if waiting then
 			local gap=((root.Position-target)*Vector3.new(1,0,1)).Magnitude
-			speed=math.clamp((radius-gap-0.1)/math.max(0.1,humanoid.WalkSpeed*math.max(dt*2,0.12)),0,0.4)
+			speed=math.clamp((math.min(radius,0.35)-gap-0.05)/math.max(0.1,humanoid.WalkSpeed*math.max(dt*2,0.12)),0,0.4)
 			if speed<=0 then return false end
 		end
 		humanoid:Move(require("@s/movement/steer")(humanoid.MoveDirection,offset.Unit*speed,dt,Config.turn_ms),false)
@@ -153,8 +153,14 @@ const function collect(
 			Session.Route(kind, points)
 			continue
 		elseif not via and distance <= radius then
-			-- Stay in pickup range until confirmation, even with a fast combo route.
-			if not flow(true) then humanoid:Move(Vector3.zero, false) end
+			-- The braking radius can exceed the actual pickup radius on slow frames.
+			-- Keep closing the gap while waiting instead of drifting toward the next drop.
+			if distance > 0.35 then
+				local stride = math.max(distance, speed * math.clamp(dt * 1.5, brake, 0.24))
+				humanoid:Move(Vector3.new(dx / stride, 0, dz / stride), false)
+			elseif not flow(true) then
+				humanoid:Move(Vector3.zero, false)
+			end
 			arrived = arrived or now
 			if now - arrived >= confirm then
 				if (not context.Loot and (not ai or not Config.ai_correct)) or corrected or distance <= 0.35 then

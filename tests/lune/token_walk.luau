@@ -70,6 +70,7 @@ local function loadModule(path)
 				return assert(modules[name], name)
 			end,
 			Vector3 = V,
+			workspace = { GetServerTimeNow = function() return now end },
 			os = {
 				clock = function()
 					return now
@@ -381,3 +382,85 @@ local again={}
 assert(tasks.center(again) and not again.CenterFarm and not again.Range)
 expect(1,{Origin=V.zero,Range=5})
 print("Normal farming, own balloon arrival, anchored pickups and normal farming on removal passed")
+
+-- A fresh spawn must wake the planner even within the last empty-scan window.
+cfg.ai_enabled, cfg.perf_interval, cfg.stay_under_balloons = true, 250, false
+table.clear(field.Token)
+root.Position=V.zero
+expect(nil)
+spawn(77, 3, now+0.5)
+expect(77)
+table.clear(field.Token)
+cfg.perf_interval=0
+
+-- A token inside the outer edge of a personal shadow is still collectible.
+cfg.stay_under_balloons=true
+balloons.mine={Body={Position=V.new(0,40,0)}}
+local edge={}
+assert(tasks.center(edge))
+spawn(78,9.5,now+3)
+spawn(79,10.5,now+3)
+expect(78,edge)
+field.Token[78]=nil
+expect(nil,edge)
+root.Position=V.new(9.5,0,0)
+assert(tasks.center({}) and root.Position.X==9.5)
+balloons.mine=nil
+
+-- Low-FPS calibration must not stop short or steer away from an unconfirmed drop.
+local session=modules["@s/features/ai/session"]
+cfg.smart_calibrate=true
+cfg.ai_enabled=true
+cfg.smooth_run=true
+for _,fps in {12,20,60} do
+	session.Performance.FPS=fps
+	humanoid.WalkSpeed=100
+	root.Position=V.zero
+	humanoid.MoveDirection=V.xAxis
+	local src={[81]=V.xAxis*2.2,[82]=V.xAxis*-8}
+	local current={End=now+.30}
+	records[81],records[82]=current,{End=now+5}
+	function step:Wait()
+		now+=1/fps
+		root.Position+=movement*(100/fps)
+		if (root.Position-src[81]).Magnitude<=1.1 and now<current.End then
+			current.Collected=true
+			records[81],src[81]=nil,nil
+		end
+		return 1/fps
+	end
+	assert(walk.Collect({},src[81],src,81,{{Pos=src[81]},{Id=82,Pos=src[82],Source=src}}),fps)
+end
+print("Immediate spawns, shadow-edge pickups and short-lived low-FPS drops passed")
+
+-- Atlas used to erase these entries at four studs without a Collect event.
+modules["@s/movement/token_walk"]=walk
+cfg.ai_enabled=false
+cfg.priority_tokens={}
+cfg.balloons,cfg.marks=false,false
+humanoid.WalkSpeed=20
+local cases={token=field.Token,tokenlink=field.TokenLink,prioritytoken=field.PriorityToken}
+for name,bucket in cases do
+	table.clear(field.Token)
+	local callback=loadModule("features/atlas/original/"..name)
+	local p=V.xAxis*3.9
+	local rec={End=now+5}
+	root.Position=V.zero
+	bucket[91],records[91]=p,rec
+	local confirm=false
+	function step:Wait()
+		now+=1/60
+		root.Position+=movement*(20/60)
+		if confirm and (root.Position-p).Magnitude<0.7 then
+			rec.Collected=true
+			bucket[91],records[91]=nil,nil
+		end
+		return 1/60
+	end
+	assert(not callback({}) and bucket[91]==p and not rec.Collected,name)
+	assert(not walk.Reachable(rec,0,20,now))
+	now+=0.7
+	confirm=true
+	assert(callback({}) and rec.Collected and not bucket[91],name)
+end
+print("Atlas pickup confirmation and retry for all three token jobs passed")

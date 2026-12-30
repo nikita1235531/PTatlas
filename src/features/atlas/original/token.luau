@@ -8,7 +8,8 @@ const State = require("@s/state")
 const StateConfig = require("@s/core/config").State
 const CheckOverlap = require("@s/tasks/farm/avoid/32.overlap")
 const CheckRange = require("@s/tasks/farm/check_range")
-const FarmParticle = require("@s/movement").FarmParticle
+-- Universe: keep Atlas selection, confirm pickups and respect the retry delay.
+const Walk = require("@s/movement/token_walk")
 const Hit = require("@s/utils/hit")
 
 const Items = require("@s/listeners/state").Items
@@ -52,7 +53,7 @@ const function get_token(
 				or CheckOverlap(pos)
 			then
 				const token = TokensIdMap[i]
-				if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+				if not Walk.Reachable(token, math.sqrt(distance), speed, now) then
 					continue
 				end
 
@@ -85,7 +86,7 @@ const function get_token(
 
 		if context.Loot or context.Avoid or not StateConfig.balloons and not StateConfig.marks or CheckOverlap(pos) then
 			const token = TokensIdMap[i]
-			if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+			if not Walk.Reachable(token, math.sqrt(distance), speed, now) then
 				continue
 			end
 
@@ -116,7 +117,7 @@ const function get_token(
 
 		if context.Loot or context.Avoid or not StateConfig.balloons and not StateConfig.marks or CheckOverlap(pos) then
 			const token = TokensIdMap[i]
-			if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+			if not Walk.Reachable(token, math.sqrt(distance), speed, now) then
 				continue
 			end
 
@@ -147,7 +148,7 @@ const function get_token(
 				end
 
 				const token = TokensIdMap[i]
-				if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+				if not Walk.Reachable(token, math.sqrt(distance), speed, now) then
 					continue
 				end
 
@@ -191,5 +192,5 @@ return function(context)
 		id_bucket, id, nearest, nearestd = get_token(context, field, nearestd, start_pos, speed, now)
 	end
 
-	return if nearest and id then FarmParticle(nearest, 4, id_bucket, id, true) else true
+	return if nearest and id then Walk.Collect(context, nearest, id_bucket, id) else true
 end

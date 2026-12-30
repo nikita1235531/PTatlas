@@ -186,7 +186,16 @@ local nextScan=0
 Manager.Add("token", function(context)
 	-- Throttle empty scans only. Never delay the next pickup or a loot run.
 	local throttle=Config.ai_enabled and not context.Loot and not context.IgnoreField and (Config.perf_interval or 0)>0
-	if throttle and os.clock()<nextScan then return true end
+	if throttle and os.clock()<nextScan then
+		-- A spawn can interrupt the flower walk during this interval.
+		-- Checking bucket heads is constant time and also catches a changed field.
+		const bucket = Items.Field[State.FieldName]
+		if not bucket or not (next(bucket.Token) or next(bucket.BuffToken)
+			or (Config.honey_tokens or context.Loot2) and next(bucket.TreatToken)
+			or context.IgnorePrio and (next(bucket.PriorityToken) or next(bucket.PriorityTokenLoot) or next(bucket.TokenLink))) then
+			return true
+		end
+	end
 	const path = choose(context)
 	const target = path[1]
 	if not target then

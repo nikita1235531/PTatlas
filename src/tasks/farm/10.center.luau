@@ -18,8 +18,8 @@ Manager.Add("center", function(context)
 		if shadow then
 			context.BalloonFarm=true
 			context.CenterFarm,context.OneSprinkler=true,true
-			context.Origin,context.Range=shadow,8
-			if not CheckRange(State.Root.Position,shadow,6) then
+			context.Origin,context.Range=shadow,10
+			if not CheckRange(State.Root.Position,shadow,context.Range) or not require("@s/features/ai/under")(State.Root.Position) then
 				if not WalkCenter(context,true) then return false end
 			end
 			return not context.Cancelled and not context.Cancelled2
