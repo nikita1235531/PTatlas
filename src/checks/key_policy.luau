@@ -1,7 +1,8 @@
 local policy = {}
 
 function policy.parse(input)
-	local key = string.lower(input):match("^%s*(.-)%s*$")
+	-- Mobile text viewers sometimes insert a BOM, a zero-width space or a line wrap.
+	local key = string.lower(input):gsub("\239\187\191", ""):gsub("\226\128\139", ""):gsub("%s+", "")
 	local id, secret = key:match("^uni%-(%x+)%-(%x+)$")
 	if not id or #id ~= 12 or #secret ~= 32 then
 		return nil

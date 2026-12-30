@@ -14,8 +14,16 @@ Services.WaitWhile(function()
 	return not message or message:IsA("GuiObject") and message.Visible
 end, 10)
 
--- stylua: ignore
-if _G.loading then return end
+-- A previous activation gate is waiting on its own BindableEvent. Closing
+-- that gate releases the previous startup lock without approving the login.
+if _G.loading then
+	local gui = Player.PlayerGui
+	local old = gui and gui:FindFirstChild("UniverseAccess")
+	if not old or not old:IsA("ScreenGui") or not old:FindFirstChild("Backdrop") then return end
+	old:Destroy()
+	Services.WaitWhile(function() return _G.loading == true end, 2)
+	if _G.loading then return end
+end
 _G.loading = true
 
 local function initialize()

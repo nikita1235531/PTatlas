@@ -37,3 +37,6 @@ assert(policy.check(entries,id,h,100,device,owner)=="expired")
 entries[id].expires=0
 entries[id].account=nil
 assert(policy.check(entries,id,h,100,device,owner)=="invalid")
+
+assert(policy.parse("\239\187\191" .. key:sub(1,17) .. "\n\226\128\139" .. key:sub(18)) == key)
+assert(not policy.parse(key .. key))

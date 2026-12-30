@@ -57,8 +57,9 @@ end a.a=function()local c=a.cache.a if not c then c={c=b()}a.cache.a=c end retur
 local c = {}
 
 c.parse=function(d)
-local e = string.lower(d):match"^%s*(.-)%s*$"
-local f, g = e:match"^uni%-(%x+)%-(%x+)$"
+
+local e = string.lower(d):gsub("\239\187\191", ""):gsub("\226\128\139", ""):gsub("%s+", "")
+	local f, g = e:match"^uni%-(%x+)%-(%x+)$"
 if not f or #f ~= 12 or #g ~= 32 then
 		return nil
 	end
@@ -1056,6 +1057,7 @@ t = s(tostring(os.time()) .. "-" .. tostring(math.random(100000, 999999)))
 	if u == nil then return "missing" end
 	local v = if type(u) == "table" and u.device ~= nil then j(o, p) else nil
 	local w = if type(u)=="table" and u.account ~= nil then r() else nil
+	if type(u)=="table" and u.account ~= nil and not w then return "hash" end
 	local x = c.check(t, p, q, os.time(), v, w)
 	return x, if x == "ok" then t[p].expires else nil
 end
@@ -1142,10 +1144,10 @@ w.Name = "UniverseAccess"
 	end
 	local B = a.l()(y, 40)
 	B.Position = UDim2.fromOffset(24, 22)
-	local C = u(y, "TextLabel", "Title", 76, 21, 230, 42, "Universe", 23, p)
+	local C = u(y, "TextLabel", "Title", 76, 21, 230, 42, "Universe · K3", 23, p)
 	C.Font = Enum.Font.GothamBold
 	local D = u(y, "TextButton", "Close", 356, 22, 40, 40, "×", 25, q, o(42, 49, 78))
-	u(y, "TextLabel", "Label", 24, 80, 360, 22, "Ключ доступа", 15, p)
+	u(y, "TextLabel", "Label", 24, 80, 240, 22, "Roblox ID · " .. tostring(m.UserId), 14, p)
 	local E = u(y, "TextButton", "DeviceCode", 267, 72, 129, 36, "Код HWID", 14, r)
 	local F = t(y, "Frame", "Key", 24, 110, 372, 48, o(12, 16, 31), 12)
 	local G = Instance.new("UIStroke", F)
@@ -1218,7 +1220,8 @@ local Y, Z, _ = false, false, false
 	local function ac()
 		I.TextTransparency = _ and 0 or 1
 		J.Visible = not _ or I.Text == ""
-		J.Text = I.Text == "" and "UNI-…" or string.rep("•", math.min(22, #I.Text))
+local ad, ae =c.parse(I.Text)
+		J.Text = if ae then "UNI-" .. ae .. "-••••••" elseif I.Text == "" then "UNI-…" else string.rep("•", math.min(22, #I.Text))
 		K.Text = _ and "Скрыть" or "Показать"
 	end
 	I:GetPropertyChangedSignal"Text":Connect(function()
@@ -1295,8 +1298,8 @@ local Y, Z, _ = false, false, false
 		if Y or Z then
 			return
 		end
-		local ae = I.Text
-		if not c.parse(ae) then
+		local ae = c.parse(I.Text)
+		if not ae then
 			M.Text, M.TextColor3 =
 				"Проверь формат ключа. Он должен начинаться с UNI-.",
 				o(255, 154, 165)
@@ -1318,7 +1321,7 @@ local Y, Z, _ = false, false, false
 			if ah == "ok" then
 				c.Expires = ai
 				local aj = "Ключ · " .. c.countdown(ai, os.time(), true)
-				local ak = not Q or pcall(writefile, N, (c.parse(ae)))
+				local ak = not Q or pcall(writefile, N, ae)
 				M.Text, M.TextColor3 =
 					if ak then aj else "Ключ принят, запись в файл не удалась",
 					o(124, 239, 196)
@@ -76194,7 +76197,14 @@ const ad = if ac then ac:FindFirstChild"LoadingMessage"else nil
 	return not ad or ad:IsA"GuiObject"and ad.Visible
 end, 10)
 
-if _G.loading then return end
+if _G.loading then
+	local ac = ab.PlayerGui
+	local ad = ac and ac:FindFirstChild"UniverseAccess"
+if not ad or not ad:IsA"ScreenGui"or not ad:FindFirstChild"Backdrop"then return end
+	ad:Destroy()
+	aa.WaitWhile(function() return _G.loading == true end, 2)
+	if _G.loading then return end
+end
 _G.loading = true
 
 local function ac()

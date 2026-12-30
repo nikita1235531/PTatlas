@@ -95,3 +95,19 @@ end
 run()
 assert(count == 2)
 print("Startup lock recovery, reload and cancellation during hive claim passed")
+
+local gui = mods["@s/services"].LocalPlayer
+local gateCalls = 0
+mods["@s/checks/key_gate"] = function() gateCalls+=1 return false end
+globals.loading = true
+run()
+assert(globals.loading and gateCalls==0)
+gui.PlayerGui = {FindFirstChild=function(_,name)
+	assert(name=="UniverseAccess")
+	return {IsA=function(_,kind) return kind=="ScreenGui" end,
+		FindFirstChild=function(_,n) return n=="Backdrop" end,
+		Destroy=function() globals.loading=nil end}
+end}
+run()
+assert(not globals.loading and gateCalls==1)
+print("A pending login can be replaced without skipping verification")

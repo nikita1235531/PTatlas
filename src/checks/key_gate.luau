@@ -130,6 +130,7 @@ local function verify(input,userId)
 	if entry == nil then return "missing" end
 	local device = if type(entry) == "table" and entry.device ~= nil then binding(key, id) else nil
 	local account = if type(entry)=="table" and entry.account ~= nil then accountCode() else nil
+	if type(entry)=="table" and entry.account ~= nil and not account then return "hash" end
 	local result = policy.check(records, id, hash, os.time(), device, account)
 	return result, if result == "ok" then records[id].expires else nil
 end
@@ -216,10 +217,10 @@ return function(player)
 	end
 	local logo = require("@s/library/elements/logo")(panel, 40)
 	logo.Position = UDim2.fromOffset(24, 22)
-	local title = text(panel, "TextLabel", "Title", 76, 21, 230, 42, "Universe", 23, white)
+	local title = text(panel, "TextLabel", "Title", 76, 21, 230, 42, "Universe · K3", 23, white)
 	title.Font = Enum.Font.GothamBold
 	local cancel = text(panel, "TextButton", "Close", 356, 22, 40, 40, "×", 25, muted, rgb(42, 49, 78))
-	text(panel, "TextLabel", "Label", 24, 80, 360, 22, "Ключ доступа", 15, white)
+	text(panel, "TextLabel", "Label", 24, 80, 240, 22, "Roblox ID · " .. tostring(player.UserId), 14, white)
 	local copyDevice = text(panel, "TextButton", "DeviceCode", 267, 72, 129, 36, "Код HWID", 14, accent)
 	local field = box(panel, "Frame", "Key", 24, 110, 372, 48, rgb(12, 16, 31), 12)
 	local outline = Instance.new("UIStroke", field)
@@ -292,7 +293,8 @@ return function(player)
 	local function refresh()
 		input.TextTransparency = revealed and 0 or 1
 		mask.Visible = not revealed or input.Text == ""
-		mask.Text = input.Text == "" and "UNI-…" or string.rep("•", math.min(22, #input.Text))
+		local _, id = policy.parse(input.Text)
+		mask.Text = if id then "UNI-" .. id .. "-••••••" elseif input.Text == "" then "UNI-…" else string.rep("•", math.min(22, #input.Text))
 		toggle.Text = revealed and "Скрыть" or "Показать"
 	end
 	input:GetPropertyChangedSignal("Text"):Connect(function()
@@ -369,8 +371,8 @@ return function(player)
 		if closed or busy then
 			return
 		end
-		local value = input.Text
-		if not policy.parse(value) then
+		local value = policy.parse(input.Text)
+		if not value then
 			status.Text, status.TextColor3 =
 				"Проверь формат ключа. Он должен начинаться с UNI-.",
 				rgb(255, 154, 165)
@@ -392,7 +394,7 @@ return function(player)
 			if result == "ok" then
 				policy.Expires = expires
 				local info = "Ключ · " .. policy.countdown(expires, os.time(), true)
-				local stored = not remember or pcall(writefile, path, (policy.parse(value)))
+				local stored = not remember or pcall(writefile, path, value)
 				status.Text, status.TextColor3 =
 					if stored then info else "Ключ принят, запись в файл не удалась",
 					rgb(124, 239, 196)
