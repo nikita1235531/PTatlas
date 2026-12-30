@@ -410,7 +410,58 @@ local function hunt(ctx,key,model,field,anchor,rush)
 		end
 		return Movement.Move(target,field or names[key]) and (not field or Field.Find(root.Position)==field)
 	end
-	if not arrive() or not running() then
+	-- Never apply combat clearance to an untriggered Vicious Bee. The normal
+	-- field arrival tolerance can leave us nine studs short of the trigger.
+	local function activateThorn(thorn)
+		Field.Set(field)
+		status(key,"Activating Vicious Bee")
+		local function waiting()
+			return running() and body(model) and thorn.Parent and thorn.Name=="WaitingThorn"
+				and Field.Find(thorn.Position)==field
+		end
+		local pos=thorn.Position
+		local target=Vector3.new(pos.X,zone.Position.Y,pos.Z)
+		if Field.Find(root.Position)~=field or Battle.Distance(root.Position,target)>8 then
+			if rush then
+				require("@s/movement/pathfinding/route_tween").ToBoss(target,waiting)
+			elseif cfg.route_tween then
+				require("@s/movement/pathfinding/route_tween").ToField(target,waiting)
+			else
+				Movement.Move(target,field)
+			end
+		end
+		if not waiting() then return running() end
+		if Field.Find(root.Position)~=field or Battle.Distance(root.Position,thorn.Position)>12 then return false end
+		local deadline=os.clock()+4
+		while waiting() and os.clock()<deadline do
+			local diff=(thorn.Position-root.Position)*Vector3.new(1,0,1)
+			local gap=diff.Magnitude
+			if gap>12 then break end
+			if gap<=0.55 then
+				hum:Move(Vector3.zero,false)
+			else
+				hum:Move(diff/math.max(gap,hum.WalkSpeed*0.12),false)
+			end
+			task.wait(0.04)
+		end
+		hum:Move(Vector3.zero,false)
+		return running() and not waiting()
+	end
+	local function enter()
+		if key~="vicious" or not field or not body(model) then return arrive() end
+		local findThorn=require("@s/features/vicious_thorn")
+		local thorn=findThorn(field,body(model).Position)
+		if not thorn then
+			if not arrive() or not running() then return false end
+			-- The thorn may only stream in after reaching the field.
+			local part=body(model)
+			thorn=part and findThorn(field,part.Position)
+			if not thorn then return true end
+		end
+		if not activateThorn(thorn) then return false end
+		return Field.Find(root.Position)==field or arrive()
+	end
+	if not enter() or not running() then
 		if model then cooldown[model]=os.clock()+6 end
 		return
 	end

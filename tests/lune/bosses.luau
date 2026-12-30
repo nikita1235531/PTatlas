@@ -28,6 +28,7 @@ local function spawn(id,age)
 end
 local onWait,heartbeat,rush
 state.Context={}
+local thorns={}
 local spawners={}
 local folder={FindFirstChild=function(_,name) return spawners[name] end}
 local mods={
@@ -61,11 +62,18 @@ end},Heartbeat={Connect=function(_,fn) heartbeat=fn end}}
 local function load(path)
 	local fn=assert(loadstring(fs.readFile("src/"..path..".luau")))
 	setfenv(fn,setmetatable({Vector3=V,Enum=r.Enum,TweenInfo={new=function() end},
-		workspace={FindFirstChild=function() return folder end,FlowerZones={FindFirstChild=function() return zone end}},
+		workspace={FindFirstChild=function(_,key)
+			if key=="Particles" then return {FindFirstChild=function(_,k)
+				assert(k=="WTs")
+				return {GetChildren=function() return thorns end}
+			end} end
+			return folder
+		end,FlowerZones={FindFirstChild=function() return zone end}},
 		require=function(key) return assert(mods[key],key) end,os={clock=function() return now end,time=function() return wall end},
-		task={wait=function(dt) now+=dt assert(now<1000) onWait() end}},{__index=getfenv()}))
+		task={wait=function(dt) now+=dt assert(now<1025) onWait() end}},{__index=getfenv()}))
 	return fn()
 end
+mods["@s/features/vicious_thorn"]=load("features/vicious_thorn")
 mods["@s/features/rewards"]=load("features/rewards")
 load("tasks/main/21.bosses")
 local late=false
@@ -212,6 +220,71 @@ for _,key in {"mondo","vicious"} do
 end
 cfg.vicious_loot=false
 print("Mondo and Vicious field entry and combat passed in Walk and Tween")
+do
+	local routeName="@s/movement/pathfinding/route_tween"
+	local oldMove,oldRoute=mods["@s/movement"].Move,mods[routeName]
+	cfg.vicious,cfg.tactic_vicious=true,"Walk"
+	field="Rose Field"
+	local function spike(x,name)
+		return {Name=name or "WaitingThorn",Position=V.new(x,2,0),Parent=true,IsA=function(_,t) return t=="BasePart" end}
+	end
+	for _,kind in {"walk","flight","rush","same","late","timeout","cancel"} do
+		now+=2
+		cfg.route_tween,cfg.boss_rush=kind=="flight",kind=="rush"
+		local bee=table.clone(model)
+		bee.PrimaryPart={Position=V.new(6,0,0),AssemblyLinearVelocity=V.zero}
+		items.Vicious={Instance=bee,Field=field,Lvl=5}
+		local thorn=spike(6)
+		thorns={spike(6,"AttackSpike"),spike(100)}
+		if kind~="late" then table.insert(thorns,thorn) end
+		root.Position=V.xAxis*(if kind=="same" then 12 else 100)
+		local ctx,dir,landed,triggered,combat={},V.zero,false,false,false
+		local function land(point,valid)
+			if valid then assert(valid()) end
+			if kind=="late" and not landed then
+				table.insert(thorns,thorn)
+			else
+				assert(point.X==6 and point.Z==0,kind)
+			end
+			landed=true
+			root.Position=point+V.xAxis*3
+			return true
+		end
+		mods[routeName]={ToBoss=land,ToField=land}
+		mods["@s/movement"].Move=function(point) return land(point) end
+		state.Humanoid.Move=function(_,v) dir=v end
+		onWait=function()
+			if kind=="cancel" then ctx.Cancelled=true return end
+			if triggered then
+				combat=true
+				ctx.Cancelled=true
+				return
+			end
+			root.Position+=dir*state.Humanoid.WalkSpeed*0.04
+			if math.abs(root.Position.X-6)<=0.55 and kind~="timeout" then
+				triggered=true
+				thorn.Parent=nil
+				table.clear(thorns)
+			end
+		end
+		local since=now
+		if cfg.boss_rush then items.BossRevision=now rush(ctx) else run(ctx) end
+		assert(landed or kind=="same",kind)
+		if kind=="timeout" then
+			assert(now-since>=4 and now-since<4.2 and not combat)
+		elseif kind=="cancel" then
+			assert(now-since<0.2 and not combat)
+		else
+			assert(triggered and combat,kind)
+		end
+		assert(dir==V.zero)
+	end
+	thorns={}
+	cfg.vicious,cfg.route_tween,cfg.boss_rush=false,false,false
+	items.Vicious=nil
+	mods["@s/movement"].Move,mods[routeName]=oldMove,oldRoute
+	print("Vicious waiting thorn, same-field approach, Walk, Tween, rush, streaming, timeout and cancellation passed")
+end
 do
 	field="Mountain Top Field"
 	cfg.mondo,cfg.mondo_farm,cfg.mondo_farm_seconds=true,true,2
