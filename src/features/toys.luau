@@ -54,7 +54,6 @@ const toy_loot: { [string]: boolean? } = {
 	["Beesmas Feast"] = true,
 	["Honeyday Candles"] = true,
 	Samovar = true,
-	Stockings = true,
 	["Onett's Lid Art"] = true,
 }
 
@@ -230,10 +229,6 @@ const function collect_loot(name: string): boolean
 end
 
 const function wait_for_loot(name: string)
-	if name == "Stockings" then
-		return
-	end
-
 	const started = tick()
 	local scene
 
@@ -268,6 +263,21 @@ const function matchVisible(): boolean
 		end
 	end
 	return false
+end
+
+-- Resume a cancelled pickup pass before checking the toy cooldown. Never
+-- press the button again just to recover the remaining drops.
+local stockingJob
+local function resumeStockings()
+	local job = stockingJob
+	if not job then return true end
+	if not StateConfig.stockings or not StateConfig.toys_enabled or os.clock()-job.sent>=32 then
+		stockingJob = nil
+		return true
+	end
+	local done = require("@s/features/planter_loot").Drops(Context,"stockings",job.pos,job.sent,job)
+	if done then stockingJob = nil end
+	return done
 end
 
 const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): (boolean, boolean?)
@@ -343,6 +353,9 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): (boolean, 
 	const sent=os.clock()
 	Remotes.Button("Toys", false, Player, instance)
 
+	if name=="Stockings" then
+		stockingJob={kind="stockings",pos=toy.Position,sent=sent,started=os.clock(),attempts={},retry={}}
+	end
 	local matchOpened = false
 	const activated = WaitWhile(function()
 		if Context.Cancelled then
@@ -371,6 +384,11 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): (boolean, 
 		return false, not Context.Cancelled and (matchOpened or matchVisible())
 	end
 
+	if name=="Stockings" then
+		-- The reward may have spawned even when the button color did not replicate.
+		local done=resumeStockings()
+		return done and (activated or GetCooldown(name,instance,Remotes.Cache())>0)
+	end
 	if not activated then
 		if name == "Glue Dispenser" or name == "Honey Wreath" then return false end
 		--todo add a cooldown for individual toys
@@ -438,6 +456,7 @@ local function fieldWreath(percent: number): boolean
 end
 
 return {
+	ResumeStockings = resumeStockings,
 	NightOpen = nightOpen,
 	FieldWreath = fieldWreath,
 	DoToy = DoToy,

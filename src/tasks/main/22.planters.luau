@@ -421,6 +421,7 @@ Manager.Add("planters", function(context)
 		if cancelled() then return false end
 		if current then
 			status(if attempt==1 then "Harvesting planter" else "Retrying harvest")
+			local requestedAt = os.clock()
 			local ok = pending(current) and true or false
 			-- E is global. Check the same nearby actor as the game before pressing it.
 			if not ok and not usedKey and current.percent >= 100 then
@@ -452,7 +453,7 @@ Manager.Add("planters", function(context)
 				end
 			end
 			if ok and not sent then
-				harvest={pot=pot,before=before,sent=os.clock(),quest=questPot}
+				harvest={pot=pot,before=before,sent=requestedAt,quest=questPot}
 			end
 			sent=sent or ok
 			local started=os.clock()

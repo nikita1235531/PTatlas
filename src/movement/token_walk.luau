@@ -63,7 +63,7 @@ const function collect(
 	const field = State.FieldName
 	const ai = Config.ai_enabled
 	local radius = if ai then Config.ai_radius else 1.1
-	const confirm = Session.PickupWait(Config)
+	const confirm = if context.DropOrigin then math.max(0.32,Session.PickupWait(Config)) else Session.PickupWait(Config)
 	local brake = if ai then Config.ai_brake / 1000 else 0.07
 	if ai and Config.smart_calibrate then
 		radius, brake = Session.Calibrate(radius, brake, humanoid.WalkSpeed)
@@ -73,6 +73,22 @@ const function collect(
 	local best, progress, dt = math.huge, os.clock(), 1 / (if fps>0 then math.clamp(fps,10,144) else 60)
 	local arrived: number? = nil
 	local via: Vector3? = nil
+	-- If a drop did not confirm underfoot, another stationary wait is not
+	-- a new contact. Step back toward the source before walking in again.
+	local reenter = false
+	if context.DropOrigin and failures[token] and not root.Anchored then
+		local flat = Vector3.new(1,0,1)
+		local gap = ((target-root.Position)*flat).Magnitude
+		local speed = humanoid.WalkSpeed
+		if gap<3 and speed>0 and token.End-os.clock()>10/speed+confirm then
+			local back = (context.DropOrigin-target)*flat
+			local direction = if back.Magnitude>0.1 then back.Unit else Vector3.xAxis
+			local point = target + direction*4.5
+			if CheckRange(point,context.Origin,context.Range) and not (context.Avoid and Hit(context.Avoid,root.Position,point)) then
+				via, reenter = point, true
+			end
+		end
+	end
 	local attempts = 0
 	local corrected = false
 	const points = { target }
@@ -151,7 +167,8 @@ const function collect(
 		const dx, dz = goal.X - pos.X, goal.Z - pos.Z
 		const distance = math.sqrt(dx * dx + dz * dz)
 		const blocked = context.Avoid and Hit(context.Avoid, pos, goal)
-		if via and distance <= 1.5 then
+		if via and distance <= (if reenter then 0.6 else 1.5) then
+			reenter = false
 			via, best, progress = nil, math.huge, now
 			Session.Route(kind, points)
 			continue
@@ -163,6 +180,10 @@ const function collect(
 				humanoid:Move(Vector3.new(dx / stride, 0, dz / stride), false)
 			elseif not flow(true) then
 				humanoid:Move(Vector3.zero, false)
+			end
+			if context.DropOrigin and not arrived and distance>0.35 and now-progress<stuck then
+				dt = Step:Wait()
+				continue
 			end
 			arrived = arrived or now
 			if now - arrived >= confirm then
@@ -194,7 +215,7 @@ const function collect(
 			end
 			const stride = math.max(distance, speed * math.clamp(dt * 1.5, brake, 0.24))
 			local wish = Vector3.new(dx / stride, 0, dz / stride)
-			if ai and Config.smooth_run and distance > math.max(radius, speed*0.055) then
+			if ai and Config.smooth_run and not (context.DropOrigin and distance<=6) and distance > math.max(radius, speed*0.055) then
 				wish = require("@s/movement/steer")(humanoid.MoveDirection, wish, dt, Config.turn_ms)
 			end
 			humanoid:Move(wish, false)

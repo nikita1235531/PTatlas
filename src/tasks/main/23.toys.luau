@@ -217,6 +217,7 @@ end, false, nil, Manager.Priorities.menus + 1)
 Manager.Add("toys", function(context, rbc)
 	if State.Night then return true end
 	const wealth_only = rbc == true
+	if not wealth_only and not Toys.ResumeStockings() then return false end
 	const wake = if wealth_only then next_wealth_wake else next_wake
 
 	if os.clock() < wake then
