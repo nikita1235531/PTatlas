@@ -21,7 +21,11 @@ return function(parent: Instance, text: string, id: string?, options: Types.Labe
 	end
 
 	const label = label_instance:Clone()
-	if #text > 100 then
+	if id == "party_status" then
+		label.AutomaticSize = Enum.AutomaticSize.Y
+		label.TextWrapped = true
+		label.TextTruncate = Enum.TextTruncate.None
+	elseif #text > 100 then
 		label.TextWrapped = true
 		label.TextTruncate = Enum.TextTruncate.None
 		label.Size = UDim2.new(1, -10, 0, 96)

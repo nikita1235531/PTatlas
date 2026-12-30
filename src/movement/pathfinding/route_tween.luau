@@ -7,7 +7,7 @@ const Stopped = require("@s/movement/walk").Stopped
 
 local restore: ((boolean) -> ())?
 
-const function run(character: Model, humanoid: Humanoid, root: BasePart, path: Types.Path, _first: number, last: number, flightValid: (() -> boolean)?): boolean
+const function run(character: Model, humanoid: Humanoid, root: BasePart, path: Types.Path, _first: number, last: number, flightValid: (() -> boolean)?, redirect: ((Vector3) -> Vector3?)?): boolean
 	local finished = false
 	local visual = nil
 	local landing: Vector3?
@@ -71,12 +71,12 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 		do
 			local target = path[last].Position
 			-- A destination may be specified on the floor instead of at hip height.
-			const hit = workspace:Raycast(target + Vector3.yAxis, -Vector3.yAxis * (height + 1), floor)
+			local hit = workspace:Raycast(target + Vector3.yAxis, -Vector3.yAxis * (height + 1), floor)
 			if hit and hit.Normal.Y > 0.6 then
 				target = Vector3.new(target.X, math.max(target.Y, hit.Position.Y + height), target.Z)
 			end
 			const delta = target - position
-			const distance = delta.Magnitude
+			local distance = delta.Magnitude
 			const horizontal = delta * Vector3.new(1, 0, 1)
 			local facing = if horizontal.Magnitude > 0.001 then horizontal.Unit else forward
 			const storm = Config.flight_model == "Storm Shadow"
@@ -97,6 +97,22 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 						part.CanCollide = false
 					end
 				end
+				if redirect then
+					local nextPoint = redirect(target)
+					if nextPoint then
+						position = root.CFrame.Position
+						target = nextPoint
+						hit = workspace:Raycast(target + Vector3.yAxis, -Vector3.yAxis * (height + 1), floor)
+						if hit and hit.Normal.Y > 0.6 then
+							target = Vector3.new(target.X, math.max(target.Y, hit.Position.Y + height), target.Z)
+						end
+						local legDelta = target - position
+						distance, travelled = legDelta.Magnitude, 0
+						if distance < 0.01 then break end
+						local flat = legDelta * Vector3.new(1,0,1)
+						if flat.Magnitude > 0.001 then facing = flat.Unit end
+					end
+				end
 				travelled = math.min(distance, travelled + dt * math.clamp(Config.route_tween_speed or 24, 8, 100))
 				const here = position:Lerp(target, travelled / distance)
 				forward = if Config.smooth_run then require("@s/movement/steer")(forward, facing, dt, Config.turn_ms) else facing
@@ -113,7 +129,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 				return false
 			end
 			if visual and storm and Config.flight_model == "Storm Shadow" and Config.flight_fx
-				and not Config.reduce_motion and distance >= 4 then
+				and not Config.reduce_motion and delta.Magnitude >= 4 then
 				const ground = hit or workspace:Raycast(target, -Vector3.yAxis * (height + 3), floor)
 				if ground and ground.Normal.Y > 0.6 and math.abs(target.Y - ground.Position.Y - height) <= 3 then
 					landing = ground.Position
@@ -159,10 +175,10 @@ end
 
 return {
 	Run = run,
-	ToBoss = function(point: Vector3, valid: () -> boolean)
+	ToBoss = function(point: Vector3, valid: () -> boolean, redirect: ((Vector3) -> Vector3?)?)
 		return run(State.Character, State.Humanoid, State.Root, {{Position=point, Label=""}}, 1, 1, function()
 			return Config.boss_rush and valid()
-		end)
+		end, redirect)
 	end,
 	ToField = function(point: Vector3, valid: () -> boolean)
 		return run(State.Character, State.Humanoid, State.Root, {{Position=point, Label=""}}, 1, 1, valid)

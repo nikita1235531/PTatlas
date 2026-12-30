@@ -3367,6 +3367,18 @@ end
 end a.M=function()local ab=a.cache.M if not ab then ab={c=aa()}a.cache.M=ab end return ab.c end end do local function aa()
 
 const ab= {
+	["Live Dashboard"] = "Панель с телефона",
+	["Player minimap"] = "Миникарта игроков",
+	["Boss Radar"] = "Радар боссов",
+	["Radar range"] = "Радиус карты",
+	["Connect phone"] = "Подключить телефон",
+	["Copy private link"] = "Скопировать личную ссылку",
+	["Disconnect phone"] = "Отключить телефон",
+	["Party System"] = "Группа",
+	["Create party"] = "Создать группу",
+	["Copy invite"] = "Скопировать приглашение",
+	["Join by code"] = "Вступить по коду",
+	["Leave party"] = "Выйти из группы",
 Amulet="Амулет",
 	["Compare amulets"] = "Сравнивать амулеты",
 	["Turn on"] = "Включить",
@@ -9542,7 +9554,11 @@ al.BackgroundTransparency = 1
 	end
 
 const al = ag:Clone()
-	if #ai > 100 then
+	if aj == "party_status" then
+		al.AutomaticSize = Enum.AutomaticSize.Y
+		al.TextWrapped = true
+		al.TextTruncate = Enum.TextTruncate.None
+	elseif #ai > 100 then
 		al.TextWrapped = true
 		al.TextTruncate = Enum.TextTruncate.None
 		al.Size = UDim2.new(1, -10, 0, 96)
@@ -15810,161 +15826,177 @@ const ae = a.a()
 const af = a.S().Stopped
 
 local ag
-const function ah(ai, aj, ak, al, am, an, ao)	local c = false
-	local d
-local e
-const function f()
-		return not c and ac.Active and ac.Character == ai and ac.Root == ak and ac.Humanoid == aj
+const function ah(ai, aj, ak, al, am, an, ao, c)	local d = false
+	local e
+local f
+const function g()
+		return not d and ac.Active and ac.Character == ai and ac.Root == ak and ac.Humanoid == aj
 			and ai.Parent ~= nil and ak.Parent == ai and aj.Parent == ai
 			and not ak.Anchored and not af(aj)
 			and (if ao then ao() else ad.route_tween)
 	end
-	if ag or not f() then return false end
+	if ag or not g() then return false end
 
-const g= {}
-	const h = aj.AutoRotate
-	local i = ak.CFrame
-	local j
-const function k(l)
-		if d then d.Hide(l) end
-		if l:IsA"BasePart"and g[l] == nil then
-			g[l] = l.CanCollide
+const h= {}
+	const i = aj.AutoRotate
+	local j = ak.CFrame
+	local k
+const function l(m)
+		if e then e.Hide(m) end
+		if m:IsA"BasePart"and h[m] == nil then
+			h[m] = m.CanCollide
 		end
 	end
-	const function l(m)
+	const function m(n)
 		ak.AssemblyAngularVelocity = Vector3.zero
 		ak.AssemblyLinearVelocity = Vector3.zero
-		ak.CFrame = m
+		ak.CFrame = n
 	end
 
-const m = OverlapParams.new()
-	m.FilterDescendantsInstances = { ai }
-	m.RespectCanCollide = true
-	m.CollisionGroup = ak.CollisionGroup
-	m.MaxParts = 1
+const n = OverlapParams.new()
+	n.FilterDescendantsInstances = { ai }
+	n.RespectCanCollide = true
+	n.CollisionGroup = ak.CollisionGroup
+	n.MaxParts = 1
 
-const function n()
-		if #workspace:GetPartsInPart(ak, m) ~= 0 then return false end
-		for o, p in g do
-			if p and o ~= ak and o.Parent == ai
-				and #workspace:GetPartsInPart(o, m) ~= 0 then return false end
+const function o()
+		if #workspace:GetPartsInPart(ak, n) ~= 0 then return false end
+		for p, q in h do
+			if q and p ~= ak and p.Parent == ai
+				and #workspace:GetPartsInPart(p, n) ~= 0 then return false end
 		end
 		return true
 	end
 
-const function o()
-		const p = RaycastParams.new()
-		p.FilterDescendantsInstances = { ai }
-		p.RespectCanCollide = true
-		p.CollisionGroup = ak.CollisionGroup
-		const q = ai:FindFirstChild"Left Leg"
-const r = aj.HipHeight + ak.Size.Y / 2
-			+ (if q and q:IsA"BasePart"and aj.RigType == Enum.HumanoidRigType.R6 then q.Size.Y else 0)
+const function p()
+		const q = RaycastParams.new()
+		q.FilterDescendantsInstances = { ai }
+		q.RespectCanCollide = true
+		q.CollisionGroup = ak.CollisionGroup
+		const r = ai:FindFirstChild"Left Leg"
+const s = aj.HipHeight + ak.Size.Y / 2
+			+ (if r and r:IsA"BasePart"and aj.RigType == Enum.HumanoidRigType.R6 then r.Size.Y else 0)
 
 aj:Move(Vector3.zero, false)
 		aj.AutoRotate = false
-		for s, t in ai:GetDescendants() do k(t) end
-		j = ai.DescendantAdded:Connect(k)
+		for t, u in ai:GetDescendants() do l(u) end
+		k = ai.DescendantAdded:Connect(l)
 
-local s = ak.Position
-		local t = ak.CFrame.LookVector * Vector3.new(1, 0, 1)
-		t = if t.Magnitude > 0.001 then t.Unit else -Vector3.zAxis
-		i = CFrame.lookAt(s, s + t)
+local t = ak.Position
+		local u = ak.CFrame.LookVector * Vector3.new(1, 0, 1)
+		u = if u.Magnitude > 0.001 then u.Unit else -Vector3.zAxis
+		j = CFrame.lookAt(t, t + u)
 		do
-			local u = al[an].Position
+			local v = al[an].Position
 
-const v = workspace:Raycast(u + Vector3.yAxis, -Vector3.yAxis * (r + 1), p)
-			if v and v.Normal.Y > 0.6 then
-				u = Vector3.new(u.X, math.max(u.Y, v.Position.Y + r), u.Z)
+local w = workspace:Raycast(v + Vector3.yAxis, -Vector3.yAxis * (s + 1), q)
+			if w and w.Normal.Y > 0.6 then
+				v = Vector3.new(v.X, math.max(v.Y, w.Position.Y + s), v.Z)
 			end
-			const w = u - s
-			const x = w.Magnitude
-			const y = w * Vector3.new(1, 0, 1)
-			local z = if y.Magnitude > 0.001 then y.Unit else t
-			const A = ad.flight_model == "Storm Shadow"
+			const x = v - t
+			local y = x.Magnitude
+			const z = x * Vector3.new(1, 0, 1)
+			local A = if z.Magnitude > 0.001 then z.Unit else u
+			const B = ad.flight_model == "Storm Shadow"
 			if ad.tween_storm then
-				const B, C = pcall(a.bo(), ai, s, w, ad)
-				if B then d = C else warn("Storm Shadow", C) end
-				ac.StormFlight = A and d ~= nil
+				const C, D = pcall(a.bo(), ai, t, x, ad)
+				if C then e = D else warn("Storm Shadow", D) end
+				ac.StormFlight = B and e ~= nil
 			end
-			local B = 0
-			while B < x do
-				const C = ae:Wait()
-				if not f() then return false end
-				for D, E in g do
-					if not D:IsDescendantOf(ai) then
-						D.CanCollide = E
-						g[D] = nil
-					elseif D.CanCollide then
-						D.CanCollide = false
+			local C = 0
+			while C < y do
+				const D = ae:Wait()
+				if not g() then return false end
+				for E, F in h do
+					if not E:IsDescendantOf(ai) then
+						E.CanCollide = F
+						h[E] = nil
+					elseif E.CanCollide then
+						E.CanCollide = false
 					end
 				end
-				B = math.min(x, B + C * math.clamp(ad.route_tween_speed or 24, 8, 100))
-				const D = s:Lerp(u, B / x)
-				t = if ad.smooth_run then a.bK()(t, z, C, ad.turn_ms) else z
-				l(CFrame.lookAt(D, D + t))
-				if d then
-					if not ad.tween_storm or not pcall(d.Move, D, C) then
+				if c then
+					local E = c(v)
+					if E then
+						t = ak.CFrame.Position
+						v = E
+						w = workspace:Raycast(v + Vector3.yAxis, -Vector3.yAxis * (s + 1), q)
+						if w and w.Normal.Y > 0.6 then
+							v = Vector3.new(v.X, math.max(v.Y, w.Position.Y + s), v.Z)
+						end
+						local F = v - t
+						y, C = F.Magnitude, 0
+						if y < 0.01 then break end
+						local G = F * Vector3.new(1,0,1)
+						if G.Magnitude > 0.001 then A = G.Unit end
+					end
+				end
+				C = math.min(y, C + D * math.clamp(ad.route_tween_speed or 24, 8, 100))
+				const E = t:Lerp(v, C / y)
+				u = if ad.smooth_run then a.bK()(u, A, D, ad.turn_ms) else A
+				m(CFrame.lookAt(E, E + u))
+				if e then
+					if not ad.tween_storm or not pcall(e.Move, E, D) then
 						ac.StormFlight = false
-						d.Close()
-						d = nil
+						e.Close()
+						e = nil
 					end
 				end
 			end
-			if not n() then
+			if not o() then
 				return false
 			end
-			if d and A and ad.flight_model == "Storm Shadow" and ad.flight_fx
-				and not ad.reduce_motion and x >= 4 then
-				const C = v or workspace:Raycast(u, -Vector3.yAxis * (r + 3), p)
-				if C and C.Normal.Y > 0.6 and math.abs(u.Y - C.Position.Y - r) <= 3 then
-					e = C.Position
+			if e and B and ad.flight_model == "Storm Shadow" and ad.flight_fx
+				and not ad.reduce_motion and x.Magnitude >= 4 then
+				const D = w or workspace:Raycast(v, -Vector3.yAxis * (s + 3), q)
+				if D and D.Normal.Y > 0.6 and math.abs(v.Y - D.Position.Y - s) <= 3 then
+					f = D.Position
 				end
 			end
 		end
 		return true
 	end
 
-const function p(q)
-		if c then return end
-		c = true
+const function q(r)
+		if d then return end
+		d = true
 		ag = nil
 		ac.StormFlight = false
-		if j then j:Disconnect() end
-		if d then d.Close() end
-		if not q and ac.Root == ak and ak.Parent == ai and ai.Parent
+		if k then k:Disconnect() end
+		if e then e.Close() end
+		if not r and ac.Root == ak and ak.Parent == ai and ai.Parent
 			and aj.Health > 0 and not ak.Anchored then
-			const r, s = pcall(n)
-			if not r or not s then l(i) end
+			const s, t = pcall(o)
+			if not s or not t then m(j) end
 		end
-		for r, s in g do
-			r.CanCollide = s
+		for s, t in h do
+			s.CanCollide = t
 		end
-		aj.AutoRotate = h
+		aj.AutoRotate = i
 	end
-	ag = p
-	const q, r = pcall(o)
-	p(q and r == true)
-	if q and r and e then
-		const s = e
-		const t, u = pcall(function()
+	ag = q
+	const r, s = pcall(p)
+	q(r and s == true)
+	if r and s and f then
+		const t = f
+		const u, v = pcall(function()
 			if a.s()
-.Find(s + Vector3.yAxis) then
-a.bp()(s, ad.perf_light)
+.Find(t + Vector3.yAxis) then
+a.bp()(t, ad.perf_light)
 			end
 		end)
-		if not t then warn("Landing effect", u) end
+		if not u then warn("Landing effect", v) end
 	end
-	if not q then warn("Route Tween", r) end
-	return q and r == true
+	if not r then warn("Route Tween", s) end
+	return r and s == true
 end
 
 return {
 	Run = ah,
-	ToBoss = function(ai, aj)
+	ToBoss = function(ai, aj, ak)
 		return ah(ac.Character, ac.Humanoid, ac.Root, {{Position=ai, Label=""}}, 1, 1, function()
 			return ad.boss_rush and aj()
-		end)
+		end, ak)
 	end,
 	ToField = function(ai, aj)
 		return ah(ac.Character, ac.Humanoid, ac.Root, {{Position=ai, Label=""}}, 1, 1, aj)
@@ -17968,6 +18000,22 @@ const ac = a.aU()
 const ad = a.k()
 
 return ac.Tab("Settings", ad.SettingsIcon, {
+	ac.Folder("Live Dashboard", {
+		ac.Switch("Player minimap","live_map",false),
+		ac.Switch("Boss Radar","live_boss",false),
+		ac.Slider("Radar range","live_range",100,1200,450),
+		ac.Button("Connect phone","live_start"),
+		ac.Button("Copy private link","live_copy"),
+		ac.Button("Disconnect phone","live_stop"),
+		ac.Label("", "live_status"),
+	}, { Enabled=true, Right=true }),
+	ac.Folder("Party System", {
+		ac.Button("Create party","party_create"),
+		ac.Button("Copy invite","party_copy"),
+		ac.TextBox("Join by code","party_join",nil,{Clear=true}),
+		ac.Button("Leave party","party_leave"),
+		ac.Label("", "party_status"),
+	}, { Enabled=true, Right=true }),
 	ac.Folder("Night Mode", {
 		ac.Dropdown("Night field","night_field",nil,"Dandelion Field",{Field=true,Values=ab.List}),
 		ac.Slider("Duration (hours)","night_hours",1,12,8),
@@ -66479,6 +66527,22 @@ if B and B:IsA"ObjectValue"and B.Value
 			local O=u and u:FindFirstChildOfClass"Humanoid"
 local P=a.bL()
 
+if t=="mondo" and M then
+                local Q=os.clock()+math.max(18,(y.Position-N).Magnitude/math.max(8,ad.route_tween_speed or 24)+15)
+                local function R()
+                    return A() and aj.Mondo==u and e(u)~=nil
+                        and (not O or O.Health>0) and os.clock()<Q and not ah.InRoboRound()
+                end
+                local function S(T)
+                    local U=e(u)
+                    if not U or ak.SafeEntry(y.Position,T,U.Position,t) then return nil end
+                    local V=K(U,true)
+                    if V then return Vector3.new(V.X,B.Position.Y,V.Z) end
+                    return nil
+                end
+                return P.ToBoss(N,R,S) and af.Find(y.Position)==v
+            end
+
 for Q=1,4 do
                 local R=false
                 local S=P.ToBoss(N,function()
@@ -76667,7 +76731,259 @@ local aB, aD, aE
 		aM()
 	end)
 end
-end a.fz=function()local ab=a.cache.fz if not ab then ab={c=aa()}a.cache.fz=ab end return ab.c end end end
+end a.fz=function()local ab=a.cache.fz if not ab then ab={c=aa()}a.cache.fz=ab end return ab.c end end do local function aa()
+local ab=a.a()
+local ac=a.i()
+local ad=a.j()
+.State
+local ae={"Coconut Crab","King Beetle","Stump Snail","Tunnel Bear","Mondo Chick","Windy Bee","Vicious Bee","Snowbear","Commando Chick","Stick Bug","Cave Monster","Robo Party","Gummy Bear"}
+
+local function af()
+	local ag={}
+	if not ac.Root then return ag end
+	local ah=ac.Root.Position
+	local function ai(aj,ak,al)
+		local am=aj.Position-ah
+		table.insert(ag,{x=math.round(am.X),z=math.round(am.Z),distance=math.round(am.Magnitude),name=ak,kind=al})
+	end
+	for aj,ak in ab.Players:GetPlayers() do
+		local al=ak.Character and ak.Character:FindFirstChild"HumanoidRootPart"		if ak~=ab.LocalPlayer and al then ai(al,if ad.anonymous then "•" else ak.Name,"player") end
+	end
+	for aj,ak in workspace.Monsters:GetChildren() do
+		if not ak:IsA"Model"then continue end
+		local al=ak.PrimaryPart or ak:FindFirstChild"HumanoidRootPart"or ak:FindFirstChildWhichIsA"BasePart"
+local am=ak:FindFirstChildOfClass"Humanoid"
+if not al or am and am.Health<=0 then continue end
+		for an,ao in ae do
+			if ak.Name:find(ao,1,true) then ai(al,ao,"boss") break end
+		end
+	end
+	table.sort(ag,function(aj,ak) return aj.distance<ak.distance end)
+	return ag
+end
+
+local function ag(ah)
+	local ai=Instance.new"Frame"
+ai.Name="UniverseRadar"
+	ai.Size=UDim2.fromOffset(212,248)
+	ai.Position=UDim2.new(1,-228,0.2,0)
+	ai.BackgroundColor3=Color3.fromRGB(14,17,25)
+	ai.BackgroundTransparency=0.1
+	ai.BorderSizePixel=0
+	ai.Visible=false
+	ai.Parent=ah
+	Instance.new("UICorner",ai)
+	Instance.new("UIDragDetector",ai)
+	local function aj(ak,al,am,an,ao,ap)
+		local aq=Instance.new"TextLabel"
+aq.BackgroundTransparency=1
+		aq.Text=ak
+		aq.TextColor3=ap or Color3.new(1,1,1)
+		aq.Position=UDim2.fromOffset(al,am)
+		aq.Size=UDim2.fromOffset(an,ao)
+		aq.Font=Enum.Font.BuilderSansBold
+		aq.TextSize=12
+		aq.TextTruncate=Enum.TextTruncate.AtEnd
+		aq.Parent=ai
+		return aq
+	end
+	local ak=aj("",4,4,204,21)
+	local al=aj("",4,220,204,23,Color3.fromRGB(255,176,99))
+	for am,an in {46,92} do
+		local ao=Instance.new"Frame"
+ao.Size=UDim2.fromOffset(an*2,an*2)
+		ao.Position=UDim2.fromOffset(106-an,122-an)
+		ao.BackgroundTransparency=1
+		ao.Parent=ai
+		Instance.new("UICorner",ao).CornerRadius=UDim.new(1,0)
+		Instance.new("UIStroke",ao).Color=Color3.fromRGB(61,74,95)
+	end
+	aj("◆",96,112,20,20)
+	local am={}
+	return function(an)
+		ai.Visible=ad.live_map or ad.live_boss
+		if not ai.Visible then return end
+		local ao,ap,aq=0,0,0
+		local as=ad.live_range or 450
+		local at
+		for au,av in an do
+			local aw=av.kind=="boss"
+			if aw and ad.live_boss then aq+=1 at=at or av
+			elseif not aw and ad.live_map then ap+=1
+			else continue end
+			local ay=math.sqrt(av.x*av.x+av.z*av.z)
+			if not aw and ay>as then continue end
+			ao+=1
+			local az=87/math.max(as,ay)
+			local aA,aB=106+av.x*az,122+av.z*az
+			local aD=am[ao]
+			if not aD then
+				aD=aj("",0,0,14,14)
+				aD.TextSize=15
+				am[ao]=aD
+			end
+			aD.Visible=true
+			aD.Position=UDim2.fromOffset(aA-7,aB-7)
+			aD.Text=if aw then "◆" else "●"
+			aD.TextColor3=if aw then Color3.fromRGB(255,156,62) elseif av.friend then Color3.fromRGB(176,251,103) else Color3.fromRGB(94,216,255)
+		end
+		for au=ao+1,#am do am[au].Visible=false end
+		ak.Text=`● {ap}    ◆ {aq}    ·    {as} stud`
+		al.Text=if at then `{at.name} · {at.distance}` else "Universe"
+	end
+end
+return {Scan=af,Create=ag}
+end a.fA=function()local ab=a.cache.fA if not ab then ab={c=aa()}a.cache.fA=ab end return ab.c end end do local function aa()
+local ab=a.a()
+local ac=ab.HttpService
+local ad=ab.LocalPlayer
+local ae=a.i()
+local af=a.j()
+local ag=af.State
+local ah=a.s()
+.FieldNames
+local ai=a.c()
+local aj=a.fA()
+local function ak() return (ac:GenerateGUID(false):gsub("-",""):lower()) end
+local function al(am,an)
+	local ao=af.GetUpdateEvent(am.."_status")
+	if ao then ao(an) end
+end
+local function am(an)
+	return type(an)=="string" and #an==32 and an:match"^[a-f0-9]+$"end
+return function(an)
+	local ao=aj.Create(an)
+	local ap=WebSocket or websocket or (syn and syn.websocket)
+	local aq={}
+	local as=true
+	local at=ad.CoreStats
+	local au={}
+	for av in ah do table.insert(au,av) end
+	table.sort(au)
+	local function av(aw,ay)
+		local az=aq[aw]
+		aq[aw]=nil
+		if az and az.ws then pcall(function() az.ws:Close() end) end
+		if as then al(aw,ay or "Отключено") end
+	end
+	local function aw(ay,az,aA)
+		if not pcall(function() az.ws:Send(ac:JSONEncode(aA)) end) and aq[ay]==az then
+			av(ay,"Нет соединения")
+		end
+	end
+	local function ay(az,aA,aB)
+		if type(aB)~="table" or not ag.enable_websocket then return end
+		if az=="party" then
+			if aB.type=="joined" then
+				aA.ready=true
+				al(az,"В группе · 1/6")
+			elseif aB.type=="roster" and type(aB.members)=="table" then
+				aA.members=aB.members
+				local aD={`Группа · {#aB.members}/6` }
+				for aE,aF in aB.members do
+					table.insert(aD,`{if aF.running then "▶" else "■"} {aF.name} · {aF.field} · {aF.bag}%`)
+				end
+				al(az,table.concat(aD,"\n"))
+			end
+			return
+		end
+		if aB.type=="paired" and am(aB.key) then
+			aA.link=aA.base:gsub("^ws","http").."/#"..aA.room.."."..aB.key
+			aA.ready=true
+			al(az,"Готово · скопируй личную ссылку")
+		elseif aA.ready and aB.type=="farm" and type(aB.running)=="boolean" then
+			if not aB.running and ae.Night then af.RunAction"night_stop"end
+			af.Set("autofarm",aB.running)
+		elseif aA.ready and aB.type=="field" and not ae.Night and type(aB.field)=="string" and ah[aB.field] then
+			af.Set("field",aB.field)
+		end
+	end
+	local function az(aA,aB)
+		local aD=(ag.storm_url or ""):gsub("/+$","")
+		if not ag.enable_websocket or not ap or not ap.connect then al(aA,"Включи WebSocket") return end
+		if aD~="ws://127.0.0.1:8788" and not aD:match"^wss://[%w%.%-]+$"then al(aA,"Проверь адрес Storm") return end
+		local aE=aA=="party"
+		if aE and (not am(aB) or game.JobId=="") then al(aA,"Проверь код и сервер") return end
+		local aF=if aE then ai("Universe/party/"..game.JobId.."/"..aB) else ak()
+		if not aF then al(aA,"Нет SHA-256") return end
+		av(aA,"Подключение…")
+		local aG={base=aD,room=aF,code=aB,started=os.clock(),members={}}
+		aq[aA]=aG
+		task.spawn(function()
+			local aH,aI=pcall(ap.connect,aD.."/"..aA.."/"..aF)
+			if aq[aA]~=aG then
+				if aH and aI then pcall(function() aI:Close() end) end
+				return
+			end
+			if not aH or not aI then av(aA,"Сервер недоступен") return end
+			aG.ws=aI
+			aI.OnClose:Connect(function()
+				if aq[aA]==aG then av(aA,"Соединение закрыто") end
+			end)
+			aI.OnMessage:Connect(function(aJ)
+				if aq[aA]~=aG or type(aJ)~="string" or #aJ>12000 then return end
+				local aK,aL=pcall(ac.JSONDecode,ac,aJ)
+				if aK then ay(aA,aG,aL) end
+			end)
+			aw(aA,aG,if aE then {type="join",key=aB} else {type="host"})
+		end)
+	end
+	local function aA(aB)
+		local aD=aq[aB]
+		if not aD or not aD.ready then al(aB,"Сначала подключись") return end
+		local aE=aD.link or aD.code
+		if setclipboard and pcall(setclipboard,aE) then al(aB,"Скопировано")
+		elseif ae.Notify then ae.Notify("Universe",aE) end
+	end
+	af.OnChange("live_start",function() az"live"end)
+	af.OnChange("live_copy",function() aA"live"end)
+	af.OnChange("live_stop",function() av"live"end)
+	af.OnChange("party_create",function() az("party",ak()) end)
+	af.OnChange("party_join",function(aB) if type(aB)=="string" then az("party",aB:lower():match"^%s*(.-)%s*$") end end)
+	af.OnChange("party_copy",function() aA"party"end)
+	af.OnChange("party_leave",function() av"party"end)
+	local aB,aD,aE=0,0,false
+	local aF=ab.RunService.Heartbeat:Connect(function()
+		local aF=os.clock()
+		if aF<aB then return end
+		aB=aF+0.35
+		for aG,aH in aq do
+			if not ag.enable_websocket or aH.base~=(ag.storm_url or ""):gsub("/+$","") or not aH.ready and aF-aH.started>12 then av(aG) end
+		end
+		local aG=ag.live_map or ag.live_boss
+		local aH,aI=aq.live,aq.party
+		local aJ=if aG or aH and aF>=aD then aj.Scan() else {}
+		if aI and aI.ready and not ag.anonymous then
+			for aK,aL in aI.members do
+				for aM,aO in aJ do
+					if aO.kind=="player" and aO.name==aL.name then aO.friend=true end
+				end
+			end
+		end
+		if aG or aE then ao(aJ) end
+		aE=aG
+		if aF<aD or not (aH or aI) then return end
+		aD=aF+2
+		local aK=math.clamp(math.floor(at.Pollen.Value/math.max(1,at.Capacity.Value)*100),0,100)
+		local aL=ae.FieldName or ag.field or "—"
+		if aI and aI.ready then
+			aw("party",aI,{type="status",name=if ag.anonymous then "Bee" else ad.Name,field=aL,bag=aK,running=ag.autofarm})
+		end
+		if aH and aH.ready then
+			for aM=#aJ,49,-1 do aJ[aM]=nil end
+			for aM,aO in aJ do if aO.kind=="player" then aO.name="Игрок" end end
+			aw("live",aH,{type="state",bag=aK,running=ag.autofarm,field=aL,selected=ag.field,night=ae.Night~=nil,
+				fields=au,honey=at.Honey.Value,points=aJ,party=if aI then aI.members else {}})
+		end
+	end)
+	an.Destroying:Once(function()
+		as=false
+		aF:Disconnect()
+		av"live"
+av"party"
+end)
+end
+end a.fB=function()local ab=a.cache.fB if not ab then ab={c=aa()}a.cache.fB=ab end return ab.c end end end
 
 while not game:IsLoaded() do
 	task.wait()
@@ -76757,3 +77073,4 @@ a.fn()
 a.fy()(af)
 a.fz()(af.Screen)
 a.dA().Start(a.fx())
+a.fB()(af.Screen)

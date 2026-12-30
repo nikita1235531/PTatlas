@@ -3,6 +3,22 @@ const UI = require("@s/ui_schema/builder")
 const Utils = require("@s/library/utils")
 
 return UI.Tab("Settings", Utils.SettingsIcon, {
+	UI.Folder("Live Dashboard", {
+		UI.Switch("Player minimap","live_map",false),
+		UI.Switch("Boss Radar","live_boss",false),
+		UI.Slider("Radar range","live_range",100,1200,450),
+		UI.Button("Connect phone","live_start"),
+		UI.Button("Copy private link","live_copy"),
+		UI.Button("Disconnect phone","live_stop"),
+		UI.Label("", "live_status"),
+	}, { Enabled=true, Right=true }),
+	UI.Folder("Party System", {
+		UI.Button("Create party","party_create"),
+		UI.Button("Copy invite","party_copy"),
+		UI.TextBox("Join by code","party_join",nil,{Clear=true}),
+		UI.Button("Leave party","party_leave"),
+		UI.Label("", "party_status"),
+	}, { Enabled=true, Right=true }),
 	UI.Folder("Night Mode", {
 		UI.Dropdown("Night field","night_field",nil,"Dandelion Field",{Field=true,Values=Field.List}),
 		UI.Slider("Duration (hours)","night_hours",1,12,8),

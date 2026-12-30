@@ -1,5 +1,17 @@
 -- Only translate display strings. Keep IDs, game values and tab names stable.
 const labels: { [string]: string } = {
+	["Live Dashboard"] = "Панель с телефона",
+	["Player minimap"] = "Миникарта игроков",
+	["Boss Radar"] = "Радар боссов",
+	["Radar range"] = "Радиус карты",
+	["Connect phone"] = "Подключить телефон",
+	["Copy private link"] = "Скопировать личную ссылку",
+	["Disconnect phone"] = "Отключить телефон",
+	["Party System"] = "Группа",
+	["Create party"] = "Создать группу",
+	["Copy invite"] = "Скопировать приглашение",
+	["Join by code"] = "Вступить по коду",
+	["Leave party"] = "Выйти из группы",
 	["Amulet"] = "Амулет",
 	["Compare amulets"] = "Сравнивать амулеты",
 	["Turn on"] = "Включить",

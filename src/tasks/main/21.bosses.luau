@@ -387,6 +387,23 @@ local function hunt(ctx,key,model,field,anchor,rush)
 			status(key,"Flying to boss")
 			local hp=model and model:FindFirstChildOfClass("Humanoid")
             local route=require("@s/movement/pathfinding/route_tween")
+            -- Mondo changes direction repeatedly. Steer the existing flight instead
+            -- of handing the avatar back to the farm queue after four turns.
+            if key=="mondo" and part then
+                local deadline=os.clock()+math.max(18,(root.Position-target).Magnitude/math.max(8,cfg.route_tween_speed or 24)+15)
+                local function validMondo()
+                    return running() and items.Mondo==model and body(model)~=nil
+                        and (not hp or hp.Health>0) and os.clock()<deadline and not Remotes.InRoboRound()
+                end
+                local function steer(goal)
+                    local live=body(model)
+                    if not live or Battle.SafeEntry(root.Position,goal,live.Position,key) then return nil end
+                    local updated=approach(live,true)
+                    if updated then return Vector3.new(updated.X,zone.Position.Y,updated.Z) end
+                    return nil
+                end
+                return route.ToBoss(target,validMondo,steer) and Field.Find(root.Position)==field
+            end
             -- Interrupt a stale intercept before the player lands on a moving boss.
             for attempt=1,4 do
                 local stale=false

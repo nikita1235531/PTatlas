@@ -3,6 +3,17 @@ import { DurableObject } from "cloudflare:workers";
 export default {
   fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path === "/api/admin") {
+      if (request.method !== "POST" || !env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 32)
+        return new Response("Administration disabled", {status:403});
+      const auth = request.headers.get("Authorization");
+      if (auth !== "Bearer " + env.ADMIN_TOKEN) return new Response("Unauthorized", {status:401});
+      return env.LIVE.get(env.LIVE.idFromName("admin")).fetch(request);
+    }
+    const live = /^\/(live|party)\/([a-f0-9]{32,64})$/.exec(path);
+    if (live && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
+      return env.LIVE.get(env.LIVE.idFromName(path)).fetch(request);
+    }
     const match = /^\/v1\/([a-f0-9]{64})\/([a-f0-9]{64})$/.exec(path);
     if (!match || request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return new Response("Expected Universe WebSocket", { status: 400 });
@@ -70,3 +81,5 @@ export class StormRoom extends DurableObject {
   webSocketClose(socket) { this.stop(socket); socket.close(); }
   webSocketError(socket) { this.stop(socket); }
 }
+
+export { LiveRoom } from "./live.mjs";

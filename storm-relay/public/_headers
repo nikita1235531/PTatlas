@@ -1,0 +1,5 @@
+/*
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  Content-Security-Policy: default-src 'self'; connect-src 'self' wss://universe-storm-sync.nikita-ivonenko2011.workers.dev; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+  Cache-Control: no-store

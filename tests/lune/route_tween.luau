@@ -95,12 +95,17 @@ local function scenario(mode)
 	}, {__index = getfenv()}))
 	route = chunk()
 	local path = {{Position = Vector3.new(4, 0, 50)}, {Position = Vector3.new(8, 0, 0)}}
-	local impact = fast or mode == "pass" or mode == "r6" or mode=="boss" or mode=="field"
+	local impact = fast or mode == "pass" or mode == "r6" or mode=="boss" or mode=="steer" or mode=="field"
 	local success = impact or mode == "outside" or mode == "glider" or mode == "quiet" or mode == "reduced"
 	if mode=="field" or mode=="cancelField" then
 		config.route_tween,config.boss_rush=false,false
 		assert(route.ToField(path[2].Position,function() return mode=="field" or tick<3 end)==success)
 		assert(not config.route_tween and not config.boss_rush)
+	elseif mode=="steer" then
+		config.boss_rush=true
+		assert(route.ToBoss(path[2].Position,function() return true end,function(goal)
+			if tick<=6 then return Vector3.new(8+tick%2,0,0) end
+		end))
 	elseif mode=="boss" or mode=="lost" then
 		config.route_tween,config.boss_rush=false,true
 		assert(route.ToBoss(path[2].Position,function() return mode=="boss" or tick<3 end)==success)
@@ -117,8 +122,9 @@ local function scenario(mode)
 	assert(position.Y == 3 and position.X == (if success then 8 elseif mode == "blocked" or mode == "wallstop" then 0 else 2), mode)
 end
 for _, mode in {"outside","glider","quiet","reduced","pass", "max", "cap", "off", "stop", "death", "respawn", "error", "blocked", "unload", "r6", "wallstop"} do scenario(mode) end
+scenario("steer")
 scenario("boss")
 scenario("lost")
 scenario("field")
 scenario("cancelField")
-print("Route Tween passed 20 simulations")
+print("Route Tween passed 21 simulations")
