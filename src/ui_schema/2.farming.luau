@@ -66,6 +66,11 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 	}),
 
 	UI.NavBar("Events", {
+		UI.Folder("Fireflies", {
+			UI.Switch("Farm Fireflies", "fireflies", false),
+			UI.Dropdown("Allowed Fields", "fireflies_fields_bl", Field.AllFields, nil,
+				{ Field = true, Multiple = true, Blacklist = true }),
+		}, { Enabled = true }),
 		UI.Folder("Sprout Settings", {
 			UI.Switch("Farm Sprouts", "sprouts_enabled", false),
 			UI.Dropdown(

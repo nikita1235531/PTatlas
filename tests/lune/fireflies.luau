@@ -1,0 +1,78 @@
+local fs=require("@lune/fs")
+local V=require("@lune/roblox").Vector3
+local cfg={autofarm=true,fireflies=false,fireflies_fields_bl={},field="Other",convert_honey=true}
+local state={Root={Position=V.zero},Humanoid={Health=100,WalkSpeed=24,Move=function() end},Active=true,Context={}}
+local now,dark,robo,open=100,false,false,true
+local stats={Capacity={Value=100},Pollen={Value=0}}
+local fly={Name="Firefly",Parent=true,Position=V.new(50,2,0),IsA=function(_,k) return k=="BasePart" end}
+local folder={GetChildren=function() return {fly} end}
+local world={FlowerZones={FindFirstChild=function() return {Position=V.zero} end},
+ FindFirstChild=function(_,name) if name=="NPCBees" then return folder end end}
+local records,got,callbacks={},{},{}
+local run,spawnAt
+local manager={EnabledTasks={},Add=function(name,f) assert(name=="fireflies") run=f end}
+local function wait(dt)
+ now+=dt
+ if spawnAt and now>=spawnAt then
+  spawnAt=nil
+  for i,x in {51,56,61,90,52} do
+   records[i]={Born=if i==5 then now-10 else now,Position=V.new(x,1,0),Bucket1=records,
+    Rare=i==2,Icon=if i==3 then "rbxassetid://2306224708" else ""}
+  end
+ end
+end
+local mods={
+ ["@s/core/manager"]=manager,["@s/state"]=state,
+ ["@s/core/config"]={State=cfg,Subscribe=function(k,f) callbacks[k]=f end},
+ ["@s/movement/field"]={Find=function(p) return if p.X>30 then "Rose Field" else "Other" end,
+ Set=function(field) state.FieldName=field end},
+ ["@s/features/quest_fields"]={IsAvailable=function() return open end},
+ ["@s/movement"]={Move=function(p) state.Root.Position=p return true end},
+ ["@s/movement/token_walk"]={Reachable=function() return true end,
+ Collect=function(ctx,p,b,id) assert(ctx.IgnoreField) table.insert(got,id) b[id]=nil end},
+ ["@s/listeners/state"]={Items={TokensIdMap=records}},
+ ["@s/services"]={LocalPlayer={CoreStats=stats},RunService={Heartbeat={Wait=function() wait(0.1) end}}},
+ ["@s/remotes"]={InRoboRound=function() return robo end},
+ ["@s/features/toys"]={NightOpen=function() return dark end}
+}
+local fn=assert(loadstring(fs.readFile("src/tasks/main/28.fireflies.luau")))
+setfenv(fn,setmetatable({Vector3=V,workspace=world,os={clock=function() return now end},
+ task={wait=wait},require=function(k) return assert(mods[k],k) end},{__index=getfenv()}))
+fn()
+assert(not manager.EnabledTasks.fireflies)
+cfg.fireflies=true
+callbacks.fireflies()
+assert(manager.EnabledTasks.fireflies and run({}))
+dark=true
+robo=true
+assert(run({}))
+robo=false
+local function skip()
+ now+=1
+ assert(run({}) and not state.FieldName)
+end
+open=false
+skip()
+open=true
+cfg.fireflies_fields_bl["Rose Field"]=true
+skip()
+cfg.fireflies_fields_bl={}
+stats.Pollen.Value=100
+skip()
+stats.Pollen.Value=0
+fly.Position=V.new(50,30,0)
+skip()
+fly.Position=V.new(50,2,0)
+now+=1
+spawnAt=now+0.4
+assert(run({})==false and state.FieldName=="Rose Field" and cfg.field=="Other")
+assert(table.concat(got,",")=="3,2,1")
+fly.Parent=nil
+assert(run({})==false)
+now+=4
+assert(run({}))
+state.Task1={Name="fireflies"}
+cfg.fireflies=false
+callbacks.fireflies()
+assert(state.Context.Cancelled and not manager.EnabledTasks.fireflies)
+print("Fireflies routing, delayed rewards, filters and stop passed")

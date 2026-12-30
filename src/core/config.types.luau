@@ -184,6 +184,8 @@ export type StateConfig = {
 	badges_bl: { [string]: boolean? },
 	badges_prio: "Highest Level" | "Lowest Level" | "Lowest Pollen Needed",
 	badges_claim: boolean,
+	fireflies: boolean,
+	fireflies_fields_bl: { [string]: boolean? },
 	sprouts_enabled: boolean,
 	sprouts_fields_bl: { [string]: boolean? },
 	sprouts_rarity_bl: { [string]: boolean? },

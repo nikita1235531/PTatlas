@@ -36,3 +36,5 @@ end
 assert(s.honey==20 and s.interventions==1)
 Night.step(s,111,{moving=true,moved=true,pollen=true,gain=0})
 assert(s.stage==0 and s.still==0)
+assert(Night.allowed(s,"fireflies",30000,{fireflies=true}))
+assert(not Night.allowed(s,"fireflies",30000,{fireflies=false}))
