@@ -1,7 +1,7 @@
 const FADE = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 const Mode = require("@s/library/elements/logo_mode")
 const white = Color3.new(1, 1, 1)
-const ice = Color3.fromHex("99E8FF")
+const ink = Color3.fromRGB(12, 12, 12)
 const blue = Color3.fromRGB(0, 50, 160)
 const red = Color3.fromRGB(218, 41, 28)
 const stripes = ColorSequence.new({
@@ -16,64 +16,79 @@ const stripes = ColorSequence.new({
 return function(parent: GuiObject, size: number)
 	const logo = Instance.new("Frame")
 	logo.Name = "Universe"
-	logo.BackgroundTransparency = 1
+	logo.BackgroundColor3 = white
+	logo.BorderSizePixel = 0
 	logo.Size = UDim2.fromOffset(size, size)
-	-- The same 100-unit grid as assets/Universe.svg. Keep the root unrotated
-	-- so the HUD can position it without rotating the surrounding controls.
-	local function block(parent, name, x, y, w, h, color, radius, angle)
-		local part = Instance.new("Frame")
-		part.Name = name
-		part.BorderSizePixel = 0
-		part.BackgroundColor3 = color
-		part.Position = UDim2.fromScale(x/100, y/100)
-		part.Size = UDim2.fromScale(w/100, h/100)
-		part.Rotation = angle or 0
-		if radius then
-			Instance.new("UICorner", part).CornerRadius = UDim.new(radius/math.min(w,h), 0)
-		end
-		part.Parent = parent
-		return part
-	end
-	local bee = block(logo,"Bee",0,0,100,100,white,nil,10)
-	bee.BackgroundTransparency = 1
-	block(bee,"WingL",1,33,26,14,ice,4,22)
-	block(bee,"WingR",73,33,26,14,ice,4,-22)
-	block(bee,"FinL",7,51,20,10,ice,3,-12)
-	block(bee,"FinR",73,51,20,10,ice,3,12)
-	block(bee,"Base",20,20,60,64,Color3.fromHex("281673"),10)
-	local face = block(bee,"Face",20,16,60,62,white,10)
-	local sky = Instance.new("UIGradient", face)
+	const corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.25, 0)
+	corner.Parent = logo
+	local sky = Instance.new("UIGradient", logo)
 	sky.Rotation = 55
 	sky.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(66, 206, 251)),
 		ColorSequenceKeypoint.new(0.47, Color3.fromRGB(76, 80, 219)),
 		ColorSequenceKeypoint.new(1, Color3.fromRGB(68, 22, 143)),
 	})
-	local overlay = block(bee,"Tricolor",20,16,60,62,white,10)
-	local flag = Mode.Active()
-	overlay.BackgroundTransparency = if flag then 0 else 1
-	local gradient = Instance.new("UIGradient",overlay)
-	gradient.Color = stripes
-	gradient.Rotation = 90
+	-- ColorSequence cannot be tweened. Blend a second surface under the letters.
+	const overlay = Instance.new("Frame")
+	overlay.Name = "Tricolor"
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.BorderSizePixel = 0
+	overlay.BackgroundColor3 = white
+	overlay.BackgroundTransparency = if Mode.Active() then 0 else 1
+	overlay.Interactable = false
+	corner:Clone().Parent = overlay
+	const flagGradient = Instance.new("UIGradient")
+	flagGradient.Color = stripes
+	flagGradient.Rotation = 90
+	flagGradient.Parent = overlay
+	overlay.Parent = logo
 
-	local pixels = {
-		block(bee,"EyeL",32,31,10,10,white),
-		block(bee,"EyeR",58,31,10,10,white),
-		block(bee,"SmileL",31,48,9,12,white),
-		block(bee,"SmileR",60,48,9,12,white),
-		block(bee,"Smile",37,57,26,9,white),
-	}
-	local function paint()
-		for i, pixel in pixels do
-			pixel.BackgroundColor3 = if flag and i<=2 then Color3.fromHex("070B19") else white
+	-- A narrow tilted orbit remains visible at the mobile button's 32 px size.
+	local orbit = Instance.new("Frame", logo)
+	orbit.Name = "Orbit"
+	orbit.BackgroundTransparency = 1
+	orbit.AnchorPoint = Vector2.new(0.5, 0.5)
+	orbit.Position = UDim2.fromScale(0.5, 0.52)
+	orbit.Size = UDim2.fromScale(0.86, 0.25)
+	orbit.Rotation = -32
+	Instance.new("UICorner", orbit).CornerRadius = UDim.new(1, 0)
+	local ring = Instance.new("UIStroke", orbit)
+	ring.Thickness = size / 30
+	ring.Color = Color3.fromRGB(174, 235, 255)
+	ring.Transparency = 0.25
+	local satellite = Instance.new("Frame", logo)
+	satellite.Name = "Satellite"
+	satellite.AnchorPoint = Vector2.new(0.5, 0.5)
+	satellite.Position = UDim2.fromScale(0.83, 0.26)
+	satellite.Size = UDim2.fromScale(0.145, 0.145)
+	satellite.BorderSizePixel = 0
+	satellite.BackgroundColor3 = white
+	satellite.Rotation = 45
+	Instance.new("UICorner", satellite).CornerRadius = UDim.new(0.21, 0)
+
+	const letters = Instance.new("TextLabel")
+	letters.BackgroundTransparency = 1
+	letters.Size = UDim2.fromScale(1, 1)
+	letters.Text = "U"
+	letters.TextSize = math.round(size * 0.74)
+	letters.Font = Enum.Font.BuilderSansBold
+	letters.TextStrokeColor3 = ink
+	letters.Parent = logo
+	local flag = Mode.Active()
+	letters.TextColor3 = white
+	letters.TextStrokeTransparency = if flag then 0.24 else 0.84
+	const function render()
+		if flag == Mode.Active() then
+			return
 		end
-	end
-	paint()
-	local function render()
-		if flag == Mode.Active() then return end
 		flag = Mode.Active()
-		paint()
-		require("@s/library/motion").Play(overlay, FADE, { BackgroundTransparency = if flag then 0 else 1 })
+		local Motion = require("@s/library/motion")
+		Motion.Play(overlay, FADE, { BackgroundTransparency = if flag then 0 else 1 })
+		Motion.Play(letters, FADE, {
+
+			TextStrokeTransparency = if flag then 0.24 else 0.84,
+		})
 	end
 	logo.Destroying:Once(Mode.Watch(render))
 	logo.Parent = parent
