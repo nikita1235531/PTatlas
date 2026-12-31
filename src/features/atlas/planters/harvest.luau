@@ -3,6 +3,7 @@
 -- Atlas 3830876, adapted for the shared Universe scheduler and config.
 const Types = require("@s/types")
 const Values = require("@s/core/config").Values
+const Mobile = require("@s/features/planter_mobile")
 const Loot = require("@s/features/planter_loot")
 
 const State = require("@s/state")
@@ -119,13 +120,23 @@ const function Harvest(planter: Types.Planter): boolean
 
 	if Context.Cancelled or not planter.Active or not planter.IsMine or Remotes.InRoboRound() then return false end
 	const sent = os.clock()
-	planter.Collected = true
-	Remotes.Event.PlanterModelCollect(planter.ActorID)
+	const mobile = Mobile.Enabled(Values, Services)
+	if mobile and (State.Root.Position - planter.Pos).Magnitude > 12 then return false end
+	if not planter.Collected and not planter.Collecting
+		and not (mobile and Mobile.Request(Remotes, planter, State.Root.Position)) then
+		planter.Collected = true
+		if not pcall(Remotes.Event.PlanterModelCollect, planter.ActorID) then
+			planter.Collected = nil
+			RetryAt[planter.ActorID] = os.clock() + 5
+			return false
+		end
+	end
 	WaitWhile(function()
 		return not Context.Cancelled and planter.Active == true
-	end, 10)
+	end, if mobile then 25 else 10)
 
 	if planter.Active then
+		if planter.Collecting then return false end
 		if not Context.Cancelled then
 			RetryAt[planter.ActorID] = os.clock() + 60
 			console.Warn("Failed to harvest", name, "in", field)

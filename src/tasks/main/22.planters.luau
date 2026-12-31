@@ -7,6 +7,7 @@ local Movement = require("@s/movement")
 local Loot = require("@s/features/planter_loot")
 local Remotes = require("@s/remotes")
 local Services = require("@s/services")
+local Mobile = require("@s/features/planter_mobile")
 local pressHarvest = require("@s/features/planter_input")
 local Rules = require("@s/features/planters")
 local Policy = require("@s/features/planter_policy")
@@ -61,25 +62,29 @@ local function labelInfo(bulb)
 end
 local cursor, samples, nextPlant = {replant={},harvested={},planted={}}, {}, 0
 local function read()
-	local data = debug.getupvalue(Remotes.LocalPlanters,1)
+	local data = Remotes.PlanterRecords()
 	if type(data) ~= "table" then return nil end
 	local result, actors, incomplete = {}, {}, false
 	for _, entry in data do
 		if type(entry) ~= "table" or not entry.ActorID then continue end
 		local id = entry.ActorID
 		if entry.IsMine ~= true then continue end
-		actors[id] = true
 		if entry.Active==false then continue end
+		actors[id] = true
 		local model = entry.PotModel
 		local bulb = entry.BulbPart or entry.Bulb
 		local part = if model and model:IsA("Model") then model.PrimaryPart else model
 		if not part or not part:IsA("BasePart") then part = bulb end
 		if not part or not part.Parent or not part:IsA("BasePart") then
-			incomplete=true
-			continue
+			-- Mobile streaming can unload the mesh while the owned record is valid.
+			if not entry.Pos or not entry.Type or not tonumber(entry.GrowthPercent) then
+				incomplete=true
+				continue
+			end
+			part=nil
 		end
 		local pos = entry.Pos or part.Position
-		local field = Field.Find(pos) or Field.Find(part.Position)
+		local field = Field.Find(pos) or (part and Field.Find(part.Position))
 		if not field then incomplete=true end
 		local fraction = tonumber(entry.GrowthPercent)
 		if fraction and fraction<0 then fraction=nil end
@@ -395,6 +400,8 @@ Manager.Add("planters", function(context)
 	local sent,missingSince=false,nil
 	local function pending(p) return p and (p.source.Collecting or p.source.Collected) end
 	local usedKey, keyUnavailable=false,false
+	local mobileRequest
+	local mobile = Mobile.Enabled(cfg,Services)
 	local function confirmed(actors)
 		if not sent or not actors or actors[id] then missingSince=nil return false end
 		missingSince=missingSince or os.clock()
@@ -424,7 +431,13 @@ Manager.Add("planters", function(context)
 			local requestedAt = os.clock()
 			local ok = pending(current) and true or false
 			-- E is global. Check the same nearby actor as the game before pressing it.
-			if not ok and not usedKey and current.percent >= 100 then
+			if not ok and mobile and current.percent >= 100 and attempt == 1 then
+				ok = Mobile.Request(Remotes, current.source, root.Position)
+				if ok then
+					mobileRequest = current.source
+					status("Planter collection in progress")
+				end
+			elseif not ok and not mobile and not usedKey and current.percent >= 100 then
 				local nearest = if Remotes.LocalPlanters then Remotes.LocalPlanters(root.Position) else current.source
 				if nearest and nearest.ActorID == id then
 					local supported,pressed=pcall(pressHarvest,Services)
@@ -457,7 +470,7 @@ Manager.Add("planters", function(context)
 			end
 			sent=sent or ok
 			local started=os.clock()
-			local deadline=started+(if ok then 5 else 0.6)
+			local deadline=started+(if not ok then 0.6 elseif mobile then 8 else 5)
 			local busy=false
 			while os.clock()<deadline do
 				task.wait(0.15)
@@ -478,7 +491,14 @@ Manager.Add("planters", function(context)
 				end
 				if missingSince then deadline=math.max(deadline,missingSince+0.75) end
 			end
-			if busy then break end
+			if busy then
+				-- PromptCollect sets Collected locally before the server starts the animation.
+				-- Release only our own stale request after the full confirmation timeout.
+				if mobileRequest == pot.source and pot.source.Active and not pot.source.Collecting then
+					pot.source.Collected = nil
+				end
+				break
+			end
 		end
 	end
 	if not cancelled() then

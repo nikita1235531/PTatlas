@@ -41,6 +41,7 @@ local root={Position=V.zero}
 local press=function() return false end
 local modules={
 	["@s/services"]={},
+	["@s/features/planter_mobile"]=require("../../src/features/planter_mobile"),
 	["@s/features/planter_input"]=function() return press() end,
 	["@s/core/manager"]={Add=function(_,fn) run=fn end,Cancel=function() end},
 	["@s/core/config"]={State=cfg,OnChange=function() end,GetUpdateEvent=function() return function(v) status=v end end},
@@ -48,7 +49,7 @@ local modules={
 	["@s/movement/field"]={Find=function() return "X" end,Set=function() end},
 	["@s/movement"]={Move=function(pos) root.Position=pos return true end},
 	["@s/movement/token_walk"]={},["@s/listeners/state"]={Items={TokensIdMap={}}},
-	["@s/remotes"]={Event={PlanterModelCollect=function(id)
+	["@s/remotes"]={PlanterRecords=function() return list end,Event={PlanterModelCollect=function(id)
 		assert(id==71 and (root.Position-part.Position).Magnitude<=9)
 		requests+=1
 		if confirm then list[1]=nil else part.Parent=nil end
@@ -189,6 +190,35 @@ local function newPot()
 	p.Active=true
 	return p
 end
+-- BlueStacks can retain the actor and position while streaming out its mesh.
+cfg.perf_mode="BlueStacks"
+elapsed=450
+list[1]=newPot()
+list[1].BulbPart=nil
+local mobileCalls=0
+remote.LocalPlanters=function() return list[1] end
+remote.PromptCollect=function(id)
+	assert(id==77 and not list[1].Collected)
+	mobileCalls+=1
+	list[1].Collected=true
+end
+press=function() keyCount+=1 end
+env.task.wait=function(dt)
+	elapsed+=dt
+	if mobileCalls>0 and elapsed>462 then list[1].Active=false end
+end
+assert(run({})==false and mobileCalls==1 and keyCount==2 and direct==2)
+assert(elapsed>=462 and status=="Planter harvested")
+cfg.perf_mode="Standard"
+modules["@s/services"].UserInputService={TouchEnabled=true}
+list[1]=newPot()
+elapsed=480
+env.task.wait=function(dt) elapsed+=dt end
+remote.PromptCollect=function() error("touch action unavailable") end
+assert(run({})==false and direct==3 and keyCount==2 and status=="Planter harvested")
+modules["@s/services"].UserInputService=nil
+remote.PromptCollect=nil
+print("BlueStacks mesh streaming, delayed confirmation and touch fallback passed")
 list[1]=newPot()
 elapsed=500
 local last,starts=nil,0

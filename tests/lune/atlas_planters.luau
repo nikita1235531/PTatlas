@@ -43,6 +43,7 @@ function remotes.Event.PlanterModelCollect(id)
 end
 local mods = {
 	["@s/movement/token_walk"]={},
+	["@s/features/planter_mobile"]=require("../../src/features/planter_mobile"),
 	["@s/types"] = {},
 	["@s/state"] = state,
 	["@s/core/config"] = { State = cfg, Values = cfg },
@@ -158,7 +159,16 @@ cfg.planters_nectar_comforting = true
 cfg.planters_nectar_comforting_min = 12
 cfg.planters_nectar_comforting_p = 1
 pots[1].GrowthPercent = 1
-assert(not cycle() and harvests == 2)
+cfg.perf_mode="BlueStacks"
+local taps=0
+remotes.PromptCollect=function(id)
+	assert(not pots[1].Collected and pots[1].ActorID==id)
+	taps+=1
+	remotes.Event.PlanterModelCollect(id)
+end
+assert(not cycle() and harvests == 2 and taps==1)
+cfg.perf_mode="Standard"
+remotes.PromptCollect=nil
 assert(cycle() and sends == 3)
 ctx.Cancelled = true
 pots[1].GrowthPercent = 1

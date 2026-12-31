@@ -14,17 +14,25 @@ const StatTools2 = require(ReplicatedStorage.StatTools)
 
 const BuffTile = require(ReplicatedStorage.Gui.TileDisplay.BuffTile)
 const ClientMonsterTools = require(ReplicatedStorage.ClientMonsterTools)
+-- Some runtimes return (name, value) instead of just the value.
+local function firstTable(fn)
+	local ok, first, second = pcall(debug.getupvalue, fn, 1)
+	if not ok then return nil end
+	if type(first) == "table" then return first end
+	if type(second) == "table" then return second end
+	return nil
+end
 local PlanterTypes = {}
 pcall(function()
 	const api = require(ReplicatedStorage.PlanterTypes)
-	const data = if api.GetTypes then debug.getupvalue(api.GetTypes, 1) else nil
+	const data = if api.GetTypes then firstTable(api.GetTypes) else nil
 	if type(data) == "table" then PlanterTypes = data end
 end)
 const PlanterClient = require(ReplicatedStorage.LocalPlanters)
 const LocalPlanters = PlanterClient.CheckForNearbyHarvestablePlanters
 -- Keep live references for Atlas harvest confirmation, but never include other players' pots.
 const function GetPlanters()
-	const raw = debug.getupvalue(LocalPlanters, 1)
+	const raw = firstTable(LocalPlanters)
 	assert(type(raw) == "table", "Planter list unavailable")
 	local own = {}
 	for _, planter in raw do
@@ -222,6 +230,7 @@ return {
 	--for planters upvalue
 	PlanterTypes = PlanterTypes,
 	LocalPlanters = LocalPlanters,
+	PlanterRecords = function() return firstTable(LocalPlanters) end,
 	GetPlanters = GetPlanters,
 	PromptCollect = PlanterClient.PromptCollect,
 	InRoboRound = InRoboRound,
