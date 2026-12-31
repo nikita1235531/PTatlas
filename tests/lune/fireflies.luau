@@ -90,6 +90,50 @@ now+=1
 assert(run({})==false)
 dark=false
 assert(run({}))
+-- A cluster beats a lone, slightly closer target.
+dark=true
+now+=2
+table.clear(records)
+state.Root.Position=V.new(50,0,0)
+local function at(x,y)
+ local f=table.clone(fly)
+ f.Position=V.new(x,y or 2,0)
+ return f
+end
+local group={at(55),at(61),at(73),at(74)}
+folder.GetChildren=function() return group end
+assert(not run({}) and math.abs(state.Root.Position.X-61)<1.36)
+-- A delayed Moon Charm takes priority even when a new landing is available.
+now+=1
+records[30]={Born=now,Position=V.new(60,1,0),PriorityName="Moon Charm",Bucket1=records}
+assert(not run({}) and got[#got]==30)
+-- Track two rising fireflies. No prediction from one sample or after a reversal.
+group={at(63,16),at(65,17)}
+local function sample(x)
+ now+=0.25
+ for i,f in group do f.Position=V.new(x+2*i,16,0) end
+ local before=state.Root.Position.X
+ assert(not run({}))
+ return state.Root.Position.X-before
+end
+assert(sample(61)==0 and sample(63)==0)
+assert(sample(65)>0)
+assert(sample(62)==0)
+cfg.fireflies_predict=false
+assert(sample(60)==0)
+cfg.fireflies_predict=true
+assert(sample(58)<0)
+group={}
+local stopped=state.Root.Position
+now+=0.4
+assert(not run({}) and state.Root.Position==stopped)
+cfg.fireflies_wait=4
+group={at(68)}
+now+=1
+assert(not run({}))
+group={}
+now+=4.2
+assert(run({}))
 state.Task1={Name="fireflies"}
 cfg.fireflies=false
 callbacks.fireflies()

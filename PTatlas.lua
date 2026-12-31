@@ -3423,6 +3423,10 @@ const ab= {
 	["Join by code"] = "Вступить по коду",
 	["Leave party"] = "Выйти из группы",
 Fireflies="Светлячки",
+	["Predict firefly flight"] = "Прогноз полёта светлячков",
+	["Flight lead (ms)"] = "Упреждение (мс)",
+	["Swarm wait (s)"] = "Ожидание роя (с)",
+	["Firefly loot radius"] = "Радиус сбора наград",
 	["Farm Fireflies"] = "Автофарм светлячков",
 Amulet="Амулет",
 	["Compare amulets"] = "Сравнивать амулеты",
@@ -16334,6 +16338,10 @@ ab.Folder("Badges", {
 ab.NavBar("Events", {
 		ab.Folder("Fireflies", {
 			ab.Switch("Farm Fireflies", "fireflies", false),
+			ab.Switch("Predict firefly flight", "fireflies_predict", true),
+			ab.Slider("Flight lead (ms)", "fireflies_lead", 150, 1500, 650),
+			ab.Slider("Swarm wait (s)", "fireflies_wait", 4, 30, 12),
+			ab.Slider("Firefly loot radius", "fireflies_radius", 8, 36, 24),
 			ab.Dropdown("Allowed Fields", "fireflies_fields_bl", ac.AllFields, nil,
 				{ Field = true, Multiple = true, Blacklist = true }),
 		}, { Enabled = true }),
@@ -72018,175 +72026,415 @@ local ak = a.a()
 local al = a.t()
 local am = a.dZ()
 .NightOpen
-local an = setmetatable({}, {__mode="k"})
+local an = setmetatable({}, { __mode = "k" })
 
-local ao = setmetatable({}, {__mode="k"})
-local ap = 12
-local aq,as = 0,0
-local at = Vector3.new(1,0,1)
+local ao = setmetatable({}, { __mode = "k" })
+local ap = setmetatable({}, { __mode = "k" })
+local aq = {}
+local function as()
+	table.clear(ap)
+	table.clear(aq)
+	table.clear(ao)
+	table.clear(an)
+end
+local at, au = 0, 0
+local av = Vector3.new(1, 0, 1)
 
-local function au(av)
-	if not av or not av.Parent then return nil end
-	if av:IsA"BasePart"then return av.Position end
-	if av:IsA"Attachment"then return av.WorldPosition end
-	if av:IsA"Model"then
-		local aw = av:FindFirstChild"Body"or av.PrimaryPart
-		if aw and aw:IsA"BasePart"then return aw.Position end
-		if av:FindFirstChildWhichIsA("BasePart",true) then return av:GetPivot().Position end
+local function aw(ay)
+	if not ay or not ay.Parent then
+		return nil
 	end
-end
-
-local function av(aw)
-	return aw and not (ad.fireflies_fields_bl or {})[aw] and ag(aw)
-end
-
-local function aw(ay,az)
-	local aB ,aA= math.huge
-	local function aD(aE)
-		local aF = au(aE)
-		if not aF then return end
-		local aG = af.Find(aF)
-		if not av(aG) then return end
-		local aH = workspace.FlowerZones:FindFirstChild(aG)
-		if not aH or math.abs(aF.Y-aH.Position.Y)>10 then return end
-		local aI = Vector3.new(aF.X,aH.Position.Y,aF.Z)
-		local aJ = an[aE]
-		if aJ and aJ.untilTime>az and ((aI-aJ.pos)*at).Magnitude<3 then return end
-		local aK = ao[aE]
-		if aK and ((aI-aK)*at).Magnitude<3 then return end
-		local aN = (aI-ay).Magnitude
-		if aN<aB then
-			aA,aB = {obj=aE,field=aG,pos=aI},aN
+	if ay:IsA"BasePart"then
+		return ay.Position
+	end
+	if ay:IsA"Attachment"then
+		return ay.WorldPosition
+	end
+	if ay:IsA"Model"then
+		local az = ay:FindFirstChild"Body"or ay.PrimaryPart
+		if az and az:IsA"BasePart"then
+			return az.Position
+		end
+		if ay:FindFirstChildWhichIsA("BasePart", true) then
+			return ay:GetPivot().Position
 		end
 	end
-	local function aE(aF,aG)
-		for aH,aI in aF:GetChildren() do
-			local aJ = aI.Name:lower()
-			if not aG and aJ=="fireflies" then
-				aE(aI,true)
-			elseif aJ:match"^firefly"or aG and (aI:IsA"Model"or aI:IsA"BasePart") then
-				aD(aI)
+end
+
+local function ay(az)
+	return az and not (ad.fireflies_fields_bl or {})[az] and ag(az)
+end
+
+local function az(aA, aB, aD)
+	local aE = ap[aA]
+	if aE and aD - aE.time < 0.05 then
+		return
+	end
+	local aF = { pos = aB, time = aD }
+	ap[aA] = aF
+	if not aE then
+		return
+	end
+	local aG = aD - aE.time
+	if aG > 0.85 then
+		return
+	end
+	local aH = (aB - aE.pos) / aG
+	aF.airborne = math.abs(aH.Y) > 6
+	local aI = aH * av
+	local aJ = aI.Magnitude
+	if aJ < 3 or aJ > 80 or math.abs(aH.Y) > 65 then
+		return
+	end
+	aF.velocity = aI
+	if not aE.velocity or aE.velocity.Unit:Dot(aI.Unit) < 0.85 then
+		return
+	end
+	local aK = math.clamp(ad.fireflies_lead or 650, 150, 1500) / 1000
+	if aH.Y < -2 and ae.FieldPosition then
+		aK = math.clamp((aB.Y - ae.FieldPosition.Y) / -aH.Y, 0.08, aK)
+	end
+	local aN = aI * 0.65 + aE.velocity * 0.35
+	return aB + aN * math.min(aK, 24 / aN.Magnitude), aN
+end
+
+local function aA(aB, aD)
+	local aE, aF = {}, {}
+	local aG = af.Find(aB)
+	local function aH(aI)
+		local aJ = aw(aI)
+		if not aJ then
+			return
+		end
+		local aK, aN = az(aI, aJ, aD)
+		local aO = ao[aI]
+		if aO and (aJ - aO).Magnitude > 10 then
+			ao[aI] = nil
+		end
+		if aK and ad.fireflies_predict ~= false and aD < au and aG and ay(aG) then
+			local aQ = Vector3.new(aK.X, aB.Y, aK.Z)
+			if af.Find(aQ) == aG and (aQ - aB).Magnitude <= 42 and math.abs(aJ.Y - aB.Y) < 35 then
+				table.insert(aF, { pos = aQ, v = aN })
+			end
+		end
+		local aQ = af.Find(aJ)
+		if not ay(aQ) then
+			return
+		end
+		local aR = workspace.FlowerZones:FindFirstChild(aQ)
+		if not aR or math.abs(aJ.Y - aR.Position.Y) > 10 then
+			return
+		end
+		if ap[aI].velocity or ap[aI].airborne then
+			return
+		end
+		local aS = Vector3.new(aJ.X, aR.Position.Y, aJ.Z)
+		local aT = an[aI]
+		if aT and aT.untilTime > aD and ((aS - aT.pos) * av).Magnitude < 3 then
+			return
+		end
+		local aU = ao[aI]
+		if aU and ((aS - aU) * av).Magnitude < 3 then
+			return
+		end
+		table.insert(aE, { obj = aI, field = aQ, pos = aS })
+	end
+	local function aI(aJ, aK)
+		for aN, aO in aJ:GetChildren() do
+			local aQ = aO.Name:lower()
+			if not aK and aQ == "fireflies" then
+				aI(aO, true)
+			elseif aQ:match"^firefly"or aK and (aO:IsA"Model"or aO:IsA"BasePart") then
+				aH(aO)
 			end
 		end
 	end
-	for aF,aG in {"NPCBees","Fireflies","Particles","Happenings"} do
-		local aH = workspace:FindFirstChild(aG)
-		if aH then aE(aH,aG=="Fireflies") end
+	for aJ, aK in { "NPCBees", "Fireflies", "Particles", "Happenings" } do
+		local aN = workspace:FindFirstChild(aK)
+		if aN then
+			aI(aN, aK == "Fireflies")
+		end
 	end
-	return aA
+
+local aK ,aJ= math.huge
+	for aN, aO in aE do
+		local aQ = (aO.pos - aB).Magnitude
+		if aG and aG ~= aO.field then
+			aQ += 18
+		end
+		local aR = 0
+		for aS, aT in aE do
+			if aT ~= aO and aT.field == aO.field and (aT.pos - aO.pos).Magnitude < 14 then
+				aR += 1
+				if aR == 3 then
+					break
+				end
+			end
+		end
+		aQ -= aR * 5
+		if aQ < aK then
+			aJ, aK = aO, aQ
+		end
+	end
+	if aJ or #aF == 0 then
+		return aJ
+	end
+	local aO, aQ ,aN= 0, math.huge
+	for aR, aS in aF do
+		local aT, aU = aS.pos, 1
+		for aV, c in aF do
+			if aS ~= c and (aS.pos - c.pos).Magnitude < 16 and aS.v:Dot(c.v) > 0 then
+				aT += c.pos
+				aU += 1
+			end
+		end
+		local aV = aT / aU
+		local c = (aV - aB).Magnitude
+		if aU > aO or aU == aO and c < aQ then
+			aN, aO, aQ = aV, aU, c
+		end
+	end
+	if aN and af.Find(aN) == aG then
+		return nil, aN
+	end
 end
 
-local function ay(az,aA,aB,aD,aE)
-	local aG ,aF= math.huge
-	for aH,aI in aj do
-		if not aI.Born or aI.Born<aA or aI.Collected or not aI.Bucket1[aH] then continue end
-		local aJ = aI.Position-az
-		if math.abs(aJ.Y)>9 or (aJ*at).Magnitude>24 then continue end
-		local aK = (aI.Position-aD.Position).Magnitude
-		if not ai.Reachable(aI,aK,aE.WalkSpeed,aB) then continue end
-		local aN = aI.PriorityName=="Moon Charm" or aI.Icon=="rbxassetid://2306224708"
-		local aO = aK - (if aN then 60 elseif aI.Rare then 35 else 0)
-		if aO<aG then aF,aG = aH,aO end
+local function aB(aD, aE, aF, aG)
+	while aq[1] and aD - aq[1].time > 6 do
+		table.remove(aq, 1)
 	end
-	return aF
+	if #aq == 0 then
+		return
+	end
+	local aI, aH,aJ = math.huge	for aK, aN in aj do
+		if not aN.Born or aN.Born < aq[1].time - 1 or aN.Collected or not aN.Bucket1 or not aN.Bucket1[aK] then
+			continue
+		end
+		local aO
+		for aQ, aR in aq do
+			local aS = aN.Position - aR.pos
+			if
+				aR.field == ae.FieldName
+				and aN.Born >= aR.time - 1
+				and math.abs(aS.Y) <= 9
+				and (aS * av).Magnitude <= (ad.fireflies_radius or 24)
+			then
+				aO = aR
+				break
+			end
+		end
+		if not aO then
+			continue
+		end
+		local aQ = (aN.Position - aE.Position).Magnitude
+		if aQ > 40 or not ai.Reachable(aN, aQ, aF.WalkSpeed, aD) then
+			continue
+		end
+		local aR = aN.PriorityName == "Moon Charm" or aN.Icon == "rbxassetid://2306224708"
+		if aG and not aR and not aN.Rare and aQ > 8 then
+			continue
+		end
+		local aS = aQ - (if aR then 60 elseif aN.Rare then 35 else 0)
+		if aN.End and aN.End - aD - aQ / math.max(1, aF.WalkSpeed) < 1 then
+			aS -= 12
+		end
+		if aS < aI then
+			aH, aI, aJ = aK, aS, aO.pos
+		end
+	end
+	return aH, aJ
 end
 
-ab.Add("fireflies",function(az)
-	local aA = os.clock()
-	if not ad.fireflies or not ad.autofarm then return true end
+local function aD(aE, aF, aG)
+	local aH = aj[aF]
+	aE.Loot, aE.Loot2, aE.IgnoreField = true, true, true
+	aE.Origin, aE.DropOrigin, aE.Range = aG, aG, ad.fireflies_radius or 24
+	return ai.Collect(aE, aH.Position, aH.Bucket1, aF)
+end
+
+ab.Add("fireflies", function(aE)
+	local aF = os.clock()
+	if not ad.fireflies or not ad.autofarm then
+		return true
+	end
 	if not am() or al.InRoboRound() then
-		if as~=0 or next(ao) then table.clear(ao) end
-		as=0
+		if au ~= 0 or next(ap) then
+			as()
+		end
+		au = 0
 		return true
 	end
-	if aA<aq and (as==0 or aA<as) then return as==0 end
-	aq = aA+(if aA<as then 0.2 else 0.6)
-	local aB = ak.LocalPlayer.CoreStats
-	if ad.convert_honey and aB.Capacity.Value>0 and aB.Pollen.Value>=aB.Capacity.Value then return true end
-	local aD,aE = ae.Root,ae.Humanoid
-	local aF = aw(aD.Position,aA)
-	if not aF then
-		if aA<as then return false end
-		as=0
+	if aF < at and (au == 0 or aF < au) then
+		return au == 0
+	end
+	at = aF + (if aF < au then 0.2 else 0.6)
+	local aG = ak.LocalPlayer.CoreStats
+	if ad.convert_honey and aG.Capacity.Value > 0 and aG.Pollen.Value >= aG.Capacity.Value then
 		return true
 	end
-	local function aG()
-		return ae.Active and ad.autofarm and ad.fireflies and ae.Root==aD and ae.Humanoid==aE
-			and aE.Health>0 and not az.Cancelled and not az.Cancelled2 and not al.InRoboRound()
+	local aH, aI = ae.Root, ae.Humanoid
+	local function aJ()
+		return ae.Active
+			and ad.autofarm
+			and ad.fireflies
+			and ae.Root == aH
+			and ae.Humanoid == aI
+			and aI.Health > 0
+			and not aE.Cancelled
+			and not aE.Cancelled2
+			and not al.InRoboRound()
 	end
-	if not aG() then return false end
-	if ae.Console then ae.Console.Status(true,"Fireflies",aF.field) end
-	af.Set(aF.field)
-	if af.Find(aD.Position)~=aF.field or (aD.Position-aF.pos).Magnitude>36 then
-		local aH = ah.Move(aF.pos,aF.field)
-		if not aG() then return false end
-		if not aH and (aD.Position-aF.pos).Magnitude>36 then
-			an[aF.obj]={pos=aF.pos,untilTime=os.clock()+6}
-			aq=0
+	if not aJ() then
+		return false
+	end
+	local aK, aN = aA(aH.Position, aF)
+	if aF < au then
+		local aO, aQ = aB(aF, aH, aI, aK ~= nil or aN ~= nil)
+		if aO then
+			aD(aE, aO, aQ)
+			at = 0
+			return false
+		end
+	end
+	if not aK then
+		if aF >= au then
+			au = 0
+			return true
+		end
+		if aN and aI.WalkSpeed > 0 then
+			local aO = (aN - aH.Position) * av
+			if aO.Magnitude > 3 then
+				local aQ = math.min(0.16, (aO.Magnitude - 2) / aI.WalkSpeed)
+				local aR = aH.Position + aO.Unit * aQ * aI.WalkSpeed
+				if af.Find(aR) == af.Find(aH.Position) then
+					aI:Move(aO.Unit, false)
+					task.wait(aQ)
+					if ae.Humanoid == aI then
+						aI:Move(Vector3.zero, false)
+					end
+				end
+			end
+		end
+		return false
+	end
+	if ae.Console then
+		ae.Console.Status(true, "Fireflies", aK.field)
+	end
+	af.Set(aK.field)
+	if af.Find(aH.Position) ~= aK.field or (aH.Position - aK.pos).Magnitude > 36 then
+		local aO = ah.Move(aK.pos, aK.field)
+		if not aJ() then
+			return false
+		end
+		if not aO and (aH.Position - aK.pos).Magnitude > 36 then
+			an[aK.obj] = { pos = aK.pos, untilTime = os.clock() + 6 }
+			at = 0
 			return false
 		end
 	end
 
-local aH = os.clock()
-	if as==0 then as=aH+ap end
-	aq=0
-	local aI = false
-	while aG() and am() and os.clock()-aH<3 do
-		local aJ = au(aF.obj)
-		if not aJ or (aJ-aF.pos).Magnitude>14 or not av(aF.field) then break end
-		local aK = (aJ-aD.Position)*at
-		local aN = aK.Magnitude
-		if aN<=1.35 and math.abs(aJ.Y-aD.Position.Y)<8 then
-			aF.pos=Vector3.new(aJ.X,aF.pos.Y,aJ.Z)
-			aI=true
+local aO = os.clock()
+	if au == 0 then
+		au = aO + (ad.fireflies_wait or 12)
+	end
+	at = 0
+	local aQ = false
+	local aR, aS, aT = math.huge, aO, 0
+	while aJ() and am() and os.clock() - aO < 3 do
+		local aU = aw(aK.obj)
+		if not aU or math.abs(aU.Y - aK.pos.Y) > 10 or (aU - aK.pos).Magnitude > 14 or not ay(aK.field) then
 			break
 		end
-		if aE.WalkSpeed<=0 or aN>45 then break end
-		aE:Move(aK/math.max(aN,aE.WalkSpeed*0.08),false)
+		local aV = (aU - aH.Position) * av
+		local c = aV.Magnitude
+		if c <= 1.35 and math.abs(aU.Y - aH.Position.Y) < 8 then
+			aK.pos = Vector3.new(aU.X, aK.pos.Y, aU.Z)
+			aQ = true
+			break
+		end
+		if aI.WalkSpeed <= 0 or c > 45 then
+			break
+		end
+		local d = os.clock()
+		if c < aR - 0.3 then
+			aR, aS = c, d
+		end
+		if d - aS > 0.65 then
+			if aT > 0 or c < 1 then
+				break
+			end
+			aT, aS = d + 0.18, d
+		end
+		local e = aV / math.max(c, aI.WalkSpeed * 0.08)
+		if d < aT then
+			local f = Vector3.new(-e.Z, 0, e.X)
+			if af.Find(aH.Position + f * 4) == aK.field then
+				e = f
+			end
+		end
+		aI:Move(e, false)
 		ak.RunService.Heartbeat:Wait()
 	end
-	if ae.Humanoid==aE then aE:Move(Vector3.zero,false) end
-	if aI then
-		ao[aF.obj]=aF.pos
-	else
-		an[aF.obj]={pos=aF.pos,untilTime=os.clock()+1.5}
+	if ae.Humanoid == aI then
+		aI:Move(Vector3.zero, false)
 	end
-	if not aG() then return false end
-	if not aI and (aD.Position-aF.pos).Magnitude>15 then return false end
+	if aQ then
+		ao[aK.obj] = aK.pos
+	else
+		an[aK.obj] = { pos = aK.pos, untilTime = os.clock() + 1.5 }
+	end
+	if not aJ() then
+		return false
+	end
 
-local aJ = os.clock()
-	if aI or ((aD.Position-aF.pos)*at).Magnitude<=2 then as=aJ+ap end
-	local aK = aJ+1.35
-	az.Loot,az.Loot2,az.IgnoreField = true,true,true
-	az.Origin,az.DropOrigin,az.Range = aF.pos,aF.pos,24
-	while aG() and am() and os.clock()-aJ<5 do
-		local aN = ay(aF.pos,aJ-1,os.clock(),aD,aE)
-		if aN then
-			local aO = aj[aN]
-			ai.Collect(az,aO.Position,aO.Bucket1,aN)
-			aK=os.clock()+0.85
-		elseif os.clock()>=aK then break end
+local aU = os.clock()
+	if not aQ and ((aH.Position - aK.pos) * av).Magnitude > 2 then
+		return false
+	end
+	au = aU + (ad.fireflies_wait or 12)
+	table.insert(aq, { pos = aK.pos, field = aK.field, time = aU })
+	if #aq > 6 then
+		table.remove(aq, 1)
+	end
+
+local aV = aU + 0.48
+	local c = aU + 0.16
+	while aJ() and am() and os.clock() - aU < 4 do
+		local d = os.clock()
+		local e, f = aB(d, aH, aI)
+		if e then
+			aD(aE, e, f)
+			aV = os.clock() + 0.24
+		elseif d >= aV then
+			break
+		elseif d >= c then
+			local g = aA(aH.Position, d)
+			if g then
+				break
+			end
+			c = d + 0.16
+		end
 		task.wait(0.08)
 	end
-	aq=0
+	at = 0
 	return false
-end,false,{"Passive"})
+end, false, { "Passive" })
 
-local function az()
-	aq,as=0,0
-	table.clear(ao)
-	table.clear(an)
-	ab.EnabledTasks.fireflies=ad.fireflies
-	if ae.Task1 and ae.Task1.Name=="fireflies" then
-		ae.Context.Cancelled=true
-		ae.Context.Cancelled2=true
+local function aE()
+	at, au = 0, 0
+	as()
+	ab.EnabledTasks.fireflies = ad.fireflies
+	if ae.Task1 and ae.Task1.Name == "fireflies" then
+		ae.Context.Cancelled = true
+		ae.Context.Cancelled2 = true
 	end
 end
-ac.Subscribe("fireflies",az)
-ac.Subscribe("fireflies_fields_bl",az)
-az()
+ac.Subscribe("fireflies", aE)
+ac.Subscribe("fireflies_fields_bl", aE)
+aE()
 return nil
-end a.eK=function()local ab=a.cache.eK if not ab then ab={c=aa()}a.cache.eK=ab end return ab.c end end do local function aa()const ab = a.l()
+end a.eK=function()local ab=a.cache.eK if not ab then ab={c=aa()}a.cache.eK=ab end return ab.c end end do local function aa()
+const ab = a.l()
 const ac = a.u()
 const ad = a.v()
 
