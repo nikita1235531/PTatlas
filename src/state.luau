@@ -105,6 +105,7 @@ export type State = {
 	SelectedTab: { Name: string, Index: number }?,
 
 	Task1: Types.Task?,
+	FireflyWaitUntil: number?,
 	Task2: Types.Task?,
 	Status: string?,
 

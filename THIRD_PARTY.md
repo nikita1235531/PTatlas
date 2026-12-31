@@ -17,3 +17,7 @@ The port covers the anomalies, Robo Party, Sticker-Seeker, pickups and presents 
 ## Discord webhook artwork
 
 Bee and honey pot PNGs from [Twemoji 14.0.2](https://github.com/twitter/twemoji/tree/v14.0.2/assets/72x72), © Twitter and other contributors, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original PNGs are linked without modification.
+
+## Fireflies
+
+The night hold, landing memory and Moon Charm retry behavior follow [Fekallovers fireflies.lua at d00e885](https://github.com/Lukaaasloll/fekallovers/blob/d00e885aec82758bf55a4d376ab9d239512c8b26/fireflies.lua). Universe implements these behaviors with its own scheduler, token listener and flight controller.

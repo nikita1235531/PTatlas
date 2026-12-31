@@ -15,6 +15,7 @@ const labels: { [string]: string } = {
 	["Fireflies"] = "Светлячки",
 	["Predict firefly flight"] = "Прогноз полёта светлячков",
 	["Flight lead (ms)"] = "Упреждение (мс)",
+	["Stay until dawn"] = "Оставаться до рассвета",
 	["Swarm wait (s)"] = "Ожидание роя (с)",
 	["Firefly loot radius"] = "Радиус сбора наград",
 	["Farm Fireflies"] = "Автофарм светлячков",

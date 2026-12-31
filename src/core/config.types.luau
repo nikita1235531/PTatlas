@@ -187,6 +187,7 @@ export type StateConfig = {
 	fireflies: boolean,
 	fireflies_predict: boolean,
 	fireflies_lead: number,
+	fireflies_hold: boolean,
 	fireflies_wait: number,
 	fireflies_radius: number,
 	fireflies_fields_bl: { [string]: boolean? },

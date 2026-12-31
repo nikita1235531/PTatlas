@@ -4,7 +4,7 @@ local cfg = Config.State
 local State = require("@s/state")
 local Field = require("@s/movement/field")
 local available = require("@s/features/quest_fields").IsAvailable
-local Movement = require("@s/movement")
+local flight = require("@s/movement/pathfinding/route_tween")
 local Walk = require("@s/movement/token_walk")
 local records = require("@s/listeners/state").Items.TokensIdMap
 local Services = require("@s/services")
@@ -15,13 +15,30 @@ local retry = setmetatable({}, { __mode = "k" })
 local visited = setmetatable({}, { __mode = "k" })
 local tracks = setmetatable({}, { __mode = "k" })
 local landings = {}
+local missed = setmetatable({}, { __mode = "k" })
+local held, dropUntil, nextTrip, nextScan, lingerUntil = nil, 0, 0, 0, 0
+local function remember(pos, field, now)
+	for _, spot in landings do
+		if spot.field == field and (spot.pos - pos).Magnitude < 2 then
+			spot.time = now
+			return
+		end
+	end
+	table.insert(landings, { pos = pos, field = field, time = now })
+	if #landings > 32 then
+		table.remove(landings, 1)
+	end
+end
 local function reset()
+	State.FireflyWaitUntil = nil
+	held, dropUntil, nextTrip, nextScan, lingerUntil = nil, 0, 0, 0, 0
+	table.clear(missed)
 	table.clear(tracks)
 	table.clear(landings)
 	table.clear(visited)
 	table.clear(retry)
 end
-local nextScan, lingerUntil = 0, 0
+
 local flat = Vector3.new(1, 0, 1)
 
 local function position(obj)
@@ -107,13 +124,16 @@ local function choose(origin, now)
 			return
 		end
 		local zone = workspace.FlowerZones:FindFirstChild(field)
-		if not zone or math.abs(p.Y - zone.Position.Y) > 10 then
+		if not zone or math.abs(p.Y - zone.Position.Y) > 12 then
 			return
 		end
 		if tracks[obj].velocity or tracks[obj].airborne then
 			return
 		end
 		local target = Vector3.new(p.X, zone.Position.Y, p.Z)
+		if current == field then
+			remember(target, field, now)
+		end
 		local miss = retry[obj]
 		if miss and miss.untilTime > now and ((target - miss.pos) * flat).Magnitude < 3 then
 			return
@@ -134,7 +154,7 @@ local function choose(origin, now)
 			end
 		end
 	end
-	for _, name in { "NPCBees", "Fireflies", "Particles", "Happenings" } do
+	for _, name in { "NPCBees", "FlyingEntities", "Fireflies", "Particles", "Happenings" } do
 		local folder = workspace:FindFirstChild(name)
 		if folder then
 			scan(folder, name == "Fireflies")
@@ -144,8 +164,8 @@ local function choose(origin, now)
 	local best, score = nil, math.huge
 	for _, c in candidates do
 		local cost = (c.pos - origin).Magnitude
-		if current and current ~= c.field then
-			cost += 18
+		if held == c.field then
+			cost -= 35
 		end
 		local neighbors = 0
 		for _, other in candidates do
@@ -184,58 +204,105 @@ local function choose(origin, now)
 	end
 end
 
-local function pickup(now, root, hum, urgentOnly)
-	while landings[1] and now - landings[1].time > 6 do
-		table.remove(landings, 1)
-	end
-	if #landings == 0 then
+-- Universe receives collectible IDs from its listener, including hidden tokens.
+local function isMoon(t)
+	return t.PriorityName == "Moon Charm" or t.Icon == "rbxassetid://2306224708"
+end
+
+local function pickup(now, root, hum)
+	local field = Field.Find(root.Position)
+	if not allowed(field) then
 		return
 	end
-	local best, cost, spot = nil, math.huge, nil
+	for i = #landings, 1, -1 do
+		local spot = landings[i]
+		if now - spot.time > 8 or field ~= spot.field then
+			table.remove(landings, i)
+		end
+	end
+	if held ~= field and #landings == 0 then
+		return
+	end
+	local best, score, origin = nil, math.huge, nil
 	for id, t in records do
-		if not t.Born or t.Born < landings[1].time - 1 or t.Collected or not t.Bucket1 or not t.Bucket1[id] then
+		if t.Collected or not t.Bucket1 or not t.Bucket1[id] then
 			continue
 		end
-		local source
-		for _, landing in landings do
-			local delta = t.Position - landing.pos
-			if
-				landing.field == State.FieldName
-				and t.Born >= landing.time - 1
-				and math.abs(delta.Y) <= 9
-				and (delta * flat).Magnitude <= (cfg.fireflies_radius or 24)
-			then
-				source = landing
-				break
+		if (t.Field or Field.Find(t.Position)) ~= field then
+			continue
+		end
+		local miss = missed[t]
+		if miss and miss.after > now then
+			continue
+		end
+		local moon = isMoon(t)
+		local spot = if moon and held == field then t.Position else nil
+		if not spot then
+			for _, landing in landings do
+				if
+					(not t.Born or t.Born >= landing.time - 1)
+					and (t.Position - landing.pos).Magnitude <= (cfg.fireflies_radius or 17)
+				then
+					spot = landing.pos
+					break
+				end
 			end
 		end
-		if not source then
+		if not spot then
 			continue
 		end
 		local distance = (t.Position - root.Position).Magnitude
-		if distance > 40 or not Walk.Reachable(t, distance, hum.WalkSpeed, now) then
+		if not Walk.Reachable(t, distance, hum.WalkSpeed, now) then
 			continue
 		end
-		local moon = t.PriorityName == "Moon Charm" or t.Icon == "rbxassetid://2306224708"
-		if urgentOnly and not moon and not t.Rare and distance > 8 then
-			continue
-		end
-		local weight = distance - (if moon then 60 elseif t.Rare then 35 else 0)
-		if t.End and t.End - now - distance / math.max(1, hum.WalkSpeed) < 1 then
-			weight -= 12
-		end
-		if weight < cost then
-			best, cost, spot = id, weight, source.pos
+		local cost = distance - (if moon then 300 elseif t.Rare then 55 else 45)
+		if cost < score then
+			best, score, origin = id, cost, spot
 		end
 	end
-	return best, spot
+	return best, origin
 end
 
-local function collect(ctx, id, spot)
-	local token = records[id]
+local function collect(ctx, id, spot, running)
+	local t = records[id]
+	local field = Field.Find(State.Root.Position)
+	if not t or not allowed(field) then
+		return
+	end
 	ctx.Loot, ctx.Loot2, ctx.IgnoreField = true, true, true
-	ctx.Origin, ctx.DropOrigin, ctx.Range = spot, spot, cfg.fireflies_radius or 24
-	return Walk.Collect(ctx, token.Position, token.Bucket1, id)
+	ctx.Origin, ctx.DropOrigin, ctx.Range = spot, spot, cfg.fireflies_radius or 17
+	if not isMoon(t) then
+		Walk.Collect(ctx, t.Position, t.Bucket1, id)
+		return
+	end
+	-- Follow the live token until the collect listener confirms it or it expires.
+	local root, hum = State.Root, State.Humanoid
+	local deadline = os.clock() + 2
+	while
+		running()
+		and night()
+		and allowed(field)
+		and Field.Find(root.Position) == field
+		and records[id] == t
+		and not t.Collected
+		and t.Bucket1[id]
+		and (not t.End or t.End > os.clock())
+	do
+		if (t.Field or Field.Find(t.Position)) ~= field then
+			break
+		end
+		if os.clock() >= deadline then
+			local second = missed[t] ~= nil
+			missed[t] = { after = os.clock() + (if second then 4 else 0.1) }
+			break
+		end
+		local delta = (t.Position - root.Position) * flat
+		hum:Move(delta / math.max(delta.Magnitude, hum.WalkSpeed * 0.08, 0.01), false)
+		Services.RunService.Heartbeat:Wait()
+	end
+	if State.Humanoid == hum then
+		hum:Move(Vector3.zero, false)
+	end
 end
 
 Manager.Add("fireflies", function(ctx)
@@ -244,20 +311,31 @@ Manager.Add("fireflies", function(ctx)
 		return true
 	end
 	if not night() or Remotes.InRoboRound() then
-		if lingerUntil ~= 0 or next(tracks) then
+		if nextScan ~= 0 or held or next(tracks) then
 			reset()
 		end
-		lingerUntil = 0
 		return true
 	end
-	if now < nextScan and (lingerUntil == 0 or now < lingerUntil) then
-		return lingerUntil == 0
-	end
-	nextScan = now + (if now < lingerUntil then 0.2 else 0.6)
 	local stats = Services.LocalPlayer.CoreStats
-	if cfg.convert_honey and stats.Capacity.Value > 0 and stats.Pollen.Value >= stats.Capacity.Value then
+	local function full()
+		return cfg.convert_honey
+			and stats.Capacity.Value > 0
+			and stats.Pollen.Value >= stats.Capacity.Value * (cfg.convert_honey_at or 100) / 100
+	end
+	if full() then
 		return true
 	end
+	if held and (not allowed(held) or not workspace.FlowerZones:FindFirstChild(held)) then
+		reset()
+	end
+	if held and cfg.fireflies_hold == false and now >= lingerUntil then
+		held, lingerUntil, nextScan = nil, 0, 0
+		table.clear(landings)
+	end
+	if now < nextScan then
+		return held == nil
+	end
+	nextScan = now + (if held then 0.2 else 0.4)
 	local root, hum = State.Root, State.Humanoid
 	local function running()
 		return State.Active
@@ -266,6 +344,7 @@ Manager.Add("fireflies", function(ctx)
 			and State.Root == root
 			and State.Humanoid == hum
 			and hum.Health > 0
+			and not full()
 			and not ctx.Cancelled
 			and not ctx.Cancelled2
 			and not Remotes.InRoboRound()
@@ -274,18 +353,36 @@ Manager.Add("fireflies", function(ctx)
 		return false
 	end
 	local fly, goal = choose(root.Position, now)
-	if now < lingerUntil then
-		local id, spot = pickup(now, root, hum, fly ~= nil or goal ~= nil)
-		if id then
-			collect(ctx, id, spot)
-			nextScan = 0
-			return false
-		end
+	local id, spot = pickup(now, root, hum)
+	if id then
+		collect(ctx, id, spot, running)
+		nextScan = os.clock() + 0.1
+		return false
+	end
+	if held and now < dropUntil and fly and fly.field ~= held then
+		return false
 	end
 	if not fly then
-		if now >= lingerUntil then
-			lingerUntil = 0
+		if not held then
 			return true
+		end
+		if Field.Find(root.Position) ~= held then
+			if now >= nextTrip then
+				local target = held
+				nextTrip = now + 2
+				local arrived = flight.ToField(workspace.FlowerZones:FindFirstChild(target).Position, function()
+					return running() and night() and allowed(target)
+				end)
+				if not arrived then
+					nextTrip = os.clock() + 3
+				elseif held == target then
+					Field.Set(target)
+				end
+			end
+			return false
+		end
+		if not goal then
+			State.FireflyWaitUntil = now + 0.5
 		end
 		if goal and hum.WalkSpeed > 0 then
 			local delta = (goal - root.Position) * flat
@@ -306,29 +403,35 @@ Manager.Add("fireflies", function(ctx)
 	if State.Console then
 		State.Console.Status(true, "Fireflies", fly.field)
 	end
+	if Field.Find(root.Position) ~= fly.field then
+		if now < nextTrip then
+			return false
+		end
+		nextTrip = now + 2
+		local arrived = flight.ToField(fly.pos, function()
+			return running() and night() and allowed(fly.field)
+		end)
+		if not running() or not night() or not allowed(fly.field) then
+			return false
+		end
+		if not arrived and Field.Find(root.Position) ~= fly.field then
+			nextTrip = os.clock() + 3
+			retry[fly.obj] = { pos = fly.pos, untilTime = nextTrip }
+			return false
+		end
+		dropUntil = os.clock() + 1
+	end
 	Field.Set(fly.field)
-	if Field.Find(root.Position) ~= fly.field or (root.Position - fly.pos).Magnitude > 36 then
-		local arrived = Movement.Move(fly.pos, fly.field)
-		if not running() then
-			return false
-		end
-		if not arrived and (root.Position - fly.pos).Magnitude > 36 then
-			retry[fly.obj] = { pos = fly.pos, untilTime = os.clock() + 6 }
-			nextScan = 0
-			return false
-		end
-	end
-	-- Keep ordinary field farming suspended while the swarm relocates.
 	local start = os.clock()
-	if lingerUntil == 0 then
-		lingerUntil = start + (cfg.fireflies_wait or 12)
-	end
+	held = fly.field
+	lingerUntil = if cfg.fireflies_hold == false then start + (cfg.fireflies_wait or 12) else math.huge
+	remember(fly.pos, held, start)
 	nextScan = 0
 	local close = false
 	local best, progress, sideUntil = math.huge, start, 0
 	while running() and night() and os.clock() - start < 3 do
 		local p = position(fly.obj)
-		if not p or math.abs(p.Y - fly.pos.Y) > 10 or (p - fly.pos).Magnitude > 14 or not allowed(fly.field) then
+		if not p or math.abs(p.Y - fly.pos.Y) > 12 or (p - fly.pos).Magnitude > 14 or not allowed(fly.field) then
 			break
 		end
 		local delta = (p - root.Position) * flat
@@ -338,7 +441,7 @@ Manager.Add("fireflies", function(ctx)
 			close = true
 			break
 		end
-		if hum.WalkSpeed <= 0 or d > 45 then
+		if hum.WalkSpeed <= 0 or d > 150 then
 			break
 		end
 		local tickNow = os.clock()
@@ -378,11 +481,8 @@ Manager.Add("fireflies", function(ctx)
 	if not close and ((root.Position - fly.pos) * flat).Magnitude > 2 then
 		return false
 	end
-	lingerUntil = contact + (cfg.fireflies_wait or 12)
-	table.insert(landings, { pos = fly.pos, field = fly.field, time = contact })
-	if #landings > 6 then
-		table.remove(landings, 1)
-	end
+	dropUntil = contact + 1
+	remember(fly.pos, fly.field, contact)
 	-- Sample the departure during the drop delay so a flying swarm is not lost.
 	local quiet = contact + 0.48
 	local sampleAt = contact + 0.16
@@ -390,7 +490,7 @@ Manager.Add("fireflies", function(ctx)
 		local t = os.clock()
 		local id, spot = pickup(t, root, hum)
 		if id then
-			collect(ctx, id, spot)
+			collect(ctx, id, spot, running)
 			quiet = os.clock() + 0.24
 		elseif t >= quiet then
 			break
@@ -408,7 +508,6 @@ Manager.Add("fireflies", function(ctx)
 end, false, { "Passive" })
 
 local function refresh()
-	nextScan, lingerUntil = 0, 0
 	reset()
 	Manager.EnabledTasks.fireflies = cfg.fireflies
 	if State.Task1 and State.Task1.Name == "fireflies" then
@@ -418,5 +517,7 @@ local function refresh()
 end
 Config.Subscribe("fireflies", refresh)
 Config.Subscribe("fireflies_fields_bl", refresh)
+Config.Subscribe("fireflies_hold", refresh)
+Config.Subscribe("autofarm", refresh)
 refresh()
 return nil
