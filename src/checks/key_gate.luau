@@ -92,6 +92,24 @@ local function verify(input,userId)
 		-- Do not put the key, ID or account in the request URL.
 		records = readRegistry(tostring(os.time()) .. "-" .. tostring(math.random(100000, 999999)))
 	end
+	if type(records) == "table" and records[id] == nil then
+		-- A second raw URL may still hit the same cached branch. Read the current
+		-- branch through the contents API without sending any license or player data.
+		local ok, fresh = pcall(function()
+			local send = request or http_request
+			if type(send) ~= "function" then return nil end
+			local response = send({
+				Url = "https://api.github.com/repos/nikita1235531/PTatlas/contents/keys.json?ref=main",
+				Method = "GET",
+				Headers = { Accept = "application/vnd.github.raw+json", ["Cache-Control"] = "no-cache" },
+			})
+			if response.StatusCode ~= 200 then return nil end
+			local data = game:GetService("HttpService"):JSONDecode(response.Body)
+			if type(data) == "table" and not data.encoding and not data.message then return data end
+			return nil
+		end)
+		if ok and fresh then records = fresh end
+	end
 	if type(records) ~= "table" then return "network" end
 	local entry = records[id]
 	if entry == nil then return "missing" end

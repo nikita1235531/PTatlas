@@ -1100,6 +1100,23 @@ if s.StatusCode ~= 200 then
 
 r = q(tostring(os.time()) .. "-" .. tostring(math.random(100000, 999999)))
 	end
+	if type(r) == "table" and r[n] == nil then
+
+local s, t = pcall(function()
+			local s = request or http_request
+			if type(s) ~= "function" then return nil end
+			local t = s{
+				Url = "https://api.github.com/repos/nikita1235531/PTatlas/contents/keys.json?ref=main",
+				Method = "GET",
+				Headers = { Accept = "application/vnd.github.raw+json", ["Cache-Control"] = "no-cache" },
+			}
+if t.StatusCode ~= 200 then return nil end
+			local u = game:GetService"HttpService":JSONDecode(t.Body)
+			if type(u) == "table" and not u.encoding and not u.message then return u end
+			return nil
+		end)
+		if s and t then r = t end
+	end
 	if type(r) ~= "table" then return "network" end
 	local s = r[n]
 	if s == nil then return "missing" end

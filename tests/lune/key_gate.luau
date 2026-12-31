@@ -9,7 +9,7 @@ local function signal()
 end
 local function run(cancel, userId, reverse, stale, auto)
 	local ui, timers = {}, {}
-	local requests = 0
+	local requests, apiCalls = 0, 0
 	local clipboard
 	local file = if auto then "UNI-abcdef123456-" .. string.rep("1", 32) else ""
 	local function new(class)
@@ -43,8 +43,9 @@ local function run(cancel, userId, reverse, stale, auto)
 		Create = function()
 			return { Play = noop }
 		end,
-		JSONDecode = function()
-			if stale and requests==2 then return {} end
+		JSONDecode = function(_,body)
+			if stale=="both" and body~="live" then return {} end
+			if stale==true and requests==2 then return {} end
 			if userId then
 				return { abcdef123456 = { accountDigest=string.rep("a",64), account=string.rep("b",64), expires=0 } }
 			end
@@ -95,6 +96,12 @@ local function run(cancel, userId, reverse, stale, auto)
 					}
 				end,
 			},
+			request = function(options)
+				assert(options.Method=="GET" and not options.Body)
+				assert(options.Url=="https://api.github.com/repos/nikita1235531/PTatlas/contents/keys.json?ref=main")
+				apiCalls+=1
+				return {StatusCode=200,Body="live"}
+			end,
 			readfile = function()
 				return file
 			end,
@@ -136,13 +143,14 @@ local function run(cancel, userId, reverse, stale, auto)
 		if cancel then ui.Input.Focused.fire() end
 		timers[1]()
 		if cancel or userId==42 then
-			assert(requests==(if cancel then 0 else 1) and not ui.BindableEvent.result)
+			assert(requests==(if cancel then 0 elseif stale=="both" then 2 else 1) and not ui.BindableEvent.result)
 			ui.Close.Activated.fire()
 		else
-			assert(requests==1 and #timers==3)
+			assert(requests==(if stale=="both" then 2 else 1) and #timers==3)
 			timers[3]()
 			assert(ui.BindableEvent.result==true)
 		end
+		assert(apiCalls==(if stale=="both" then 1 else 0))
 		assert(coroutine.resume(main,ui.BindableEvent.result))
 		return
 	end
@@ -195,3 +203,6 @@ run(false,12345678901,true,true)
 run(false,12345678901,false,false,true)
 run(false,42,false,false,true)
 run(true,12345678901,false,false,true)
+
+run(false,nil,false,"both",true)
+run(false,42,false,"both",true)
