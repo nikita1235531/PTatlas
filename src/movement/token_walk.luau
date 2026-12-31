@@ -98,9 +98,9 @@ const function collect(
 		end
 	end
 	const kind = token.PriorityName or "Token"
-	Session.Stats.TargetPos,Session.Stats.TargetEnd=target,token.End
+	Session.Stats.TargetPos,Session.Stats.TargetEnd,Session.Stats.TargetIcon=target,token.End,token.Icon
 	Session.Stats.TravelSeconds=(target-root.Position).Magnitude/math.max(humanoid.WalkSpeed,1)
-	Session.Route(kind, points)
+	Session.Route(kind, points, path and path[1], token)
 	local function flow(waiting)
 		local nextToken=path and path[2]
 		if not ai or not Config.smooth_run or not nextToken or context.Cancelled or context.Cancelled2
@@ -170,7 +170,7 @@ const function collect(
 		if via and distance <= (if reenter then 0.6 else 1.5) then
 			reenter = false
 			via, best, progress = nil, math.huge, now
-			Session.Route(kind, points)
+			Session.Route(kind, points, path and path[1], token)
 			continue
 		elseif not via and distance <= radius then
 			-- The braking radius can exceed the actual pickup radius on slow frames.

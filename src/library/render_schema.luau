@@ -179,6 +179,10 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 
 		if tab_data.Title == "Home" then
 			CreateHome(tab, search_items, ui.OpenSearch)
+		elseif tab_data.Title == "3D Map" then
+			require("@s/library/features/world_map")(ui,tab)
+		elseif tab_data.Title == "Inventory" or tab_data.Title == "Hive" or tab_data.Title == "Loot History" or tab_data.Title == "AI Inspector" then
+			require("@s/library/features/insights")(ui,tab,tab_data.Title)
 		end
 
 		for _, entry in folders do

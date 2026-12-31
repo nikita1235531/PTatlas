@@ -50,18 +50,66 @@ local function limited(cfg)
 	return cfg.perf_auto and performance.Limited
 end
 
+-- Keep confirmed pickups bounded even on overnight sessions. A row is a run
+-- of consecutive identical drops on the same field, never an inventory delta.
+local limit = 500
+local rows, head, count, collected = {}, 0, 0, 0
+local function collect(token, stamp)
+	local kind = token.PriorityName or "Token"
+	stats.Loot = stats.Loot or {}
+	stats.Loot[kind] = (stats.Loot[kind] or 0) + 1
+	collected += 1
+	local last = rows[head]
+	if last and last.icon == token.Icon and last.name == kind and last.field == token.Field
+		and stamp >= last.time and stamp-last.time <= 3 then
+		last.count += 1
+		last.time = stamp
+	else
+		head = head%limit + 1
+		rows[head] = {time=stamp,icon=token.Icon,name=kind,field=token.Field,count=1}
+		count = math.min(limit,count+1)
+	end
+end
+local function history()
+	local list = table.create(count)
+	for i=1,count do list[i] = rows[(head-i)%limit+1] end
+	return list,collected
+end
+
 local function reset()
 	nextChoice = 0
 	table.clear(fields)
 	previous=nil
 	table.clear(arrivals)
 	stats.Loot={}
+	table.clear(rows)
+	head,count,collected = 0,0,0
+	stats.Decisions = {}
+	stats.TargetPos, stats.TargetEnd, stats.TravelSeconds, stats.TargetIcon = nil,nil,nil,nil
 	stats.Attempts, stats.Pickups, stats.Detours, stats.Rate = 0, 0, 0, 0
 	stats.Kind, stats.Route, stats.Updated = "", {}, 0
 end
 
-local function route(kind, points)
+local function route(kind, points, candidate, record)
 	stats.Kind, stats.Route, stats.Updated = kind, points, os.clock()
+	local pos = points[1]
+	if not pos or kind=="" then return end
+	local history = stats.Decisions or {}
+	stats.Decisions = history
+	local last = history[1]
+	if last and last.kind == kind and last.pos == pos and stats.Updated-last.time < 1 then return end
+	local reason = if kind == "Detour" then "avoid"
+		elseif kind == "Field" and stats.ForecastTarget == pos then "forecast"
+		elseif kind == "Field" and stats.BeeTarget == pos then "bees"
+		elseif kind == "Field" then "walk"
+		elseif record and record.Rare then "rare"
+		elseif kind == "Token Link" then "link"
+		elseif kind == "Bear Morph" then "morph"
+		elseif #points > 1 then "chain" else "direct"
+	table.insert(history,1,{kind=kind,pos=pos,time=stats.Updated,reason=reason,steps=#points,
+		icon=record and record.Icon, cost=candidate and candidate.Cost,
+		bonus=candidate and candidate.Bonus, expires=record and record.End})
+	history[13]=nil
 end
 
 local function key(pos)
@@ -290,7 +338,7 @@ return {
 	Limited = limited,
 	Preferred = preferred,
 	Stats = stats,
-	Reset = reset,
+	Reset = reset, Collect = collect, History = history,
 	Route = route,
 	Observe = observe, Predict = predict,
 	Sample = sample,

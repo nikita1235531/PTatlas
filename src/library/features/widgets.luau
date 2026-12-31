@@ -174,6 +174,9 @@ return function(screen, quick)
 	end
 
 	local island=box(screen,"DynamicIsland",324,44,22)
+	island.ClipsDescendants=true
+	local expanded=false
+	local status=require("@s/library/features/island_status")
 	local dot=box(island,"Status",8,8,4)
 	dot.Position=UDim2.fromOffset(15,18)
 	local rate=text(island,31,12,100,14,U.Ice)
@@ -187,10 +190,61 @@ return function(screen, quick)
 	local tap=Instance.new("TextButton")
 	tap.Text=""
 	tap.BackgroundTransparency=1
-	tap.Size=UDim2.fromScale(1,1)
-	tap.Activated:Connect(function() if not editing then quick() end end)
+	tap.Size=UDim2.new(1,0,0,44)
 	tap.Parent=island
 	local islandEntry=register(island,"widgetIsland","Island",{x=0.5,y=0,shown=true})
+	local location=text(island,16,42,235,12,U.Muted)
+	local boost=text(island,16,64,292,12,U.Ice)
+	local event=text(island,16,85,292,12,U.Lilac)
+	local open=Instance.new("TextButton")
+	open.Position=UDim2.fromOffset(254,41)
+	open.Size=UDim2.fromOffset(51,22)
+	open.Text="F4  ↗"
+	open.Font=Enum.Font.BuilderSansBold
+	open.TextSize=11
+	open.TextColor3=U.Text
+	open.BackgroundColor3=U.ObjectLightColor
+	open.BorderSizePixel=0
+	U.AddCorner(open,7)
+	open.Parent=island
+	local function refreshIsland()
+		if expanded then location.Text,boost.Text,event.Text=status() end
+	end
+	local function expand(value)
+		value=value and not editing and island.Visible
+		if value==expanded then return end
+		expanded=value
+		island.Size=UDim2.fromOffset(324,if value then 114 else 44)
+		for _,node in {location,boost,event,open} do node.Visible=value end
+		layout()
+		if value then
+			refreshIsland()
+			for _,node in {location,boost,event} do
+				node.TextTransparency=0.8
+				Motion.Play(node,Motion.Enter,{TextTransparency=0})
+			end
+		end
+	end
+	for _,node in {location,boost,event,open} do node.Visible=false end
+	local touch=false
+	island.MouseEnter:Connect(function()
+		local input=require("@s/services").UserInputService
+		if not touch and (not input or input:GetLastInputType()~=Enum.UserInputType.Touch) then expand(true) end
+	end)
+	island.MouseLeave:Connect(function()
+		if not touch then expand(false) end
+	end)
+	island:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not island.Visible then touch=false expand(false) end
+	end)
+	tap.Activated:Connect(function(input)
+		if editing then return end
+		touch=input~=nil and input.UserInputType==Enum.UserInputType.Touch
+		if touch then expand(not expanded) else expand(false) quick() end
+	end)
+	open.Activated:Connect(function()
+		if not editing then touch=false expand(false) quick() end
+	end)
 
 	local graph=box(screen,"HoneyChart",206,76,13)
 	local title=text(graph,12,6,96,11,U.Muted)
@@ -207,6 +261,7 @@ return function(screen, quick)
 	register(graph,"widgetChart","Graph",{x=1,y=0.35,shown=false})
 	Metrics.Bind(island,function(values,hourly,earned,fraction)
 		if island.Visible then
+			refreshIsland()
 			local active=cfg.autofarm
 			dot.BackgroundColor3=if active then Color3.fromHex("79E8BE") else U.Muted
 			rate.Text=hourly .. (if Prefs.English() then " / h" else " / ч")
@@ -266,9 +321,9 @@ return function(screen, quick)
 			f.Destroying:Once(Config.Subscribe("hud_scale",function(v) e.state.scale=v layout() end))
 			f:GetPropertyChangedSignal("Size"):Connect(layout)
 		end,
-		Edit=function() editing=true shade.Visible=true bar.Visible=true layout() end,
+		Edit=function() touch=false expand(false) editing=true shade.Visible=true bar.Visible=true layout() end,
 		Finish=finish, Editing=function() return editing end,
-		ToggleIsland=function() setVisible(islandEntry,not islandEntry.state.shown) end,
+		ToggleIsland=function() touch=false expand(false) setVisible(islandEntry,not islandEntry.state.shown) end,
 		IslandVisible=function() return islandEntry.state.shown end,
 	}
 end

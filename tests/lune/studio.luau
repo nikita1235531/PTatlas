@@ -25,7 +25,7 @@ local function create(class,parent)
 	local node={Name=class,ClassName=class,Visible=true,Position=r.UDim2.new(),Size=r.UDim2.new(),
 		AbsoluteSize=r.Vector2.new(320,240),CanvasPosition=r.Vector2.zero,signals={}}
 	table.insert(all,node)
-	for _,k in {"Activated","DragStart","DragContinue","DragEnd","Destroying","MouseEnter","MouseLeave","FocusLost"} do node[k]=signal() end
+	for _,k in {"Activated","DragStart","DragContinue","DragEnd","Destroying","MouseEnter","MouseLeave","FocusLost","InputChanged"} do node[k]=signal() end
 	function node:GetPropertyChangedSignal(k)
 		if not self.signals[k] then self.signals[k]=signal() end
 		return self.signals[k]
@@ -35,6 +35,21 @@ local function create(class,parent)
 		for _,child in all do if child.Parent==self and child.ClassName==c then return child end end
 	end
 	function node:IsFocused() return false end
+	function node:IsA(kind) return self.ClassName==kind or (kind=="BasePart" and self.ClassName=="Part") end
+	function node:IsDescendantOf(root)
+		local ancestor=self.Parent
+		while ancestor do
+			if ancestor==root then return true end
+			ancestor=ancestor.Parent
+		end
+		return false
+	end
+	function node:FindFirstChild(name) return self[name] end
+	function node:GetChildren()
+		local out={}
+		for _,c in all do if c.Parent==self then table.insert(out,c) end end
+		return out
+	end
 	function node:Clone()
 		local copy=create(self.ClassName)
 		for key,value in self do
@@ -72,6 +87,7 @@ local heartbeat=signal()
 local sample
 local function play(node,_,props) for k,v in props do node[k]=v end end
 local modules={
+	["@s/library/features/island_status"]=function() return "Rose","Boost","Boss" end,
 	["@s/library/features/hud_layout"]=require("../../src/library/features/hud_layout"),
 	["@s/library/elements/field_atlas"]=require("../../src/library/elements/field_atlas"),
 	["@s/library/icons"]=require("../../src/library/icons"),
@@ -92,10 +108,12 @@ local modules={
 		RunService={Heartbeat=heartbeat},GuiService=create("GuiService")},
 	["@s/library/show_if"]={Bind=noop},["@s/types"]={},
 }
+local world=create("Workspace")
+local scheduler={defer=function(cb,...) assert(coroutine.resume(coroutine.create(cb),...)) end,wait=coroutine.yield}
 local function load(name)
 	local fn=assert(loadstring(fs.readFile("src/library/"..name..".luau"),name))
 	setfenv(fn,setmetatable({require=function(key) return assert(modules[key],key) end,Instance={new=create},
-		UDim=r.UDim,UDim2=r.UDim2,Enum=r.Enum,Vector2=r.Vector2,Color3=r.Color3},{__index=getfenv()}))
+		task=scheduler,workspace=world,CFrame=r.CFrame,Vector3=r.Vector3,UDim=r.UDim,UDim2=r.UDim2,Enum=r.Enum,Vector2=r.Vector2,Color3=r.Color3},{__index=getfenv()}))
 	local mod=fn()
 	modules["@s/library/"..name]=mod
 	return mod
@@ -111,6 +129,16 @@ hud.Size=r.UDim2.fromOffset(338,54)
 menu.Widgets.Attach(hud,create("Frame",hud))
 sample(table.create(30,0),"30M","8M",0.73)
 assert(find("Pollen").Size.X.Scale>0.72)
+local island=find("DynamicIsland")
+island.MouseEnter:fire()
+assert(island.Size.Y.Offset==114)
+island.MouseLeave:fire()
+assert(island.Size.Y.Offset==44)
+local touch={UserInputType=r.Enum.UserInputType.Touch}
+island.TextButton.Activated:fire(touch)
+assert(island.Size.Y.Offset==114)
+island.TextButton.Activated:fire(touch)
+assert(island.Size.Y.Offset==44)
 shell.Badge.Activated:fire()
 assert(menu.IsOpen())
 click("Stop")
@@ -185,3 +213,78 @@ assert(heartbeat:count()==0)
 for i=1,5 do notify(tostring(i),"Field",{Icon=tostring(i)}) end
 assert(heartbeat:count()==3)
 print("Quick menu, widgets, saved layout, sky, 17 landscapes, selection and grouped item notifications passed")
+-- Exercise the visible and detached cases on the new tabs using the same UI shim.
+local session=require("../../src/features/ai/session")
+modules["@s/features/ai/session"]=session
+modules["@s/library/features/insight_data"]=require("../../src/library/features/insight_data")
+modules["@s/utils/constants/priority_tokens"]={Choices={{Name="Royal Jelly",Icon="rbxassetid://1"}}}
+modules["@s/utils/format"]={FormatNum=tostring}
+modules["@s/core/diagnostics"]={Record=function(_,err) error(err) end}
+local sampleData={Eggs={RoyalJelly=17,Ticket=3},Honeycomb={x1={y1={Type="Basic",Lvl=8,Gifted=true}}}}
+modules["@s/remotes"]={Cache=function() return sampleData end,GetBuffTile=function(name)
+	if name=="Rose Boost" then return {TimerStart=80,TimerDur=50,Combo=2} end
+end}
+modules["@s/services"].ReplicatedStorage=create("Folder")
+modules["@s/movement/field"]={FieldColors={Rose="Red"},FieldNames={Rose=true}}
+modules["@s/listeners/state"]={Items={Sprout={{Field="Rose",RarityName="Epic"}}}}
+world.GetServerTimeNow=function() return 100 end
+local zones=create("FlowerZones",world)
+local zone=create("Part",zones)
+zone.Name="Rose"
+zone.Size=r.Vector3.new(72,3,65)
+zone.CFrame=r.CFrame.new(12,9,47)
+zone.Position=zone.CFrame.Position
+local self={DisplayName="Player",Character=create("Character")}
+self.Character.HumanoidRootPart={Position=zone.Position}
+modules["@s/services"].Players={GetPlayers=function() return {self} end}
+modules["@s/services"].LocalPlayer=self
+local read=load("features/island_status")
+local _,boost,event=read()
+assert(boost=="Rose Boost ×2   0:30" and event=="Epic · Rose")
+local main=create("Frame",screen)
+local ui={Screen=screen,Main=main,Content=create("Frame",create("Frame",create("Frame",main)))}
+local function newTab()
+	local page=create("ScrollingFrame",ui.Content)
+	local f=create("Frame",page)
+	f.AbsoluteSize=r.Vector2.new(605,0)
+	return {Left=page}
+end
+load("features/panel_kit")
+local panels=load("features/insights")
+local function has(root,str)
+	for _,child in all do
+		if child:IsDescendantOf(root) and child.Text and child.Text:find(str,1,true) then return true end
+	end
+	return false
+end
+local inv=newTab()
+panels(ui,inv,"Inventory")
+assert(has(inv.Left,"Royal Jelly") and has(inv.Left,"× 17"))
+local filter=inv.Left.Frame.InsightPage.Filter
+filter.Text="unknown"
+filter.signals.Text:fire()
+assert(has(inv.Left,"No entries"))
+local hive=newTab()
+panels(ui,hive,"Hive")
+assert(has(hive.Left,"Basic") and has(hive.Left,"Lv 8") and has(hive.Left,"Gifted"))
+session.Collect({PriorityName="Jelly",Icon="img",Field="Rose"},os.time())
+local loot=newTab()
+panels(ui,loot,"Loot History")
+assert(has(loot.Left,"Jelly") and has(loot.Left,"Rose"))
+session.Route("Ticket",{r.Vector3.new(1,2,3)})
+local ai=newTab()
+cfg.autofarm=true
+panels(ui,ai,"AI Inspector")
+assert(has(ai.Left,"Ticket") and has(ai.Left,"Single target"))
+local map=newTab()
+load("features/world_map")(ui,map)
+local viewport=map.Left.Frame.WorldAtlas.Terrain.ViewportFrame
+assert(viewport.CurrentCamera and #viewport.Model:GetChildren()==1)
+assert(has(map.Left,"All fields"))
+click("+",map.Left.Frame.WorldAtlas)
+assert(has(map.Left,"1.3×"))
+click("Follow",map.Left.Frame.WorldAtlas)
+assert(has(map.Left,"You"))
+map.Left.Visible=false
+map.Left.signals.Visible:fire()
+print("Inventory search, hive, history, inspector, island events, 3D focus and zoom passed")
