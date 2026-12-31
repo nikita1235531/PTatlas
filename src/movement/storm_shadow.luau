@@ -184,7 +184,12 @@ local function begin(character, origin, delta, options, peer)
 	end
 	local function update(pos,dt,direction)
 		if peer and direction and direction.Magnitude > 0.01 then
-			rotation = CFrame.lookAt(Vector3.zero,direction.Unit,if math.abs(direction.Unit.Y)>0.99 then Vector3.zAxis else Vector3.yAxis)
+			local forward = direction.Unit
+			-- Retain the previous bank reference near vertical flight.
+			local reference = if math.abs(forward.Y) > 0.96 then rotation.UpVector else Vector3.yAxis
+			if math.abs(reference:Dot(forward)) > 0.995 then reference = Vector3.zAxis end
+			local goal = CFrame.lookAt(Vector3.zero, forward, reference)
+			rotation = rotation:Lerp(goal, 1 - math.exp(-15 * dt))
 		end
 		elapsed+=dt
 		local roll=if options then math.sin(elapsed*1.7)*0.12 else 0

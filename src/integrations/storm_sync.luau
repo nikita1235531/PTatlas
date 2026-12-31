@@ -62,19 +62,33 @@ return function(screen)
 			return
 		end
 		local item = visuals[id]
-		if not item or item.char ~= char then
+		if not item or item.char ~= char or item.root ~= root then
 			clear(id)
 			local model = begin(char, root.Position, root.CFrame.LookVector, {
 				flight_model = "Storm Shadow", flight_scale = cfg.flight_scale,
 				flight_fx = cfg.flight_fx and not cfg.perf_light,
 			}, id)
 			if not model then return end
-			item = {model = model, char = char, pos = root.Position}
+			item = {
+				model = model, char = char, root = root,
+				pos = root.Position, trail = root.Position, heading = root.CFrame.LookVector,
+			}
 			visuals[id] = item
 		end
-		local delta = root.Position - item.pos
-		item.model.Move(root.Position, dt, delta)
-		item.pos = root.Position
+		-- Replication can repeat a position, then briefly correct it backwards.
+		-- Derive heading from the smoothed path, not the last pair of packets.
+		local target = root.Position
+		if dt > 0.3 or (target - item.pos).Magnitude > 64 then
+			-- Never draw a flight across a teleport or a suspended render loop.
+			item.pos, item.trail = target, target
+			item.heading = root.CFrame.LookVector
+		else
+			item.pos = item.pos:Lerp(target, 1 - math.exp(-18 * dt))
+			local travel = item.pos - item.trail
+			if travel.Magnitude > 0.9 then item.heading = travel.Unit end
+			item.trail = item.trail:Lerp(item.pos, 1 - math.exp(-9 * dt))
+		end
+		item.model.Move(item.pos, dt, item.heading)
 	end
 
 	local socket, endpoint, sent

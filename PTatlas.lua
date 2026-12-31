@@ -13679,7 +13679,12 @@ for A in n do
 	end
 	local function B(C,D,E)
 		if an and E and E.Magnitude > 0.01 then
-			m = CFrame.lookAt(Vector3.zero,E.Unit,if math.abs(E.Unit.Y)>0.99 then Vector3.zAxis else Vector3.yAxis)
+			local F = E.Unit
+
+local G = if math.abs(F.Y) > 0.96 then m.UpVector else Vector3.yAxis
+			if math.abs(G:Dot(F)) > 0.995 then G = Vector3.zAxis end
+			local H = CFrame.lookAt(Vector3.zero, F, G)
+			m = m:Lerp(H, 1 - math.exp(-15* D))
 		end
 		s+=D
 		local F=if am then math.sin(s*1.7)*0.12 else 0
@@ -76889,19 +76894,32 @@ if not ae.storm_show or not ac.Root or not aG or not aH or aH.Health <= 0
 			return
 		end
 		local aI = as[aB]
-		if not aI or aI.char ~= aF then
+		if not aI or aI.char ~= aF or aI.root ~= aG then
 			au(aB)
 			local aJ = ag(aF, aG.Position, aG.CFrame.LookVector, {
 				flight_model = "Storm Shadow", flight_scale = ae.flight_scale,
 				flight_fx = ae.flight_fx and not ae.perf_light,
 			}, aB)
 			if not aJ then return end
-			aI = {model = aJ, char = aF, pos = aG.Position}
+			aI = {
+				model = aJ, char = aF, root = aG,
+				pos = aG.Position, trail = aG.Position, heading = aG.CFrame.LookVector,
+			}
 			as[aB] = aI
 		end
-		local aJ = aG.Position - aI.pos
-		aI.model.Move(aG.Position, aE, aJ)
-		aI.pos = aG.Position
+
+local aJ = aG.Position
+		if aE > 0.3 or (aJ - aI.pos).Magnitude > 64 then
+
+aI.pos, aI.trail = aJ, aJ
+			aI.heading = aG.CFrame.LookVector
+		else
+			aI.pos = aI.pos:Lerp(aJ, 1 - math.exp(-18* aE))
+			local aM = aI.pos - aI.trail
+			if aM.Magnitude > 0.9 then aI.heading = aM.Unit end
+			aI.trail = aI.trail:Lerp(aI.pos, 1 - math.exp(-9* aE))
+		end
+		aI.model.Move(aI.pos, aE, aI.heading)
 	end
 
 local aB, aD, aE

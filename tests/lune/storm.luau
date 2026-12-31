@@ -177,6 +177,10 @@ assert(model.Parent and clone.Parent and remoteBody.LocalTransparencyModifier==1
 assert(clone.Size==r.Vector3.new(10,5,40) and model.Size==r.Vector3.new(6,3,24))
 otherFlight.Move(r.Vector3.xAxis,0.1,r.Vector3.xAxis)
 assert(clone.frame.Position==r.Vector3.xAxis and model.frame.Position==r.Vector3.zero)
+local first = clone.frame.LookVector
+assert(first.X>0 and first.X<1 and first.Y>0)
+for i=1,40 do otherFlight.Move(r.Vector3.xAxis,1/60,r.Vector3.xAxis) end
+assert(clone.frame.LookVector.X>0.999)
 otherFlight.Close()
 assert(clone.destroyed and remoteBody.LocalTransparencyModifier==0.15 and model.Parent and body.LocalTransparencyModifier==1)
 own.Close()

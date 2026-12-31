@@ -18,6 +18,7 @@ local step, destroyed = event(),event()
 local state = {Root={Position=r.Vector3.zero}}
 local cfg = {enable_websocket=true,storm_sync=true,storm_show=true,storm_range=200,storm_url="ws://127.0.0.1:8788"}
 local now, open, connects, current = 0,0,0,nil
+local shown, heading
 local modules = {
 	["@s/services"]={LocalPlayer=me,Players=players,RunService={RenderStepped=step}},
 	["@s/state"]=state,
@@ -27,7 +28,7 @@ local modules = {
 	["@s/movement/storm_shadow"]=function(c,_,_,opts,id)
 		assert(c==char and not opts.flight_cam and id==string.rep("2",64))
 		open+=1
-		return {Move=function() end,Close=function() open-=1 end}
+		return {Move=function(p,_,d) shown,heading=p,d end,Close=function() open-=1 end}
 	end,
 }
 local function connect(url)
@@ -52,6 +53,29 @@ assert(open==0)
 current.OnMessage.fire(msg)
 frame()
 assert(open==1)
+-- Alternating lateral corrections and repeated snapshots must not swing the nose.
+for _,fps in {30,60,120} do
+	local start = root.Position.X
+	for i=1,fps/2 do
+		root.Position=r.Vector3.new(start+math.floor(i*15/fps)*4,0,if i%2==0 then 0.6 else -0.6)
+		frame(1/fps)
+		if i>fps*0.2 then
+			assert(heading.X>0.98 and math.abs(shown.Z)<0.22)
+		end
+	end
+end
+local before=shown
+root.Position-=r.Vector3.xAxis*2
+frame(1/60)
+assert(heading.X>0.98 and (shown-before).Magnitude<1)
+for i=1,30 do
+	root.Position+=r.Vector3.zAxis
+	frame(1/60)
+end
+assert(heading.Z>0.99)
+root.Position=-r.Vector3.xAxis*110
+frame(1/60)
+assert(shown==root.Position and heading==root.CFrame.LookVector)
 root.Position=r.Vector3.xAxis*300
 frame()
 assert(open==0)
