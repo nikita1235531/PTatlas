@@ -6,13 +6,15 @@ const Utils = require("@s/library/utils")
 
 const COLORS = {
 	info = Utils.OriginalColor,
-	success = Color3.fromRGB(244, 244, 244),
-	warning = Color3.fromRGB(187, 187, 187),
-	error = Color3.fromRGB(255, 255, 255),
+	success = Color3.fromHex("7DE6BF"),
+	warning = Color3.fromHex("FFCC76"),
+	error = Color3.fromHex("FF869C"),
 }
 
 export type NotificationOptions = {
 	read Type: string?,
+	read Icon: string?,
+	read Count: number?,
 	read Duration: number?,
 	read Persistent: boolean?,
 	read Actions: {
@@ -31,7 +33,10 @@ export type Notify = (
 ) -> () -> ()
 
 return function(parent: ScreenGui): Notify
+	const groups = {}
+	const queue = {}
 	const container = Instance.new("Frame")
+	container.ZIndex = 5
 	container.AnchorPoint = Vector2.new(0, 1)
 	container.BackgroundTransparency = 1
 	container.Position = UDim2.new(0, 12, 1, -12)
@@ -57,6 +62,15 @@ return function(parent: ScreenGui): Notify
 
 	--- `options`: `Type` (`"info" | "success" | "warning" | "error"`), `Duration` (`number`), `Persistent` (`boolean`), `Actions` (`{ { Text: string, Callback: () -> () } }`)
 	const function notify(title: string, description: string, options: NotificationOptions?): () -> ()
+		const icon = if options and options.Icon and options.Icon ~= "" then options.Icon else nil
+		const count = math.max(1,math.floor((options and options.Count) or 1))
+		const group = if icon and options and not options.Actions and not options.Persistent
+			and (options.Duration or 4) > 0 and (options.Duration or 4) < math.huge
+			then table.concat({title,description,icon,options.Type or "info"},"\0") else nil
+		if group and groups[group] then
+			groups[group].Add(count)
+			return groups[group].Dismiss
+		end
 		const notification = Prefabs.CloneNotification()
 		const progress = notification.Progress
 		const fill = progress.Fill
@@ -78,12 +92,32 @@ return function(parent: ScreenGui): Notify
 
 		const header = message.Header
 		const prefix = if type_name == "warning" or type_name == "error" then "!  " elseif type_name == "success" then "✓  " else ""
-		Prefs.Watch(header, function() header.Title.Text = prefix .. Prefs.Text(title) end)
-		header.Title.Size = UDim2.new(1, if timed then -84 else -23, 0, 18)
+		local quantity = count
+		const function refresh()
+			header.Title.Text = if icon then `{Prefs.Text(title)}   ×{quantity}` else prefix .. Prefs.Text(title)
+		end
+		Prefs.Watch(header,refresh)
+		if icon then
+			const portrait = Instance.new("ImageLabel")
+			portrait.Name = "ItemIcon"
+			portrait.Image = icon
+			portrait.ScaleType = Enum.ScaleType.Fit
+			portrait.BackgroundColor3 = Utils.ObjectColor
+			portrait.BorderSizePixel = 0
+			portrait.Size = UDim2.fromOffset(34,34)
+			portrait.Position = UDim2.fromOffset(0,0)
+			Utils.AddCorner(portrait,9)
+			portrait.Parent = header
+			header.Title.Position = UDim2.fromOffset(43,0)
+			Utils.AddPadding(message.Description,{Left=43})
+			if description == "" then header.Size = UDim2.new(1,0,0,34) end
+		end
+		header.Title.Size = UDim2.new(1, (if timed then -84 else -23) - (if icon then 43 else 0), 0, 18)
 		header.Countdown.Visible = timed
 
 		const function dismiss()
 			if notification.Parent then
+				if group then groups[group]=nil end
 				notification:Destroy()
 			end
 		end
@@ -105,7 +139,27 @@ return function(parent: ScreenGui): Notify
 		end
 
 		if timed then
-			const end_time = os.clock() + duration
+			local end_time = os.clock() + duration
+			if group then
+				const entry = {Dismiss=dismiss, Add=function(amount)
+					quantity += amount
+					end_time = os.clock()+duration
+					refresh()
+					header.Title.TextTransparency = 0.4
+					Motion.Play(header.Title,Motion.Enter,{TextTransparency=0})
+				end}
+				groups[group]=entry
+				table.insert(queue,entry)
+				notification.Destroying:Once(function()
+					if groups[group] == entry then groups[group]=nil end
+					const index=table.find(queue,entry)
+					if index then table.remove(queue,index) end
+				end)
+				if #queue > 3 then
+					const first = table.remove(queue,1)
+					first.Dismiss()
+				end
+			end
 			local seconds = math.ceil(duration)
 			header.Countdown.Text = `{seconds}s`
 
@@ -132,7 +186,7 @@ return function(parent: ScreenGui): Notify
 
 		header.ImageButton.Activated:Once(dismiss)
 		const scale = Instance.new("UIScale")
-		scale.Scale = if Motion.Enabled() then 0.94 else 1
+		scale.Scale = if Motion.Enabled() then 0.86 else 1
 		scale.Parent = notification
 		notification.Parent = container
 		Motion.Play(scale, Motion.Enter, {Scale = 1})

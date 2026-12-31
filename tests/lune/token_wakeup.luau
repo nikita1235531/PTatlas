@@ -10,7 +10,7 @@ local modules={
 	["@s/listeners/state"]={Items=items,List={}},
 	["@s/features/atlas/inside"]=require("../../src/features/atlas/inside"),
 	["@s/tasks/farm/check_range"]=require("../../src/tasks/farm/check_range"),
-	["@s/features/ai/session"]={Stats={}},["@s/features/ai/analytics"]={},
+	["@s/features/ai/session"]=require("../../src/features/ai/session"),["@s/features/ai/analytics"]={},
 	["@s/remotes"]={Events={CollectibleEvent={}}},
 	["@s/movement/field"]={Find=function(pos) return if pos.X>50 then "Pine" else "Rose" end},
 	["@s/utils/constants/priority_tokens"]={Always={Rare=true},Discover=function(icon) return if icon=="rare" then "Rare" else "Test" end},
@@ -100,3 +100,5 @@ assert(session.Collected==1 and session.Missed==1 and not next(session.Tokens))
 assert(rec.Tokens.test.Got==1 and rec.Tokens.test.Missed==1 and rec.Tokens.test.Seen==2)
 assert(not items.TokensIdMap[12])
 watch.Finish()
+local rows,n=modules["@s/features/ai/session"].History()
+assert(n==3 and rows[1].name=="Test" and rows[2].name=="Rare" and rows[1].field=="Rose")

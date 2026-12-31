@@ -15,7 +15,7 @@ const function pager(parent: Frame, name: string, offset: number)
 	button.BorderSizePixel = 0
 	button.Size = UDim2.fromOffset(48, 20)
 	button.Position = UDim2.new(1, offset, 0, 36)
-	AddCorner(button, 4)
+	AddCorner(button, 8)
 	Motion.Button(button)
 	button.Parent = parent
 	return button
@@ -41,7 +41,7 @@ const function CreateContents(parent: Frame)
 	text_box.TextSize = 13
 	text_box.TextXAlignment = Enum.TextXAlignment.Left
 	text_box.Size = UDim2.new(1, 0, 0, 30)
-	AddCorner(text_box, 4)
+	AddCorner(text_box, 8)
 	AddPadding(text_box, { Left = 7 })
 	Motion.Focus(text_box, text_box)
 	text_box.Parent = header
@@ -49,7 +49,7 @@ const function CreateContents(parent: Frame)
 	const result_count = Instance.new("TextLabel")
 	result_count.BackgroundTransparency = 1
 	result_count.Font = Enum.Font.BuilderSansMedium
-	result_count.TextColor3 = Utils.Text
+	result_count.TextColor3 = Utils.Lilac
 	result_count.TextSize = 11
 	result_count.TextXAlignment = Enum.TextXAlignment.Left
 	result_count.Text = "Введите название или раздел."
@@ -76,7 +76,7 @@ const function CloneResult()
 		button.BorderSizePixel = 0
 		button.Text = ""
 		button.Size = UDim2.new(1, 0, 0, 44)
-		AddCorner(button, 4)
+		AddCorner(button, 8)
 
 		const outline = Instance.new("UIStroke")
 		outline.Name = "SelectionOutline"
@@ -115,12 +115,12 @@ const function CloneResult()
 		value.BackgroundColor3 = Utils.ObjectLightColor
 		value.BorderSizePixel = 0
 		value.Font = Enum.Font.BuilderSansMedium
-		value.TextColor3 = Utils.Text
+		value.TextColor3 = Utils.Ice
 		value.TextSize = 12
 		value.TextTruncate = Enum.TextTruncate.AtEnd
 		value.Position = UDim2.new(0.68, -8, 0.25, 0)
 		value.Size = UDim2.new(0.32, -26, 0.5, 0)
-		AddCorner(value, 4)
+		AddCorner(value, 6)
 		value.Parent = button
 
 		const pin = Instance.new("TextButton")

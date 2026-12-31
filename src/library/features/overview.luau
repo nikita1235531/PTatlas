@@ -58,7 +58,7 @@ const function refresh()
 			publish(`boss_timer_{index}`, `{Prefs.Text(boss[1])}: {value}`)
 		end
 	end
-	if page == "Home" or page == "Planters" or page == "AI" then
+	if page == "Home" or page == "Planters" or page == "AI" or page == "3D Map" then
 		const folder = workspace:FindFirstChild("Planters")
 		local count = 0
 		State.VisiblePots={}

@@ -1,3 +1,5 @@
+local Art=require("@s/library/features/field_icons")
+local Icons=require("@s/library/icons")
 local State=require("@s/state")
 local Items=require("@s/listeners/state").Items
 local stats=require("@s/features/ai/session").Stats
@@ -15,7 +17,7 @@ return function(ui,map,panel)
 		b.Size=UDim2.fromOffset(width,24)
 		b.Position=UDim2.fromOffset(x,6)
 		b.Text=label
-		b.BackgroundColor3=Color3.fromRGB(28,30,38)
+		b.BackgroundColor3=Color3.fromRGB(35,40,60)
 		b.TextColor3=Color3.new(1,1,1)
 		b.Font=Enum.Font.BuilderSansMedium
 		b.TextSize=13
@@ -28,7 +30,10 @@ return function(ui,map,panel)
 	local pick=button(44,76,"")
 	local clear=button(124,29,"×")
 	Prefs.Watch(pick,function() pick.Text=if Prefs.English() then "Area" else "Участок" end)
-	local pots=button(157,50,"P ›")
+	local pots=button(157,50,"     ›")
+	local sprout=Art.Sprout(pots)
+	sprout.Size=UDim2.fromOffset(17,17)
+	sprout.Position=UDim2.new(0,13,0.5,0)
 	local back,pause,skip,live=button(44,40,"−30"),button(88,40,"Ⅱ"),button(132,40,"+30"),button(176,40,"×")
 	for _,b in {back,pause,skip,live} do b.Visible=false end
 	back.Activated:Connect(function() Study.Seek(-30) end)
@@ -42,7 +47,7 @@ return function(ui,map,panel)
 		end
 		table.sort(fields)
 		State.PotView=fields[(table.find(fields,State.PotView) or 0)+1]
-		pots.Text=if State.PotView then "P › "..table.find(fields,State.PotView) else "P ›"
+		pots.Text=if State.PotView then "     › "..table.find(fields,State.PotView) else "     ›"
 	end)
 	local info=button(6,205,"")
 	info.Position=UDim2.new(0,6,1,-59)
@@ -60,7 +65,7 @@ return function(ui,map,panel)
 		selecting=on
 		start=nil
 		map:SetAttribute("Selecting",on)
-		pick.BackgroundColor3=if on then Color3.fromRGB(26,116,94) else Color3.fromRGB(28,30,38)
+		pick.BackgroundColor3=if on then Color3.fromRGB(26,116,94) else Color3.fromRGB(35,40,60)
 	end
 	local Scale=require("@s/library/features/scale")
 	local zoom=Instance.new("UIScale",map)
@@ -128,7 +133,7 @@ return function(ui,map,panel)
 		mode(false)
 	end)
 	map.Destroying:Once(function() drag:Disconnect() stop:Disconnect() end)
-	local pool,trail={},{}
+	local pool,trail,art={},{},{}
 	return function(name,center,extent,coords,scale,cfg,replay,playing)
 		inspect=not replay and cfg.smart_heat and cfg.flower_heat
 		back.Visible,pause.Visible,skip.Visible,live.Visible=replay~=nil,replay~=nil,replay~=nil,replay~=nil
@@ -152,7 +157,7 @@ return function(ui,map,panel)
 			if rect.Visible then draw(Vector2.new(coords(area.center-area.size/2)),Vector2.new(coords(area.center+area.size/2))) end
 		end
 		local n=0
-		local function marker(pos,symbol,title,color)
+		local function marker(pos,symbol,title,color,kind,uri)
 			if typeof(pos)~="Vector3" or n>=140 then return end
 			local d=pos-center
 			if math.abs(d.X)>extent.X/2 or math.abs(d.Z)>extent.Z/2 or math.abs(d.Y)>30 then return end
@@ -164,9 +169,12 @@ return function(ui,map,panel)
 				b.ZIndex=4
 				b.Activated:Connect(function() info.Text=b.Name info.Visible=true end)
 				pool[n]=b
+				art[n]=Art.Marker(b)
 			end
 			b.Name=title
-			b.Size=UDim2.fromOffset(if symbol=="·" then 9 else 16,if symbol=="·" then 9 else 16)
+			local side=if kind=="Planter" then 22 elseif symbol=="·" then 9 else 16
+			b.Size=UDim2.fromOffset(side,side)
+			art[n](kind,uri)
 			b.Text=symbol
 			b.TextColor3=Color3.fromHex(color)
 			b.Position=UDim2.fromOffset(coords(pos))
@@ -204,7 +212,7 @@ return function(ui,map,panel)
 			for _,v in trail do marker(v,"·",Prefs.Text("Movement trail"),"BCADFF") end
 		else table.clear(trail) end
 		if cfg.map_pots or State.PotView then
-			for _,p in State.VisiblePots or State.MapPots or {} do marker(p.pos,"P",tostring(p.name).." "..math.floor(p.percent).."%","90FF99") end
+			for _,p in State.VisiblePots or State.MapPots or {} do marker(p.pos,"",tostring(p.name).." "..math.floor(p.percent).."%","90FF99","Planter",Icons.Planters[p.name]) end
 			end
 		if cfg.map_mobs then
 			for m in Items.Mob do
@@ -221,9 +229,10 @@ return function(ui,map,panel)
 			end
 		end
 		if cfg.map_entities then
-			for _,row in {{"Bubble","○","74CFFF"},{"Flame","▲","FF903A"},{"Mark","+","ECD4FF"},{"Coconut","●","CFAB83"}} do
+			for _,row in {{"Bubble","","74CFFF"},{"Flame","▲","FF903A"},{"Mark","+","ECD4FF"},{"Coconut","●","CFAB83"}} do
 				for key,v in Items[row[1]] or {} do
-					marker(if typeof(key)=="Vector3" then key else v.Pos or v.Position,row[2],Prefs.Text(row[1]),row[3])
+					local kind=if row[1]=="Bubble" then (if v.Gold then "Gold" else "Bubble") else nil
+					marker(if typeof(key)=="Vector3" then key else v.Pos or v.Position,row[2],Prefs.Text(if kind=="Gold" then "Golden Bubble" else row[1]),row[3],kind)
 				end
 			end
 			for _,pos in stats.Bees or {} do marker(pos,"·",Prefs.Text("Bee"),"FFF357") end

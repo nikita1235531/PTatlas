@@ -72,7 +72,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 
 	UI.Folder("User Interface", {
 		UI.Label("", "access_status"),
-		UI.Dropdown("Theme", "theme", {"Standard", "Blue", "Red", "Gummy", "Ultra Black", "Custom"}, "Standard"),
+		UI.Dropdown("Theme", "theme", {"Standard", "Iris", "Lagoon", "Blue", "Red", "Gummy", "Ultra Black", "Custom"}, "Standard"),
 		UI.Switch("Theme by field", "theme_field", false),
 		UI.Slider("Interface scale (%)", "ui_scale", 60, 160, 100),
 		UI.Switch("Farm HUD", "farm_hud", false),

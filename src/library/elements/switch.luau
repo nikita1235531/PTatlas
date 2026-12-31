@@ -22,44 +22,56 @@ const function clone_switch()
 		switch_instance = frame
 
 		frame.BackgroundTransparency = 1
-		frame.Size = UDim2.new(1, -11, 0, 20)
+		frame.Size = UDim2.new(1, -11, 0, 24)
 
 		const switch = Instance.new("TextButton")
 		switch.AutoButtonColor = false
 		switch.BackgroundTransparency = 1
 		switch.BorderSizePixel = 0
 		switch.Text = ""
-		switch.Size = UDim2.new(1, 0, 0, 20)
+		switch.Size = UDim2.new(1, 0, 0, 24)
 		switch.Parent = frame
 
-		const check = Instance.new("TextLabel")
+		const check = Instance.new("Frame")
 		check.Name = "Check"
 		check.BorderSizePixel = 0
-		check.Text = utf8.char(10003)
-		check.Font = Enum.Font.SourceSans
-		check.TextColor3 = Color3.new(1, 1, 1)
-		check.TextSize = 15
-		check.AnchorPoint = Vector2.new(0.5, 0.5)
-		check.Position = UDim2.fromOffset(8, 10)
-		check.Size = UDim2.fromOffset(16, 16)
-		AddCorner(check, 4)
+		check.BackgroundColor3 = Utils.ObjectLightColor
+		check.AnchorPoint = Vector2.new(1, 0.5)
+		check.Position = UDim2.new(1, -1, 0.5, 0)
+		check.Size = UDim2.fromOffset(32, 18)
+		AddCorner(check, 9)
 		check.Parent = switch
+
+		const fill = Instance.new("Frame")
+		fill.Name = "Fill"
+		fill.BorderSizePixel = 0
+		fill.Size = UDim2.fromScale(1, 1)
+		AddCorner(fill, 9)
+		fill.Parent = check
+
+		const knob = Instance.new("Frame")
+		knob.Name = "Knob"
+		knob.BorderSizePixel = 0
+		knob.AnchorPoint = Vector2.new(0.5, 0.5)
+		knob.Size = UDim2.fromOffset(12, 12)
+		AddCorner(knob, 6)
+		knob.Parent = check
 
 		const label = Instance.new("TextLabel")
 		label.BackgroundTransparency = 1
 		label.Font = Enum.Font.BuilderSansMedium
 		label.TextColor3 = Utils.Text
-		label.TextSize = 12
+		label.TextSize = 13
 		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.Position = UDim2.fromOffset(23, 0)
+		label.Position = UDim2.fromOffset(1, 0)
 		label.TextTruncate = Enum.TextTruncate.AtEnd
-		label.Size = UDim2.new(1, -23, 0, 20)
+		label.Size = UDim2.new(1, -41, 0, 24)
 		label.Parent = switch
 	end
 
 	return (switch_instance :: Frame & {
 		read TextButton: TextButton & {
-			read Check: TextLabel,
+			read Check: Frame & { read Fill: Frame, read Knob: Frame },
 			read TextLabel: TextLabel,
 		},
 	}):Clone()
@@ -82,7 +94,8 @@ return function(
 
 	const text_btn = instance.TextButton
 	const check = text_btn.Check
-	Utils.BindMainColor(check)
+	const fill, knob = check.Fill, check.Knob
+	Utils.BindMainColor(fill)
 
 	const text_label = text_btn.TextLabel
 	Prefs.Bind(text_label, title)
@@ -95,7 +108,7 @@ return function(
 		const icon = Instance.new("ImageLabel")
 		icon.BackgroundTransparency = 1
 		icon.Image = Utils.IndentIcon
-		icon.Position = UDim2.fromOffset(5, 4)
+		icon.Position = UDim2.fromOffset(5, 6)
 		icon.Size = UDim2.fromOffset(12, 12)
 		icon.Parent = instance
 		text_btn.Position = UDim2.fromOffset(22, 0)
@@ -107,8 +120,9 @@ return function(
 		indicator.BackgroundTransparency = 1
 		indicator.Image = "rbxassetid://10723415903"
 		indicator.ImageTransparency = 0.5
-		indicator.Position = UDim2.new(1, if settings_action then -39 else -15, 0, 2.5)
+		indicator.Position = UDim2.new(1, if settings_action then -79 else -55, 0, 4.5)
 		indicator.Size = UDim2.fromOffset(15, 15)
+		indicator.ZIndex = 2
 		indicator.Parent = instance
 
 		indicator.Activated:Connect(function()
@@ -117,10 +131,11 @@ return function(
 		end)
 	end
 
-	-- Keep the checkbox as a small visual target, but make the entire caption clickable.
+	-- Keep the switch as a small visual target, but make the entire caption clickable.
 	const inset = if indent then 22 else 0
 	const reserved = (if tooltip then 20 else 0) + (if settings_action then 24 else 0)
-	text_btn.Size = UDim2.new(1, -inset - reserved, 0, 20)
+	text_btn.Size = UDim2.new(1, -inset, 0, 24)
+	text_label.Size = UDim2.new(1, -41 - reserved, 1, 0)
 
 	if settings_action then
 		const button = Instance.new("TextButton")
@@ -129,15 +144,17 @@ return function(
 		button.BackgroundTransparency = 0.35
 		button.BorderSizePixel = 0
 		button.Text = ""
-		button.Position = UDim2.new(1, -20, 0, 0)
+		button.Position = UDim2.new(1, -60, 0, 2)
 		button.Size = UDim2.fromOffset(20, 20)
 		AddCorner(button, 4)
+		button.ZIndex = 2
 		button.Parent = instance
 
 		const image = Instance.new("ImageLabel")
 		image.BackgroundTransparency = 1
 		image.Image = Utils.SettingsIcon
-		image.ImageColor3 = Color3.fromRGB(200, 200, 200)
+		image.ImageColor3 = Utils.Muted
+		image.ZIndex = 2
 		image.Position = UDim2.fromOffset(3, 3)
 		image.Size = UDim2.fromOffset(14, 14)
 		image.Parent = button
@@ -165,19 +182,19 @@ return function(
 		end)
 	end
 
-	const outline = Utils.AddBorder(check, Color3.fromRGB(133, 133, 133))
-	-- Set initial values without starting a tween for every switch on load.
-	check.BackgroundTransparency = if enabled then 0 else 1
-	check.TextTransparency = check.BackgroundTransparency
-	outline.Transparency = if enabled then 1 else 0
+	const function position()
+		return UDim2.new(0, if enabled then 23 else 9, 0.5, 0)
+	end
+	const function color()
+		return if enabled then Color3.new(1, 1, 1) else Utils.Muted
+	end
+	fill.BackgroundTransparency = if enabled then 0 else 1
+	knob.Position = position()
+	knob.BackgroundColor3 = color()
 	const function render(pressed: boolean?)
-		const alpha = if enabled then 0 else 1
-		if pressed and enabled and Motion.Enabled() then
-			check.Size = UDim2.fromOffset(12, 12)
-		end
-		Motion.Play(check, if enabled then CHECK_IN else Utils.Tween12, { Size = UDim2.fromOffset(16, 16) })
-		Motion.Play(check, Utils.Tween12, { BackgroundTransparency = alpha, TextTransparency = alpha })
-		Motion.Play(outline, Utils.Tween12, { Transparency = 1 - alpha })
+		Motion.Play(knob, if pressed then CHECK_IN else Utils.Tween12, { Position = position() })
+		Motion.Play(knob, Utils.Tween12, { BackgroundColor3 = color() })
+		Motion.Play(fill, Utils.Tween12, { BackgroundTransparency = if enabled then 0 else 1 })
 	end
 
 	const function can_enable(): boolean

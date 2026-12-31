@@ -68,6 +68,11 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 	UI.NavBar("Events", {
 		UI.Folder("Fireflies", {
 			UI.Switch("Farm Fireflies", "fireflies", false),
+			UI.Switch("Predict firefly flight", "fireflies_predict", true),
+			UI.Slider("Flight lead (ms)", "fireflies_lead", 150, 1500, 650),
+			UI.Switch("Stay until dawn", "fireflies_hold", true),
+			UI.Slider("Swarm wait (s)", "fireflies_wait", 4, 30, 12, {ShowIf={Id="fireflies_hold",Value=false}}),
+			UI.Slider("Firefly loot radius", "fireflies_radius", 8, 36, 17),
 			UI.Dropdown("Allowed Fields", "fireflies_fields_bl", Field.AllFields, nil,
 				{ Field = true, Multiple = true, Blacklist = true }),
 		}, { Enabled = true }),

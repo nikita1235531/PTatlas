@@ -179,6 +179,10 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 
 		if tab_data.Title == "Home" then
 			CreateHome(tab, search_items, ui.OpenSearch)
+		elseif tab_data.Title == "3D Map" then
+			require("@s/library/features/world_map")(ui,tab)
+		elseif tab_data.Title == "Inventory" or tab_data.Title == "Hive" or tab_data.Title == "Loot History" or tab_data.Title == "AI Inspector" then
+			require("@s/library/features/insights")(ui,tab,tab_data.Title)
 		end
 
 		for _, entry in folders do
@@ -220,11 +224,11 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 					if item.ID and item.ID:match("^boss_timer_%d+$") then
                         local row = Instance.new("Frame")
                         row.BackgroundTransparency = 1
-                        row.Size = UDim2.new(1,-10,0,17)
+                        row.Size = UDim2.new(1,-10,0,24)
                         require("@s/library/elements/boss_icon")(row,tonumber(item.ID:match("%d+$")),0,2)
                         local label = CreateLabel(row,item.Text,item.ID,item.Options)
-                        label.Position = UDim2.fromOffset(20,0)
-                        label.Size = UDim2.new(1,-20,1,0)
+                        label.Position = UDim2.fromOffset(26,0)
+                        label.Size = UDim2.new(1,-26,1,0)
                         row.Parent = folder.Box
                     elseif item.ID and item.ID:match("^planter_growth_%d+$") then
 						require("@s/library/features/planter_row")(folder.Box, item.ID)

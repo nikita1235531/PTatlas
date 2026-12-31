@@ -23,6 +23,7 @@ end
 type Options = {
 	HeaderHeight: number?,
 	CompactWidth: number?,
+	Opacity: (() -> number)?,
 	OnCollapsed: ((boolean) -> ())?,
 	OnSizeChanged: ((Vector2) -> ())?,
 	OnResizeEnd: ((Vector2) -> ())?,
@@ -97,6 +98,10 @@ return function(
 	local resizing: Tween?
 	local dock: UDim2? = nil
 	const pill = options and options.CompactWidth ~= nil
+	const function opacity()
+		if collapsed then return 0.18 end
+		return if options and options.Opacity then options.Opacity() else 0.09
+	end
 	const corner = window:FindFirstChildOfClass("UICorner")
 	const radius = if corner then corner.CornerRadius else UDim.new()
 	local destination: UDim2? = nil
@@ -113,12 +118,13 @@ return function(
 		const tween = Motion.Create(window, info, {
 			Size = window_size(),
 			Position = position,
-			BackgroundTransparency = if pill then (if collapsed then 0.18 else 0.09) else window.BackgroundTransparency,
+			BackgroundTransparency = if pill then opacity() else window.BackgroundTransparency,
 		})
 		resizing = tween
 		destination = position
 		tween.Completed:Once(function()
 			if resizing == tween then
+				if pill then window.BackgroundTransparency = opacity() end
 				resizing = nil
 				destination = nil
 			end
@@ -137,7 +143,7 @@ return function(
 		destination = nil
 		window.Size = window_size()
 		window.Position = position
-		if pill then window.BackgroundTransparency = if collapsed then 0.18 else 0.09 end
+		if pill then window.BackgroundTransparency = opacity() end
 	end
 
 	const function present()

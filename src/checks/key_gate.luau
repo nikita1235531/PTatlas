@@ -105,7 +105,7 @@ end
 return function(player)
 	local tweens = game:GetService("TweenService")
 	local rgb = Color3.fromRGB
-	local white, muted, accent = rgb(245, 247, 255), rgb(167, 178, 205), rgb(151, 165, 255)
+	local white, muted, accent = rgb(245, 247, 255), rgb(167, 178, 205), rgb(183, 182, 255)
 	local function animate(object, props, duration)
 		tweens
 			:Create(object, TweenInfo.new(duration or 0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), props)
@@ -156,8 +156,8 @@ return function(player)
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.new(0.5, 0, 0.5, 16)
 	local scale = Instance.new("UIScale", panel)
-	gradient(panel, rgb(33, 39, 70), rgb(12, 16, 30), 65)
-	Instance.new("UIStroke", panel).Color = rgb(74, 83, 128)
+	gradient(panel, rgb(36, 40, 67), rgb(16, 18, 30), 65)
+	Instance.new("UIStroke", panel).Color = rgb(65, 73, 101)
 	local random = Random.new(124)
 	for i = 1, 16 do
 		local star = box(
@@ -245,7 +245,7 @@ return function(player)
 	local button = box(panel, "Frame", "Action", 24, 270, 372, 50, white, 11)
 	local submit = text(button, "TextButton", "Submit", 0, 0, 372, 50, "Активировать", 16, white)
 	submit.Font = Enum.Font.GothamBold
-	gradient(button, rgb(77, 110, 241), rgb(115, 76, 237), 15)
+	gradient(button, rgb(75, 96, 214), rgb(107, 81, 212), 15)
 	local done = Instance.new("BindableEvent")
 	local closed, busy, revealed = false, false, false
 	local attempt = 0

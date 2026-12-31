@@ -9,6 +9,10 @@ local Items=require("@s/listeners/state").Items
 local Prefs=require("@s/library/preferences")
 local format=require("@s/utils/format").FormatNum
 local rare={["Star Treat"]=true,["Star Jelly"]=true,["Mythic Egg"]=true,["Diamond Egg"]=true,["Super Smoothie"]=true,["Turpentine"]=true,["Gifted Silver Egg"]=true}
+local knownDrops=table.clone(require("@s/utils/constants/always_tokens"))
+for _,item in require("@s/utils/constants/priority_tokens").Choices do
+	if rare[item.Name] then knownDrops[item.Name]=item.Icon end
+end
 local policy=require("@s/features/field_policy")
 local function boost()
 	local best
@@ -63,51 +67,59 @@ return function(ui)
 		end
 		screen.Destroying:Once(Config.Subscribe(id,function(v) extra[id]=v Prefs.Save() end))
 	end
-	local Scale=require("@s/library/features/scale")
-	local bounds=require("@s/library/elements/bounds")
 	local hud=Instance.new("Frame")
 	hud.Name="FarmHUD"
-	hud.Position=UDim2.new(0.5,-153,0,50)
-	hud.BackgroundColor3=Color3.fromRGB(28,28,30)
+	hud.Position=UDim2.new(0.5,-169,0,50)
+	local colors=require("@s/library/utils")
+	hud.BackgroundColor3=colors.FolderColor
 	hud.BorderSizePixel=0
 	hud.Visible=false
 	hud.Parent=screen
-	Instance.new("UICorner",hud)
+	colors.AddCorner(hud,12)
+	local rail=Instance.new("Frame")
+	rail.BorderSizePixel=0
+	rail.Position=UDim2.new(0,9,0,9)
+	rail.Size=UDim2.new(0,3,1,-18)
+	rail.BackgroundColor3=colors.Ice
+	colors.AddCorner(rail,2)
+	rail.Parent=hud
 	local info=Instance.new("TextLabel")
 	info.Name="DragArea"
 	info.BackgroundTransparency=1
-	info.TextColor3=Color3.new(1,1,1)
+	info.TextColor3=colors.Text
+	info.TextXAlignment=Enum.TextXAlignment.Left
+	info.Position=UDim2.fromOffset(21,0)
 	info.Font=Enum.Font.BuilderSansMedium
-	info.TextSize=14
+	info.TextSize=13
 	info.TextTruncate=Enum.TextTruncate.AtEnd
 	info.Text=""
 	info.Active=true
-	info.Size=UDim2.new(1,-72,1,0)
+	info.Size=UDim2.new(1,-94,1,0)
 	info.Parent=hud
+	local details=Instance.new("TextLabel")
+	details.BackgroundTransparency=1
+	details.TextColor3=colors.Muted
+	details.Font=Enum.Font.BuilderSansMedium
+	details.TextSize=11
+	details.Text=""
+	details.TextXAlignment=Enum.TextXAlignment.Left
+	details.TextTruncate=Enum.TextTruncate.AtEnd
+	details.Position=UDim2.fromOffset(0,5)
+	details.Size=UDim2.new(1,0,0,17)
+	details.Parent=info
+	local income=details:Clone()
+	income.Font=Enum.Font.BuilderSansBold
+	income.TextColor3=colors.Ice
+	income.TextSize=14
+	income.Parent=info
 	require("@s/library/elements/farm_toggle")(hud)
-	local scale=Instance.new("UIScale",hud)
-	local function move(x,y)
-		local size=hud.Size
-		local v=screen.AbsoluteSize
-		if v.X<=0 or v.Y<=0 then return end
-		hud.Position=UDim2.fromOffset(bounds(x,y,size.X.Offset*scale.Scale,size.Y.Offset*scale.Scale,v.X,v.Y,4))
-	end
-	local drag=Instance.new("UIDragDetector",info)
-	drag.ResponseStyle=Enum.UIDragDetectorResponseStyle.CustomOffset
-	local origin
-	drag.DragStart:Connect(function(p) origin=hud.AbsolutePosition-p end)
-	drag.DragContinue:Connect(function(p)
-		if origin then move(origin.X+p.X,origin.Y+p.Y) end
-	end)
-	drag.DragEnd:Connect(function() origin=nil end)
 	local function resize()
-		local width=if cfg.hud_compact then 278 else 316
-		local height=if cfg.hud_compact then 36 else 50
+		local width=if cfg.hud_compact then 300 else 338
+		local height=if cfg.hud_compact then 40 else 54
+		details.Visible=not cfg.hud_compact
+		income.Position=UDim2.fromOffset(0,if cfg.hud_compact then 0 else 21)
+		income.Size=UDim2.new(1,0,0,if cfg.hud_compact then 40 else 26)
 		hud.Size=UDim2.fromOffset(width,height)
-		local v=screen.AbsoluteSize
-		scale.Scale=math.min(Scale.Factor()*(cfg.hud_scale or 100)/100,math.max(.1,(v.X-8)/width),math.max(.1,(v.Y-8)/height))
-		local pos=hud.Position
-		move(v.X*pos.X.Scale+pos.X.Offset,v.Y*pos.Y.Scale+pos.Y.Offset)
 	end
 	resize()
 	local function persist(node,key)
@@ -125,15 +137,13 @@ return function(ui)
 		end)
 	end
 	persist(ui.Main,"mainPos")
-	persist(hud,"hudPos")
-	Scale.Bind(hud,screen,resize)
-	for _,id in {"hud_scale","hud_compact"} do
-		hud.Destroying:Once(Config.Subscribe(id,resize))
-	end
+	ui.AttachHUD(hud,info)
+	hud.Destroying:Once(Config.Subscribe("hud_compact",resize))
 	local mobile=screen:FindFirstChild("MobileToggle")
 	if mobile then persist(mobile,"mobilePos") end
 	local refresh=require("@s/library/features/theme")(screen)
 	local announced=setmetatable({},{__mode="k"})
+	local lastLoot,totals=stats.Loot,table.clone(stats.Loot or {})
 	local log,last={},nil
 	local access = require("@s/checks/key_policy")
 	local expires = access.Expires
@@ -199,13 +209,29 @@ return function(ui)
 			local fps=if cfg.hud_fps then "   ·   "..session.Performance.FPS.." FPS" else ""
 			local job=State.Task1 and State.Task1.Name
 			if job and job~="setfield" then target=job elseif State.Task2 and target=="—" then target=State.Task2.Name end
-			info.Text=if compact then rate..fps else (State.FieldName or cfg.field).." · "..target.."\n"..rate..fps
+			rail.BackgroundColor3=if cfg.autofarm then Color3.fromHex("82EAC5") else colors.Muted
+			if not compact then details.Text=(State.FieldName or cfg.field or "—").." · "..target end
+			income.Text=rate..fps
+		end
+		-- Track confirmed collections separately from sightings. A reset replaces
+		-- the session table, and muted pickups must never replay on re-enable.
+		local loot=stats.Loot
+		if loot~=lastLoot then totals={} lastLoot=loot end
+		for name,icon in knownDrops do
+			local amount=if loot then loot[name] or 0 else 0
+			local increase=amount-(totals[name] or 0)
+			totals[name]=amount
+			if increase>0 and cfg.rare_alert and State.Notify then
+				State.Notify(name,if ru then "Собрано" else "Collected",{Type="success",Icon=icon,Count=increase})
+			end
 		end
 		if cfg.rare_alert and State.Notify then
 			for _,t in Items.TokensIdMap do
 				if t.PriorityName and (rare[t.PriorityName] or t.Rare) and not announced[t] then
 					announced[t]=true
-					State.Notify(t.PriorityName,t.Field or "—",{Type="success"})
+					local id=t.Icon and t.Icon:match("%d+")
+					local where=(if ru then "На поле · " else "Spotted · ")..(t.Field or "—")
+					State.Notify(t.PriorityName,where,{Type="info",Icon=if id then "rbxassetid://"..id else t.Icon,Count=1})
 				end
 			end
 		end

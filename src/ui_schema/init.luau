@@ -1,3 +1,4 @@
+const UI = require("@s/ui_schema/builder")
 return {
 	require("@s/ui_schema/1.home"),
 	require("@s/ui_schema/2.farming"),
@@ -9,6 +10,11 @@ return {
 	require("@s/ui_schema/15.beesmas"),
 	require("@s/ui_schema/7.rbc"),
 	require("@s/ui_schema/14.economy"),
+	UI.Tab("Inventory","rbxassetid://10709790644",{}),
+	UI.Tab("Loot History","rbxassetid://10709781824",{}),
+	UI.Tab("Hive","rbxassetid://10747361919",{}),
+	UI.Tab("3D Map","rbxassetid://10723407389",{}),
+	UI.Tab("AI Inspector","rbxassetid://10734949856",{}),
 	require("@s/ui_schema/8.webhook"),
 	require("@s/ui_schema/9.settings"),
 	require("@s/ui_schema/10.config"),

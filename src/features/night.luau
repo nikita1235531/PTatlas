@@ -211,7 +211,7 @@ return function(library)
 		local action=Night.step(s,now,{
 			gain=math.max(0,x.honey-old.honey),pollen=if converting then x.pollen<old.pollen else x.pollen~=old.pollen,
 			harvest=x.pots~=old.pots,kill=x.kills~=old.kills,picked=x.tokens~=old.tokens,
-			waiting=waiting and now-s.waitSince<120,
+			waiting=(State.FireflyWaitUntil and State.FireflyWaitUntil>os.clock()) or (waiting and now-s.waitSince<120),
 			converting=converting,
 			moving=not dead and job=="setfield" and sub~="convert" and (sub=="movetofield" or hum.MoveDirection.Magnitude>0.1),
 			moved=pos and old.pos and (pos-old.pos).Magnitude>1,

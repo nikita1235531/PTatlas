@@ -6,6 +6,8 @@ local motion = require("@s/library/motion")
 local Log = require("@s/core/diagnostics")
 local frame = require("@s/services").RunService.RenderStepped
 local palettes = {
+	Iris={"130E22","231937","40315F","8052D2","D1AAFF","FAF3FF"},
+	Lagoon={"07171F","102B35","1D4653","0E897F","70F3D0","F0FFFD"},
 	Blue={"031125","082449","123E72","125BB9","6BE3FF","EFFAFF"},
 	Red={"0C0508","301019","591521","B11D35","FF8590","FFF4F4"},
 	Gummy={"FFF9FE","F4EAF5","E2D9EF","EFA9DB","007368","281B38"},
@@ -91,6 +93,8 @@ return function(screen)
 	local function paint(o)
 		if disposed or not o.Parent then return end
 		if o.Name=="DigitalBee" then o:SetAttribute("BeeTheme",if current=="Custom" then "Standard" else current) return end
+		if o.Name=="BossBadge" or o:FindFirstAncestor("BossBadge") then return end
+		if o.Name=="PaletteSwatch" or o:FindFirstAncestor("PaletteSwatch") then return end
 		if o.Name=="Universe" or o:FindFirstAncestor("Universe") or o:FindFirstAncestor("DigitalBee") then return end
 		if o:FindFirstAncestor("RouteMap") and not (o:IsA("TextButton") and o.ZIndex>=22) then return end
 		local grad,border=o:IsA("UIGradient"),o:IsA("UIStroke")
@@ -201,6 +205,7 @@ return function(screen)
 	screen.Destroying:Once(function() disposed=true stop() motion.SetPalette(nil) end)
 	screen.Destroying:Once(Config.Subscribe("theme",refresh))
 	screen.Destroying:Once(Config.Subscribe("theme_field",refresh))
+	screen.Destroying:Once(Config.Subscribe("color",refresh))
 	screen.DescendantAdded:Connect(function(o) task.defer(safePaint,o) end)
 	refresh()
 	return refresh

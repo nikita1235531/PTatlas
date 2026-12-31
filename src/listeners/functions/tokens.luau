@@ -136,10 +136,7 @@ const function on_event(name: string, t: unknown): ...unknown
 
 		if token then
 			token.Collected = true
-			local loot=Session.Stats.Loot or {}
-			Session.Stats.Loot=loot
-			local kind=token.PriorityName or "Token"
-			loot[kind]=(loot[kind] or 0)+1
+			Session.Collect(token,os.time())
 			if StateConfig.autofarm and token.Field and token.Field == State.FieldName then
 				Analytics.Token(os.time(), token.Field, true)
 			end

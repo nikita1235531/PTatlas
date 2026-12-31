@@ -3,7 +3,9 @@ local Order = require("@s/features/order")
 local Catalog = require("@s/utils/constants/priority_tokens")
 local Utils = require("@s/library/utils")
 local Prefs = require("@s/library/preferences")
-local Input = require("@s/services").UserInputService
+local ROW_STEP = 35
+local Services = require("@s/services")
+local Input = Services.UserInputService
 
 return function(ui, folder, tokens)
 	local cfg = Config.State
@@ -25,9 +27,90 @@ return function(ui, folder, tokens)
 		if callback then b.Activated:Connect(callback) end
 		return b
 	end
-	local dragging
+	local cancelDrag
+	local function begin(input, rows, index, move)
+		local touch = input.UserInputType == Enum.UserInputType.Touch
+		if cancelDrag or (not touch and input.UserInputType ~= Enum.UserInputType.MouseButton1) then return end
+		local frame = rows[index]
+		local scale = frame.AbsoluteSize.Y / 30
+		if scale <= 0 or #rows < 2 then return end
+		-- Keep the rest of the row free for touch scrolling.
+		if touch and input.Position.X - frame.AbsolutePosition.X > 36 * scale then return end
+		local page = host:FindFirstAncestorWhichIsA("ScrollingFrame")
+		local startY, hostY = input.Position.Y, host.AbsolutePosition.Y
+		local y, target, active = startY, index, false
+		local startOffset = frame.Position.Y.Offset
+		local z, color = frame.ZIndex, frame.BackgroundColor3
+		local listeners = {}
+		local function layout(to)
+			for i, row in rows do
+				local slot = i
+				if i > index and i <= to then slot -= 1 end
+				if i < index and i >= to then slot += 1 end
+				row.Position = UDim2.fromOffset(0, startOffset + (slot - index) * ROW_STEP)
+			end
+		end
+		local function update(dt)
+			local delta = y - startY
+			if not active then
+				if math.abs(delta) < 4 then return end
+				active = true
+				frame.ZIndex = z + 2
+				frame.BackgroundColor3 = Utils.ObjectLightColor
+			end
+			local center = hostY + startOffset * scale + 15 * scale + delta
+			if page and dt > 0 then
+				local top, height = page.AbsolutePosition.Y, page.AbsoluteWindowSize.Y
+				local edge = math.min(32, height / 3)
+				if edge > 0 then
+					local speed = math.clamp((center - top - height + edge) / edge, 0, 1)
+						- math.clamp((top + edge - center) / edge, 0, 1)
+					if speed ~= 0 then
+						local pos = page.CanvasPosition
+						local limit = math.max(0, page.AbsoluteCanvasSize.Y - height)
+						page.CanvasPosition = Vector2.new(pos.X, math.clamp(pos.Y + speed * 420 * math.min(dt, 0.05), 0, limit))
+					end
+				end
+			end
+			local offset = math.clamp((delta + hostY - host.AbsolutePosition.Y) / scale,
+				(1 - index) * ROW_STEP, (#rows - index) * ROW_STEP)
+			local slot = index + math.round(offset / ROW_STEP)
+			if slot ~= target then
+				target = slot
+				layout(target)
+			end
+			frame.Position = UDim2.fromOffset(0, startOffset + offset)
+		end
+		local function finish(commit)
+			for _, conn in listeners do conn:Disconnect() end
+			cancelDrag = nil
+			if active and frame.Parent then
+				frame.ZIndex, frame.BackgroundColor3 = z, color
+				layout(if commit then target else index)
+				if commit then move(index, target) end
+			end
+		end
+		cancelDrag = function() finish(false) end
+		listeners[1] = Input.InputChanged:Connect(function(event)
+			if (touch and event == input) or (not touch and event.UserInputType == Enum.UserInputType.MouseMovement) then
+				y = event.Position.Y
+			end
+		end)
+		listeners[2] = Input.InputEnded:Connect(function(event)
+			if (touch and event == input) or (not touch and event.UserInputType == Enum.UserInputType.MouseButton1) then
+				y = event.Position.Y
+				update(0)
+				finish(event.UserInputState ~= Enum.UserInputState.Cancel)
+			end
+		end)
+		listeners[3] = Input.WindowFocusReleased:Connect(cancelDrag)
+		listeners[4] = Services.RunService.RenderStepped:Connect(function(dt)
+			if not host.Parent or (page and not page.Visible) then finish(false) else update(dt) end
+		end)
+	end
+	host.Destroying:Once(function() if cancelDrag then cancelDrag() end end)
 	local function refresh()
-		dragging = nil
+		if cancelDrag then cancelDrag() end
 		host:ClearAllChildren()
 		local list = if tokens then Order.Tokens(cfg) else Order.Farm(cfg.farm_order)
 		local visible, icons = {}, {}
@@ -38,13 +121,13 @@ return function(ui, folder, tokens)
 		local y = 0
 		local function row()
 			local frame = Instance.new("Frame")
-			frame.Size = UDim2.new(1, 0, 0, 26)
+			frame.Size = UDim2.new(1, 0, 0, 30)
 			frame.Position = UDim2.fromOffset(0, y)
 			frame.BorderSizePixel = 0
 			frame.BackgroundColor3 = Utils.ObjectColor
-			Utils.AddCorner(frame, 6)
+			Utils.AddCorner(frame, 8)
 			frame.Parent = host
-			y += 30
+			y += ROW_STEP
 			return frame
 		end
 		if tokens then
@@ -66,7 +149,7 @@ return function(ui, folder, tokens)
 			for i = 1, math.min(3, #visible) do
 				local icon = Instance.new("ImageLabel")
 				icon.Size = UDim2.fromOffset(18, 18)
-				icon.Position = UDim2.new(1, -87 - 17 * i, 0, 4)
+				icon.Position = UDim2.new(1, -87 - 17 * i, 0, 6)
 				icon.BackgroundTransparency = 1
 				icon.Image = icons[visible[i]] or ""
 				icon.Parent = add
@@ -78,27 +161,33 @@ return function(ui, folder, tokens)
 			table.insert(list, b, table.remove(list, a))
 			Config.Set(id, table.concat(list, "|"))
 		end
+		local rows = {}
 		for i, k in visible do
 			local frame = row()
+			rows[i] = frame
 			local handle = button(frame, "⠿ " .. i, 0, 36)
-			handle.TextColor3 = Utils.Ice
-			handle.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					frame.BackgroundColor3 = Utils.ObjectLightColor
-					dragging = { input, frame, function(delta) move(i, math.clamp(i + math.round(delta / 30), 1, #visible)) end, input.Position.Y }
-				end
-			end)
+			handle.TextColor3 = if i == 1 then Utils.Ice else Utils.Lilac
+			if i == 1 then Utils.AddBorder(frame, Utils.Ice).Transparency = 0.62 end
 			if tokens then
 				local icon = Instance.new("ImageLabel")
 				icon.Size = UDim2.fromOffset(19, 19)
-				icon.Position = UDim2.fromOffset(36, 3)
+				icon.Position = UDim2.fromOffset(36, 5)
 				icon.BackgroundTransparency = 1
 				icon.Image = icons[k] or ("rbxassetid://" .. (k:match("^#(%d+)$") or "0"))
 				icon.Parent = frame
+			elseif k=="bubbles" then
+				local orb=require("@s/library/features/field_icons").Bubble(frame,false)
+				orb.Size=UDim2.fromOffset(14,14)
+				orb.Position=UDim2.fromOffset(45,15)
 			end
 			local right = if tokens then -72 else -48
-			local x = if tokens then 59 else 38
+			local x = if tokens or k=="bubbles" then 59 else 38
 			button(frame, if tokens then k else Prefs.Text(Order.Names[k]), x, right - x).TextXAlignment = Enum.TextXAlignment.Left
+			local hit = button(frame, "", 0, right)
+			hit.Name = "DragRow"
+			hit.AutoButtonColor = false
+			hit.ZIndex = 2
+			hit.InputBegan:Connect(function(input) begin(input, rows, i, move) end)
 			if i > 1 then button(frame, "↑", right, 24, function() move(i, i-1) end) end
 			if i < #visible then button(frame, "↓", right + 24, 24, function() move(i, i+1) end) end
 			if tokens then
@@ -117,15 +206,6 @@ return function(ui, folder, tokens)
 		host.Size = UDim2.new(1, -11, 0, y)
 		folder.SetChildHeight(host, y)
 	end
-	local release = Input.InputEnded:Connect(function(input)
-		local drag = dragging
-		if drag and (input == drag[1] or input.UserInputType == Enum.UserInputType.MouseButton1) then
-			dragging = nil
-			drag[2].BackgroundColor3 = Utils.ObjectColor
-			drag[3](input.Position.Y - drag[4])
-		end
-	end)
-	host.Destroying:Once(function() release:Disconnect() end)
 	local pending = false
 	local function queue()
 		if pending then return end

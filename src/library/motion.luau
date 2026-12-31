@@ -69,15 +69,15 @@ end
 const function button(target: GuiButton)
 	target.AutoButtonColor = false
 	target.ClipsDescendants = true
-	const ring = Utils.AddBorder(target, Color3.fromRGB(235, 235, 235))
-	ring.Transparency = 1
+	const ring = Utils.AddBorder(target, Utils.Lilac)
+	ring.Transparency = 0.87
 	target.MouseEnter:Connect(function()
 		if target.Interactable then
 			play(ring, Utils.Tween12, { Transparency = 0.56 })
 		end
 	end)
 	target.MouseLeave:Connect(function()
-		play(ring, Utils.Tween16, { Transparency = 1 })
+		play(ring, Utils.Tween16, { Transparency = 0.87 })
 	end)
 
 	target.Activated:Connect(function(input: InputObject?)
