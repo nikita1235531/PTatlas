@@ -175,9 +175,13 @@ return function(ui, folder, tokens)
 				icon.BackgroundTransparency = 1
 				icon.Image = icons[k] or ("rbxassetid://" .. (k:match("^#(%d+)$") or "0"))
 				icon.Parent = frame
+			elseif k=="bubbles" then
+				local orb=require("@s/library/features/field_icons").Bubble(frame,false)
+				orb.Size=UDim2.fromOffset(14,14)
+				orb.Position=UDim2.fromOffset(45,15)
 			end
 			local right = if tokens then -72 else -48
-			local x = if tokens then 59 else 38
+			local x = if tokens or k=="bubbles" then 59 else 38
 			button(frame, if tokens then k else Prefs.Text(Order.Names[k]), x, right - x).TextXAlignment = Enum.TextXAlignment.Left
 			local hit = button(frame, "", 0, right)
 			hit.Name = "DragRow"

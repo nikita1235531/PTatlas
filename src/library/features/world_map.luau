@@ -2,6 +2,7 @@
 local K = require("@s/library/features/panel_kit")
 local T = K.T
 local U = require("@s/library/utils")
+local Art = require("@s/library/features/field_icons")
 local Icons = require("@s/library/icons")
 local Data = require("@s/library/features/insight_data")
 local State = require("@s/state")
@@ -160,7 +161,7 @@ return function(ui,tab)
 		actors=list
 		if not list[focus] then focus=nil end
 	end
-	local function createMarker(id)
+	local function createMarker(id,kind)
 		local b=Instance.new("TextButton")
 		b.Name="MapMarker"
 		b.AnchorPoint=Vector2.new(0.5,0.5)
@@ -171,19 +172,24 @@ return function(ui,tab)
 		b.BorderSizePixel=0
 		U.AddCorner(b,12)
 		local edge=U.AddBorder(b,U.Ice)
-		local art=Instance.new("ImageLabel")
-		art.BackgroundTransparency=1
-		art.Position=UDim2.fromOffset(2,2)
-		art.Size=UDim2.new(1,-4,1,-4)
-		art.ScaleType=Enum.ScaleType.Fit
-		art.Parent=b
+		local art,pot
+		if kind==3 then
+			pot=Art.Planter(b)
+		else
+			art=Instance.new("ImageLabel")
+			art.BackgroundTransparency=1
+			art.Position=UDim2.fromOffset(2,2)
+			art.Size=UDim2.new(1,-4,1,-4)
+			art.ScaleType=Enum.ScaleType.Fit
+			art.Parent=b
+		end
 		b.Activated:Connect(function()
 			follow=false
 			if focus==id then focus=nil zoom=1 else focus=id zoom=math.max(zoom,2.4) end
 			redraw()
 		end)
 		b.Parent=canvas
-		markers[id]={button=b,edge=edge,art=art}
+		markers[id]={button=b,edge=edge,art=art,pot=pot}
 		return markers[id]
 	end
 	local function render()
@@ -226,7 +232,7 @@ return function(ui,tab)
 			if not actors[id] then m.button:Destroy() markers[id]=nil end
 		end
 		for id,a in actors do
-			local m=markers[id] or createMarker(id)
+			local m=markers[id] or createMarker(id,a.kind)
 			local b=m.button
 			local x,y=Data.Project(camera.CFrame:PointToObjectSpace(a.pos),w,h,camera.FieldOfView)
 			b.Visible=x~=nil and layers[a.kind]~=false
@@ -240,8 +246,12 @@ return function(ui,tab)
 			b.TextColor3=colors[a.kind] or U.Text
 			m.edge.Color=colors[a.kind] or U.Line
 			m.edge.Thickness=if a==target then 2 else 1
+			if m.pot then
+				m.pot(a.icon)
+				continue
+			end
 			m.art.Image=a.icon or ""
-			b.Text=if a.icon and m.art.IsLoaded then "" elseif field then a.label:sub(1,1) else ({"•","!","P","◆"})[a.kind]
+			b.Text=if a.icon and m.art.IsLoaded then "" elseif field then a.label:sub(1,1) else ({"•","!","","◆"})[a.kind]
 		end
 	end
 	redraw=K.Bind(ui,page,render,0.22)

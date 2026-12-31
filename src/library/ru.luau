@@ -602,6 +602,7 @@ const labels: { [string]: string } = {
 	["Standard restores original graphics"] = "Standard возвращает графику",
 	["Token"] = "Токен",
 	["Bubble"] = "Пузырь",
+	["Golden Bubble"] = "Золотой пузырь",
 	["Flame"] = "Огонь",
 	["Detour"] = "Обход",
 	["points"] = "точ.",

@@ -170,7 +170,11 @@ end
 return function(ui: Types.UI, title: string, icon: string?, use_right: boolean?, use_nav_bar: boolean?)
 	const button = clone_tab_button()
 	Prefs.Bind(button.TextLabel, title)
-	button.ImageLabel.Image = icon or ""
+	if title == "Planters" then
+		require("@s/library/features/field_icons").Sprout(button.ImageLabel)
+	else
+		button.ImageLabel.Image = icon or ""
+	end
 	if title == "Farming" or title == "Webhook" then
 		const section = Instance.new("TextLabel")
 		section.BackgroundTransparency = 1
