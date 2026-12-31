@@ -310,19 +310,116 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		tint(bar, if i == 30 then "FF94F3" else "96EDFF", if i == 30 then "EE39CC" else "375AFF", true)
 		columns[i] = bar
 	end
-	text(graph, "2 min per bar", 12, 104, 127, 10)
-	const latest = text(graph, "Now", 0, 104, 70, 10)
+	const hint = text(graph, "2 min per bar", 12, 104, 127, 10)
+	const latest = text(graph, "Details  +", 0, 104, 70, 10, true)
 	latest.Position = UDim2.new(1, -82, 0, 104)
 	latest.TextXAlignment = Enum.TextXAlignment.Right
-	Metrics.Bind(graph, function(values)
-		const high = math.max(table.unpack(values))
+	local expanded = false
+	local samples = table.create(30, 0)
+	local elapsed, selected = 0, 0
+	const details = block(graph, WHITE, 0)
+	details.BackgroundTransparency = 1
+	details.Size = UDim2.fromScale(1, 1)
+	details.Visible = false
+	const function metric(key: string, side: number)
+		const title = text(details, key, 0, 37, 0, 10)
+		const value = text(details, "—", 0, 52, 0, 16, true)
+		title.Position = UDim2.new(side, 12, 0, 37)
+		value.Position = UDim2.new(side, 12, 0, 52)
+		title.Size = UDim2.new(0.5, -18, 0, 15)
+		value.Size = UDim2.new(0.5, -18, 0, 21)
+		return value
+	end
+	const total = metric("Chart total", 0)
+	const maximum = metric("Peak per 2 min", 0.5)
+	const interval = text(details, "—", 12, 233, 0, 11)
+	interval.Name = "HoneyInterval"
+	interval.Size = UDim2.new(1, -24, 0, 16)
+	const amount = text(details, "—", 12, 251, 0, 16, true)
+	amount.Name = "HoneyAmount"
+	amount.Size = UDim2.new(1, -24, 0, 21)
+	const rule = block(details, WHITE, 0)
+	rule.BackgroundTransparency = 0.86
+	rule.Position = UDim2.fromOffset(12, 225)
+	rule.Size = UDim2.new(1, -24, 0, 1)
+	const axis = {}
+	for i = 0, 2 do
+		const tick = text(details, "—", 0, 202, 62, 10)
+		tick.Position = UDim2.new(i/2, 12-43*i, 0, 202)
+		tick.TextXAlignment = if i==0 then Enum.TextXAlignment.Left elseif i==1 then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
+		axis[i+1] = tick
+	end
+	const function stamp(seconds: number)
+		return string.format("%02d:%02d:%02d", math.floor(seconds/3600), math.floor(seconds/60)%60, math.floor(seconds)%60)
+	end
+	const marker = block(plot, WHITE, 3)
+	marker.BackgroundTransparency = 0.88
+	marker.Size = UDim2.fromScale(1/30, 1)
+	marker.Visible = false
+	const function inspect(i: number)
+		const start = (math.floor(elapsed/120) + i - 30)*120
+		if start < 0 then return end
+		if selected > 0 then columns[selected].BackgroundTransparency = 0.35 end
+		selected = i
+		marker.Position = UDim2.fromScale((i-1)/30, 0)
+		columns[i].BackgroundTransparency = 0
+		interval.Text = Prefs.Text("Session time") .. "   " .. stamp(start) .. " – " .. stamp(math.min(elapsed, start+120))
+		amount.Text = "+" .. string.format("%.0f", samples[i]) .. "  " .. Prefs.Text("Honey")
+	end
+	const function hit(parent: Instance, name: string)
+		const button = Instance.new("TextButton")
+		button.Name = name
+		button.Text = ""
+		button.BackgroundTransparency = 1
+		button.Size = UDim2.fromScale(1, 1)
+		button.ZIndex = 3
+		button.Parent = parent
+		return button
+	end
+	const expand = hit(graph, "ExpandHoney")
+	local toggle: () -> ()
+	const close = action(details, "×", 0, 5, 32, function() toggle() end)
+	close.Name = "CloseHoney"
+	close.Position = UDim2.new(1, -44, 0, 5)
+	const targets = block(details, WHITE, 0)
+	targets.BackgroundTransparency = 1
+	targets.Position = UDim2.fromOffset(12, 80)
+	targets.Size = UDim2.new(1, -24, 0, 122)
+	for i = 1, 30 do
+		const target = hit(targets, "Bucket" .. i)
+		target.Position = UDim2.fromScale((i-1)/30, 0)
+		target.Size = UDim2.fromScale(1/30, 1)
+		target.MouseEnter:Connect(function() inspect(i) end)
+		target.Activated:Connect(function() inspect(i) end)
+	end
+	const function draw()
+		const high = math.max(table.unpack(samples))
 		peak.Text = "↑ " .. FormatNum(high)
-		for i, value in values do
-			const h = math.max(1, math.round(65 * value / math.max(1, high)))
+		local sum = 0
+		for i, value in samples do
+			sum += value
+			const h = math.max(1, math.round((if expanded then 112 else 65) * value / math.max(1, high)))
 			if columns[i].Size.Y.Offset ~= h then
 				Motion.Play(columns[i], FILL, {Size = UDim2.new(1/30, -2, 0, h)})
 			end
 		end
+		if not expanded then return end
+		total.Text = FormatNum(sum)
+		maximum.Text = FormatNum(high)
+		const base = math.floor(elapsed/120)*120
+		axis[1].Text = if base >= 3480 then stamp(base-3480) else ""
+		axis[2].Text = if base >= 1680 then stamp(base-1680) else ""
+		axis[3].Text = stamp(elapsed)
+		inspect(if selected > 0 then selected else 30)
+	end
+	Metrics.Bind(graph, function(values, _, _, _, seconds)
+		const shift = math.floor(seconds/120) - math.floor(elapsed/120)
+		if selected < 30 and selected > 0 and shift ~= 0 then
+			columns[selected].BackgroundTransparency = 0.35
+			selected = if shift < 0 then 0 else math.max(0, selected-shift)
+		end
+		samples, elapsed = values, seconds
+		draw()
 	end)
 	index("Honey · 60 min", graph, "Section")
 
@@ -401,10 +498,12 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		reset.Size = UDim2.fromOffset(dims.ResetWidth, 24)
 		graphTitle.Size = UDim2.fromOffset(dims.ChartTitle, 17)
 		const wide, height = dims.Wide, dims.Height
-		const body = height + 10
+		const origin = height + 10
+		const body = origin + (if wide and expanded then 292 else 0)
 		const left, right = dims.Left, dims.Right
 		const top = if wide then body else body + 290
-		root.Size = UDim2.new(1, 0, 0, top + 280)
+		const below = if not expanded then top+136 elseif wide then body else top+292
+		root.Size = UDim2.new(1, 0, 0, math.max(body+280, below+144))
 		hero.Size = UDim2.new(1, 0, 0, height)
 		mark.Size = UDim2.fromOffset(dims.BeeWidth, dims.BeeHeight)
 		mark.Position = UDim2.new(1, -8 - dims.BeeWidth / 2, 0, dims.BeeY)
@@ -420,16 +519,32 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		bosses.Size = UDim2.fromOffset(left, 122)
 		pots.Position = UDim2.fromOffset(0, body + 198)
 		pots.Size = UDim2.fromOffset(left, 82)
-		graph.Position = UDim2.fromOffset(right, top)
-		graph.Size = UDim2.new(1, -right, 0, 126)
-		favorites.Position = UDim2.fromOffset(right, top + 136)
+		graph.Position = if expanded then UDim2.fromOffset(0, if wide then origin else top) else UDim2.fromOffset(right, top)
+		graph.Size = if expanded then UDim2.new(1, 0, 0, 282) else UDim2.new(1, -right, 0, 126)
+		favorites.Position = UDim2.fromOffset(right, below)
 		favorites.Size = UDim2.new(1, -right, 0, 110)
 		const half = math.floor((width - right - 8) / 2)
-		copy_link.Position = UDim2.fromOffset(right, top + 256)
-		copy_discord.Position = UDim2.fromOffset(right + half + 8, top + 256)
+		copy_link.Position = UDim2.fromOffset(right, below + 120)
+		copy_discord.Position = UDim2.fromOffset(right + half + 8, below + 120)
 		copy_link.Size = UDim2.fromOffset(half, 24)
 		copy_discord.Size = copy_link.Size
 	end
+	toggle = function()
+		expanded = not expanded
+		marker.Visible = expanded
+		expand.Visible, details.Visible = not expanded, expanded
+		hint.Visible, latest.Visible, peak.Visible = not expanded, not expanded, not expanded
+		plot.Position = UDim2.fromOffset(12, if expanded then 84 else 33)
+		plot.Size = UDim2.new(1, -24, 0, if expanded then 112 else 65)
+		selected = 0
+		for i, bar in columns do
+			bar.BackgroundTransparency = if expanded then 0.35 elseif i==30 then 0 else 0.26
+		end
+		lastWidth = 0
+		layout()
+		draw()
+	end
+	expand.Activated:Connect(toggle)
 	const function enter()
 		if not page.Visible then return end
 		layout()
