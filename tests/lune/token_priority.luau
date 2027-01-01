@@ -170,3 +170,16 @@ local imported={priority_tokens={["Smile Token"]=true,["#8054996680"]=true},toke
 catalog.Migrate(imported)
 assert(imported.priority_tokens[catalog.Identify("5877939956")] and imported.priority_tokens["Smooth Dice"])
 assert(imported.token_order==catalog.Identify("5877939956").."|Smooth Dice")
+local screenshot = {
+ ["1442764904"]="Buzz Bomb+", ["15460484620"]="Blowing Leaf (Sticker)", ["1671281844"]="Scratch",
+ ["1753904608"]="Tabby Love", ["2305425690"]="Puppy Love", ["2319100769"]="Fetch",
+ ["2863122826"]="Micro-Converter", ["3080529618"]="Jelly Bean", ["3080740120"]="Jelly Beans",
+ ["6077147370"]="Warm Scarf", ["6077155760"]="Snowglobe", ["6077287882"]="Beesmas Top",
+ ["8277778300"]="Soft Wax", ["8277901755"]="Honeysuckle",
+}
+for id,expected in screenshot do
+ assert(catalog.Discover("rbxassetid://"..id)==expected)
+ local old={priority_tokens={["#"..id]=true},token_order="#"..id}
+ catalog.Migrate(old)
+ assert(old.priority_tokens[expected] and old.token_order==expected)
+end

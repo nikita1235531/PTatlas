@@ -63,7 +63,11 @@ local function initialize()
 	Library:Load(ConfigSchema)
 	LibraryConfigActions(Library)
 	require("@s/library/features/studio")(Library)
+	require("@s/library/features/palette_editor")(Library)
 	require("@s/library/features/dashboard")(Library)
+	local book=require("@s/library/features/wrapped")(Library)
+	require("@s/library/features/cosmetics")(Library,book)
+	require("@s/library/features/doctor")(Library)
 	return Library
 end
 

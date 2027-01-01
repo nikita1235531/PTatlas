@@ -68,6 +68,22 @@ return function(
 	const initial_color = if ok then parsed_color else Utils.MainColor()
 
 	const instance = CreateButton(parent, title)
+	const swatch=Instance.new("Frame")
+	swatch.Name="PaletteSwatch"
+	swatch.Size=UDim2.fromOffset(15,15)
+	swatch.BorderSizePixel=0
+	swatch.BackgroundColor3=initial_color
+	Utils.AddCorner(swatch,4)
+	Utils.AddBorder(swatch,Utils.Line)
+	swatch.Parent=instance
+	local limit=instance:FindFirstChildOfClass("UISizeConstraint")
+	if limit then limit.MaxSize=Vector2.new(1024,28) end
+	local padding=Instance.new("UIPadding")
+	padding.PaddingRight=UDim.new(0,5)
+	padding.PaddingLeft=UDim.new(0,26)
+	padding.Parent=instance
+	swatch.Position=UDim2.new(0,-19,.5,-7)
+	instance.TextXAlignment=Enum.TextXAlignment.Left
 	ShowIf.Bind(instance, options and options.ShowIf)
 
 	local update_from_hsv: ((number, number, number, boolean?) -> ())?
@@ -185,6 +201,7 @@ return function(
 			end
 
 			const hex = `#{color:ToHex()}`
+			swatch.BackgroundColor3=color
 			hex_update(hex)
 			rgb_update(format_rgb(color))
 
@@ -209,7 +226,8 @@ return function(
 
 		reset_btn.Activated:Connect(function()
 			if update_from_hsv then
-				const h, s, v = ORIGINAL:ToHSV()
+				local valid,default=pcall(Color3.fromHex,Config.Defaults[id])
+				const h, s, v = (if valid then default else ORIGINAL):ToHSV()
 				update_from_hsv(h, s, v, true)
 			end
 		end)
@@ -221,6 +239,7 @@ return function(
 
 			if ok and parsed_color:ToHex() ~= current_color:ToHex() then
 				current_color = parsed_color
+				swatch.BackgroundColor3=parsed_color
 				current_h, current_s, current_v = parsed_color:ToHSV()
 
 				if update_from_hsv then

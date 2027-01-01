@@ -142,6 +142,7 @@ const function on_event(name: string, t: unknown): ...unknown
 		if token then
 			token.Collected = true
 			Session.Collect(token,os.time())
+			if State.WrappedPickup then State.WrappedPickup(token) end
 			if StateConfig.autofarm and token.Field and token.Field == State.FieldName then
 				Analytics.Token(os.time(), token.Field, true)
 			end

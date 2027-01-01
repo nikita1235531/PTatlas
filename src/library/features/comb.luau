@@ -65,8 +65,8 @@ return function(root,selectCell,redraw)
 		local photo=Instance.new("ImageLabel")
 		photo.Name="BeePortrait"
 		photo.BackgroundTransparency=1
-		photo.Position=UDim2.fromScale(.19,.13)
-		photo.Size=UDim2.fromScale(.62,.62)
+		photo.Position=UDim2.fromScale(.10,.04)
+		photo.Size=UDim2.fromScale(.80,.72)
 		photo.ScaleType=Enum.ScaleType.Fit
 		photo.Parent=b
 		local portrait=Bee.Bind(photo)
@@ -141,7 +141,7 @@ return function(root,selectCell,redraw)
 			local color=if on then Color3.fromHex("6265AA") elseif c.gifted then Color3.fromHex("735431") elseif c.mutation~="" then Color3.fromHex("473967") else Color3.fromHex("233855")
 			for _,p in slot.pieces do p.BackgroundColor3=color end
 			for _,p in slot.outline do p.Visible=c.gifted==true end
-			slot.portrait(c.key,id)
+			slot.portrait(c.key,id,c.gifted)
 			if slot.key~=c.key then
 				slot.key=c.key
 				slot.scale.Scale=.76

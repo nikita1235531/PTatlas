@@ -1,5 +1,6 @@
--- Use a game-provided portrait when one is exposed by name. Keep the drawn
--- badge visible until it loads, including on clients with restricted assets.
+-- Prefer the bundled BSS render. Restricted clients can still use the
+-- live game portrait or the original offline badge.
+local picture=require("@s/library/elements/bss_icons")
 local embedded = require("@s/library/elements/embedded_texture")
 local bind = embedded(
 	require("@s/library/elements/boss_badges"), "atlas/universe-boss-badges.png"
@@ -164,6 +165,7 @@ return function(parent, index, x, y)
 		return icon
 	end
 	local badge = layer()
+	if picture(badge,names[index][1]) then slot.Parent=parent return slot end
 	badge.ImageRectOffset = Vector2.new((index-1)*64,0)
 	badge.ImageRectSize = Vector2.new(64,64)
 	local fallback = badge

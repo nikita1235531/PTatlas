@@ -232,7 +232,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
                         row.Parent = folder.Box
                     elseif item.ID and item.ID:match("^planter_growth_%d+$") then
 						require("@s/library/features/planter_row")(folder.Box, item.ID)
-					elseif item.ID == "gift_list" or (item.ID and item.ID:match("^diag_row_%d+$")) then
+					elseif item.ID == "gift_list" or (item.ID and (item.ID:match("^diag_row_%d+$") or item.ID:match("^doctor_") or item.ID=="wrapped_status")) then
 						local label = CreateLabel(folder.Box, "")
 						label.TextWrapped = true
 						label.TextTruncate = Enum.TextTruncate.None

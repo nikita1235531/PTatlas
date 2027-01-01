@@ -311,6 +311,7 @@ end
 load("features/panel_kit")
 modules["@s/features/ai/analytics"]=require("../../src/features/ai/analytics")
 modules["@s/features/ai/hive_advice"]=require("../../src/features/ai/hive_advice")
+modules["@s/library/elements/bss_icons"]=function() return false end
 load("features/bee_portraits")
 load("features/comb")
 local panels=load("features/insights")

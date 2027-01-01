@@ -1,6 +1,7 @@
 -- Share the token names and icon IDs already shipped with the two selectors.
 const names: { [string]: string } = {}
 const choices: { { Name: string, Icon: string } } = {}
+local listed = {}
 
 const function add(name: string, icon: string)
 	const id = icon:match("%d+")
@@ -9,6 +10,8 @@ const function add(name: string, icon: string)
 		return
 	end
 	names[id] = name
+	if listed[name] then return end
+	listed[name]=true
 	table.insert(choices, { Name = name, Icon = "rbxassetid://" .. id })
 end
 
@@ -59,11 +62,31 @@ for _, token in require("@s/utils/constants/priority_items") do
 		if canonical ~= token.Name then imported[token.Name] = canonical end
 	end
 end
+-- Supplement the selector with names from the installed game without
+-- expanding the priority menu to hundreds of sticker variants.
+local runtime={}
+if game then
+	local rs=game:GetService("ReplicatedStorage")
+	for _,path in {{"EggTypes"},{"Beequips","BeequipTypes"},{"Stickers","StickerTypes"}} do
+		pcall(function()
+			local node=rs
+			for _,child in path do node=node:FindFirstChild(child) end
+			local db=require(node)
+			local items=db.Types or db.GetTypes()
+			for key,item in items do
+				if type(item)~="table" or type(key)~="string" then continue end
+				local id=tostring(item.Icon or item.Image or ""):match("%d+")
+				if not id or id=="0" or id=="1471846464" or id=="1471882621" or id=="2594434716" then continue end
+				if not names[id] then runtime[id]=item.DisplayName or key:gsub("(%l)(%u)","%1 %2") end
+			end
+		end)
+	end
+end
 local function discover(icon: string): string?
 	local id = icon:match("%d+")
 	if not id then return nil end
-	if not names[id] and #choices < 512 then add("#" .. id, id) end
-	return names[id]
+	if not names[id] and #choices < 512 then add(runtime[id] or "#" .. id, id) end
+	return names[id] or runtime[id]
 end
 table.sort(choices, function(a, b)
 	return a.Name < b.Name

@@ -154,7 +154,8 @@ return function(main: Frame, apply: () -> ())
 	for i, id in {"rail","farm_hud","reduce_motion","sky"} do
 		const b = button(body,id,16,184+(i-1)*34,260,30,function()
 			if id == "sky" then
-				extra.sky = extra.sky == false
+				extra.sky = not (cfg.fx_space or extra.sky ~= false)
+				if not extra.sky and cfg.fx_space then Config.Set("fx_space",false) end
 				update()
 			elseif id == "rail" then
 				extra.rail = extra.rail ~= true
@@ -206,7 +207,7 @@ return function(main: Frame, apply: () -> ())
 			style(b,selected)
 		end
 		const names = if en then {"Compact sidebar","Farm HUD","Animations","Live background"} else {"Компактное меню","HUD фарма","Анимации","Живой фон"}
-		const flags = {extra.rail == true,cfg.farm_hud == true,cfg.reduce_motion ~= true,extra.sky ~= false}
+		const flags = {extra.rail == true,cfg.farm_hud == true,cfg.reduce_motion ~= true,cfg.fx_space or extra.sky ~= false}
 		for i, pair in rows do
 			pair[1].Text = names[i]
 			pair[2].Text = Prefs.Text(if flags[i] then "On" else "Off")

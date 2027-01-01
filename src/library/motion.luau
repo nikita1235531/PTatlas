@@ -32,8 +32,16 @@ const function reveal(stage: Frame, horizontal: boolean?)
 		return
 	end
 
-	stage.Position = if horizontal then UDim2.fromOffset(10, 0) else UDim2.fromOffset(0, 9)
-	play(stage, ENTER, { Position = UDim2.new() })
+	local cfg = Config.State
+	local distance = cfg.fx_distance or 10
+	local direction = cfg.fx_direction or "Auto"
+	if direction == "Auto" then direction = if horizontal then "Right" else "Down" end
+	local x = if direction=="Left" then -distance elseif direction=="Right" then distance else 0
+	local y = if direction=="Up" then -distance elseif direction=="Down" then distance else 0
+	local easing = ({Quart=Enum.EasingStyle.Quart,Sine=Enum.EasingStyle.Sine,Back=Enum.EasingStyle.Back,Linear=Enum.EasingStyle.Linear})[cfg.fx_curve] or Enum.EasingStyle.Quart
+	local timing = TweenInfo.new(math.clamp(cfg.fx_duration or 210,60,900)/1000,easing,Enum.EasingDirection.Out)
+	stage.Position = UDim2.fromOffset(x, y)
+	play(stage, timing, { Position = UDim2.new() })
 	if Config.Values.perf_light then return end
 
 	local veil = stage:FindFirstChild("Transition")
@@ -49,8 +57,8 @@ const function reveal(stage: Frame, horizontal: boolean?)
 		veil = frame
 	end
 	if veil:IsA("Frame") then
-		veil.BackgroundTransparency = 0.45
-		play(veil, ENTER, { BackgroundTransparency = 1 })
+		veil.BackgroundTransparency = 1 - math.clamp(cfg.fx_fade or 45,0,100)/100
+		play(veil, timing, { BackgroundTransparency = 1 })
 	end
 end
 

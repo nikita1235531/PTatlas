@@ -1,5 +1,6 @@
--- Read portraits already present in the player's hive or the game catalog.
+-- Prefer the bundled wiki render, then live hive art or the game catalog.
 -- A streamed-out hive can become available later, so misses are never permanent.
+local picture=require("@s/library/elements/bss_icons")
 local Services=require("@s/services")
 local U=require("@s/library/utils")
 local fallbackColors={}
@@ -99,7 +100,7 @@ end
 -- Small winged silhouette while Roblox streams the portrait.
 local function bind(image)
 	image.Name="BeePortrait"
-	local body
+	local body,photo
 	local function piece(x,y,w,h,hex,angle)
 		local f=Instance.new("Frame")
 		f.AnchorPoint=Vector2.new(.5,.5)
@@ -113,7 +114,7 @@ local function bind(image)
 		return f
 	end
 	local function update()
-		local missing=image.Image=="" or not image.IsLoaded
+		local missing=not (photo and photo.Visible) and (image.Image=="" or not image.IsLoaded)
 		if missing and not body then
 			piece(.23,.24,.41,.32,"D8F3FF",32)
 			piece(.77,.24,.41,.32,"D8F3FF",-32)
@@ -122,11 +123,21 @@ local function bind(image)
 			piece(.64,.57,.10,.18,"152039")
 			piece(.50,.75,.18,.06,"152039")
 		end
-		if body then for _,f in image:GetChildren() do f.Visible=missing end end
+		if body then for _,f in image:GetChildren() do if f~=photo and f:IsA("Frame") then f.Visible=missing end end end
 	end
 	image:GetPropertyChangedSignal("IsLoaded"):Connect(update)
-	return function(key,id)
-		local src=resolve(key,id)
+	return function(key,id,isGifted)
+		if not photo then
+			photo=Instance.new("ImageLabel")
+			photo.Name="BSSPortrait"
+			photo.Size=UDim2.fromScale(1,1)
+			photo.ScaleType=Enum.ScaleType.Fit
+			photo.BackgroundTransparency=1
+			photo.Parent=image
+		end
+		local name=species(key)
+		photo.Visible=picture(photo,(if isGifted or key:find("Gifted") then "Gifted" else "")..name)
+		local src=if photo.Visible then "" else resolve(key,id)
 		if image.Image~=src then image.Image=src end
 		update()
 		if body then body.BackgroundColor3=Color3.fromHex(fallbackColors[species(key)] or "FFCD56") end

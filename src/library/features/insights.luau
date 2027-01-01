@@ -217,12 +217,12 @@ return function(ui,tab,kind)
 				for name,n in Session.Stats.Loot or {} do table.insert(kinds,{name,n}) end
 				table.sort(kinds,function(a,b) return if a[2]==b[2] then a[1]<b[1] else a[2]>b[2] end)
 				for _,r in kinds do
-					add(r[1],r[1],"× "..Format(r[2]),catalog[key(r[1])],r[1]:sub(1,1),r[1].."  × "..r[2])
+					add(r[1],Prefs.Text(r[1]),"× "..Format(r[2]),catalog[key(r[1])],r[1]:sub(1,1),r[1].."  × "..r[2])
 				end
 			else
 				for _,r in history do
 					local desc=clock(r.time).."   ·   "..(r.field or "—")
-					local title=r.name.."  ×"..r.count
+					local title=Prefs.Text(r.name).."  ×"..r.count
 					add(r,title,desc,r.icon,r.name:sub(1,1),title.."  ·  "..desc)
 				end
 			end
@@ -306,7 +306,7 @@ return function(ui,tab,kind)
 			item.body.TextColor3=row.color or U.Ice
 			if hive then
 				item.rim.Enabled=row.color~=nil
-				item.portrait(row.icon,row.id)
+				item.portrait(row.icon,row.id,row.color~=nil)
 			else
 				local src=if inventory then texture(row.id) else row.icon or ""
 				if item.icon.Image~=src then item.icon.Image=src end

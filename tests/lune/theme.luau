@@ -92,3 +92,11 @@ local green=pin.TextColor3
 current.color="#ff0000"
 events.theme()
 assert(green~=pin.TextColor3)
+current.paint_enabled=true
+current.paint_button="#ABCD11"
+current.paint_hover="#FF1234"
+current.paint_blend=50
+events.theme()
+assert(pin.BackgroundColor3==C.fromHex("ABCD11"))
+selectTheme("Standard")
+assert(pin.BackgroundColor3==C.fromHex("283E6C"))
