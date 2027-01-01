@@ -76,7 +76,7 @@ return function(ui)
 	P.Save()
 	show(
 		"access",
-		"UNI-" .. (policy.ID or "—") .. "\n" .. policy.countdown(policy.Expires or 0, os.time(), not P.English())
+		"UNI-" .. (policy.ID or "—") .. "\n" .. policy.countdown(policy.Expires or 0, policy.now(), not P.English())
 	)
 	show(
 		"logins",
@@ -102,7 +102,7 @@ return function(ui)
 	local function access()
 		show(
 			"access",
-			"UNI-" .. (policy.ID or "—") .. "\n" .. policy.countdown(policy.Expires or 0, os.time(), not P.English())
+			"UNI-" .. (policy.ID or "—") .. "\n" .. policy.countdown(policy.Expires or 0, policy.now(), not P.English())
 		)
 	end
 	C.OnChange("passport_copy", function()

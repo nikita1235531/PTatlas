@@ -149,8 +149,12 @@ return function(title_text: string): Types.UI
 
 	screen.Destroying:Connect(function()
 		State.Active = false
-		require("@s/movement/pathfinding/route_tween").Cancel()
-		CloseWebsocket()
+		State.Context.Cancelled, State.Context.Cancelled2 = true, true
+		pcall(function() require("@s/movement/pathfinding/route_tween").Cancel() end)
+		if State.Humanoid then
+			pcall(function() State.Humanoid:Move(Vector3.zero, false) end)
+		end
+		pcall(CloseWebsocket)
 
 		Listeners.DisconnectAll()
 		Tasks.CancelAll()
@@ -168,7 +172,7 @@ return function(title_text: string): Types.UI
 		end
 
 		WaitWhile(function()
-			return root.AssemblyLinearVelocity.Magnitude > 0.1
+			return root ~= nil and root.Parent ~= nil and root.AssemblyLinearVelocity.Magnitude > 0.1
 		end, 2)
 
 		for hook in Hooks do

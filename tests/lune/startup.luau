@@ -10,6 +10,7 @@ local screen = {
 	end,
 }
 local mods = {
+	["@s/checks/key_session"] = function() return true end,
 	["@s/checks/key_gate"] = function()
 		return true
 	end,
@@ -89,6 +90,11 @@ supported = true
 fail = true
 assert(not pcall(run) and not globals.loading)
 fail = false
+local active = mods["@s/checks/key_session"]
+mods["@s/checks/key_session"] = function(s) s:Destroy() return false end
+run()
+assert(count == 0 and not globals.atlas and not globals.loading)
+mods["@s/checks/key_session"] = active
 run()
 run()
 assert(count == 2 and not globals.loading)

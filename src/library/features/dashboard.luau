@@ -151,7 +151,7 @@ return function(ui)
 		local timer = screen:FindFirstChild("UniverseKeyCountdown", true)
 		local pending = false
 		local function updateTime()
-			local ms = DateTime.now().UnixTimestampMillis
+			local ms = math.floor(access.now() * 1000)
 			local now = math.floor(ms / 1000)
 			local ru = not Prefs.English()
 			local value = access.countdown(expires, now, ru)

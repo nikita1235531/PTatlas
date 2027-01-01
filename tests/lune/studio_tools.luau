@@ -54,6 +54,7 @@ local C = {
 	end,
 }
 local policy = {
+	now = os.time,
 	Expires = 0,
 	ID = "abcdef123456",
 	countdown = function()

@@ -140,7 +140,7 @@ local function verify(input,userId)
 	local device = if type(entry) == "table" and entry.device ~= nil then binding(key, id) else nil
 	local account = if type(entry)=="table" and entry.account ~= nil then accountCode() else nil
 	if type(entry)=="table" and entry.account ~= nil and not account then return "hash" end
-	local result = policy.check(records, id, hash, os.time(), device, account)
+	local result = policy.check(records, id, hash, policy.now(), device, account)
 	return result, if result == "ok" then records[id].expires else nil
 end
 
@@ -422,7 +422,7 @@ return function(player)
 				policy.Expires = expires
 				policy.Cloud = cloud
 				policy.ID = select(2,policy.parse(value))
-				local info = "Ключ · " .. policy.countdown(expires, os.time(), true)
+				local info = "Ключ · " .. policy.countdown(expires, policy.now(), true)
 				local stored = not remember or pcall(writefile, path, value)
 				status.Text, status.TextColor3 =
 					if stored then info else "Ключ принят, запись в файл не удалась",

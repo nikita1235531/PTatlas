@@ -78,6 +78,9 @@ if not result then
 	return
 end
 local Library = result
+if not require("@s/checks/key_session")(Library.Screen) then
+	return
+end
 
 const ClaimHive = require("@s/checks/hive")
 ClaimHive()

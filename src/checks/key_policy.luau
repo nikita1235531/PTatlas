@@ -1,5 +1,12 @@
 local policy = {}
 
+-- Use the same Unix clock for verification, display and session expiry.
+function policy.now()
+	local ok, stamp = pcall(function() return workspace:GetServerTimeNow() end)
+	if ok and type(stamp)=="number" and stamp>0 and stamp<math.huge then return stamp end
+	return os.time()
+end
+
 function policy.parse(input)
 	-- Mobile text viewers sometimes insert a BOM, a zero-width space or a line wrap.
 	local key = string.lower(input):gsub("\239\187\191", ""):gsub("\226\128\139", ""):gsub("%s+", "")
