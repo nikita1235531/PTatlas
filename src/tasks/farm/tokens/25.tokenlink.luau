@@ -11,7 +11,7 @@ const Bucket = Items.Field
 const TokensIdMap = Items.TokensIdMap
 
 Manager.Add("tokenlink", function(context)
-	if next(Config.priority_tokens) and not Config.smart_link then return true end
+	if next(Config.priority_tokens) and not (Config.ai_enabled and Config.smart_link and not context.Loot) then return true end
 	const field_name = State.FieldName
 	const field = if field_name then Bucket[field_name] else nil
 	const bucket = if field then field.TokenLink else nil

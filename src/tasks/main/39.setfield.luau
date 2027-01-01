@@ -6,10 +6,14 @@ const State = require("@s/state")
 
 local rotate
 Manager.Add("setfield", function()
-	local field = (StateConfig.ai_enabled and (StateConfig.smart_boost and Stats.ActiveBoost or Stats.PlanField or StateConfig.smart_field and Stats.AutoField)) or (StateConfig.progress_fields and select(2,require("@s/features/progression").Plan(State.Bees or 0))) or StateConfig.field
+	local fixed = StateConfig.ai_enabled and (Stats.PlanField or (StateConfig.smart_boost and Stats.ActiveBoost))
+	if StateConfig.ai_enabled and StateConfig.smart_field and not Stats.AutoField and not fixed and not State.Night then
+		return true
+	end
+	local field = fixed or (StateConfig.ai_enabled and StateConfig.smart_field and Stats.AutoField) or (StateConfig.progress_fields and select(2,require("@s/features/progression").Plan(State.Bees or 0))) or StateConfig.field
     if StateConfig.progress_fields and not Field.FieldNames[field] then field=StateConfig.field end
 
-	if StateConfig.field_rotate and not (StateConfig.ai_enabled and (Stats.PlanField or (StateConfig.smart_boost and Stats.ActiveBoost))) then
+	if StateConfig.field_rotate and not fixed then
 		rotate = rotate or require("@s/features/field_rotation").New()
 		local selected = {}
 		for name, enabled in StateConfig.rotation_fields or {} do
@@ -23,7 +27,7 @@ Manager.Add("setfield", function()
 	local usePot=StateConfig.planters_enabled and (
 		StateConfig.planters_method=="Manual" and StateConfig.planters_manual_farm_field
 		or StateConfig.planters_method=="Nectar" and StateConfig.planters_nectar_farm_field)
-	if usePot and not (StateConfig.ai_enabled and (Stats.PlanField or (StateConfig.smart_boost and Stats.ActiveBoost))) then
+	if usePot and not fixed then
 		local atlasManual = StateConfig.atlas_planters and StateConfig.planters_method=="Manual" and not StateConfig.planters_rewards_enabled
 		local best=-1
 		for _,pot in State.MapPots or {} do

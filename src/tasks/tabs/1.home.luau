@@ -74,13 +74,18 @@ local function updateHome()
 	last_honey = current_honey
 
 	const cfg = Config.State
-	local field = if cfg.autofarm and State.Humanoid.Health > 0 then State.FieldName else nil
+	-- Exclude rewards, travel, combat and respawns from learned yields.
+	local live = cfg.autofarm and State.Root and State.Root.Parent and State.Humanoid and State.Humanoid.Health > 0
+	local field = if live then State.FieldName else nil
 	if field and FindField(State.Root.Position) ~= field then
 		field = nil
 	end
-	Controller.Tick(now, field, now - previous, math.max(0, delta), previousField == field and now - previous <= 3)
-	if field then
-		if previousField == field and now - previous <= 3 then
+	local farming = field and State.Task1 and State.Task1.Name == "setfield" and State.Status == "farm"
+		and not State.Context.Loot and not State.Context.Cancelled and not State.Context.Cancelled2
+	local continuous = farming and previousField == field and now > previous and now - previous <= 3
+	Controller.Tick(now, field, now - previous, math.max(0, delta), continuous)
+	if farming then
+		if continuous then
 			if cfg.study_buffs then
 				Supplies.Add(field, now - previous, math.max(0, delta), require("@s/remotes").GetBuffInfo)
 			end

@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -31,7 +32,9 @@ Manager.Add("leaves", function(context)
 	local nearest, nearestd
 
 	for i, data in Bucket do
+		if (data.RetryAfter or 0) > os.clock() then continue end
 		const pos = i.Position
+		if not Inside(context, State, pos) then continue end
 
 		if GetField(pos, data, Bucket, i) ~= field then
 			continue
@@ -60,11 +63,18 @@ Manager.Add("leaves", function(context)
 		return true
 	end
 
+	const entry = Bucket[id]
 	if not FarmParticle(nearest, 4, Bucket, id) then
 		return false
 	end
 
-	while not context.Cancelled and not context.Cancelled2 and id and Bucket[id] do
+	const deadline = os.clock() + 1.5
+	while not context.Cancelled and not context.Cancelled2 and Bucket[id] == entry do
+		if State.Root ~= root or State.Humanoid.Health <= 0 then return false end
+		if os.clock() >= deadline then
+			entry.RetryAfter = os.clock() + 3
+			break
+		end
 		RunService.Heartbeat:Wait()
 	end
 

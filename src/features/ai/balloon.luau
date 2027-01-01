@@ -48,6 +48,16 @@ local function overlap(start, center, size, context)
 			end
 		end
 		if same then
+			-- Recheck actual coverage near tangent circles, even on a
+			-- sub-stud drift where the motion cache is otherwise valid.
+			local coverage = 0
+			for _, data in balloons do
+				local p = data.Body.Position
+				if (cached.pos.X-p.X)^2 + (cached.pos.Z-p.Z)^2 <= 100.001 then coverage += 1 end
+			end
+			same = coverage >= #cached.group
+		end
+		if same then
 			return cached.pos, cached.group
 		end
 	end
@@ -205,7 +215,5 @@ return function(context)
 	if (shadow.X - start.X) ^ 2 + (shadow.Z - start.Z) ^ 2 > 16 then
 		return shadow, shadow, group
 	end
-	if candidate then
-		return shadow, candidate, group
-	end
+	return shadow, candidate or shadow, group
 end

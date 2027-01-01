@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -26,7 +27,7 @@ end
 Manager.Add("dupedbear", function(context)
 	if not next(Bucket) then
 		Manager.EnabledTasks.dupedbear = nil
-		return false
+		return true
 	end
 
 	if not StateConfig.duped_tokens and not QuestTasks.DupedTokens then
@@ -52,6 +53,7 @@ Manager.Add("dupedbear", function(context)
 		end
 
 		const pos = data.Position
+		if not Inside(context, State, pos) then continue end
 		if GetField(pos, data, Bucket, i) ~= field then
 			continue
 		end

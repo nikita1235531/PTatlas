@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -24,8 +25,10 @@ Manager.Add("flames", function(context)
 	end
 
 	const field = State.FieldName
-	const field_pos = State.FieldPosition
-	const field_size = State.FieldSize
+	local area = State.FarmArea
+	if area and (area.field ~= State.FieldName or context.IgnoreField) then area = nil end
+	const field_pos = if area then area.center else State.FieldPosition
+	const field_size = if area then area.size else State.FieldSize
 
 	if not field or not field_pos or not field_size then
 		return false
@@ -40,7 +43,7 @@ Manager.Add("flames", function(context)
 	end
 
 	if
-		(if flame then workspace:GetServerTimeNow() - flame <= 4 else not smart)
+		(if flame then workspace:GetServerTimeNow() - flame <= 4 else not (StateConfig.flames or smart))
 		and (not scorching or StateConfig.scorching_score ~= 0 and scorching >= StateConfig.scorching_score)
 	then
 		return true
@@ -50,6 +53,7 @@ Manager.Add("flames", function(context)
 	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
 
 	for pos, data in Bucket do
+		if not Inside(context, State, pos) then continue end
 		-- stylua: ignore
 		if not data.Active or GetField(pos, data, Bucket, pos) ~= field
 			or not CheckRange(pos, context.Origin, context.Range)

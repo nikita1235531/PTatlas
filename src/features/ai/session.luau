@@ -85,6 +85,8 @@ local function reset()
 	table.clear(rows)
 	head,count,collected = 0,0,0
 	stats.Decisions = {}
+	stats.Recoveries = 0
+	stats.ForecastTarget, stats.BeeTarget, stats.NextForecast, stats.NextBee = nil, nil, nil, nil
 	stats.TargetPos, stats.TargetEnd, stats.TravelSeconds, stats.TargetIcon = nil,nil,nil,nil
 	stats.Attempts, stats.Pickups, stats.Detours, stats.Rate = 0, 0, 0, 0
 	stats.Kind, stats.Route, stats.Updated = "", {}, 0
@@ -92,6 +94,9 @@ end
 
 local function route(kind, points, candidate, record)
 	stats.Kind, stats.Route, stats.Updated = kind, points, os.clock()
+	if not record and kind ~= "Detour" then
+		stats.TargetPos, stats.TargetEnd, stats.TravelSeconds, stats.TargetIcon = nil,nil,nil,nil
+	end
 	local pos = points[1]
 	if not pos or kind=="" then return end
 	local history = stats.Decisions or {}
@@ -281,7 +286,9 @@ local function restore(data, now, vector)
 		local zone = {}
 		for _, row in rows do
 			local id = if row[1]=="total" or tostring(row[1]):match("^%-?%d+>%-?%d+$") then row[1] else tonumber(row[1])
-			for i = 2, 9 do assert(type(row[i]) == "number" and math.abs(row[i]) < math.huge) end
+			for i = 2, 9 do
+				assert(type(row[i]) == "number" and math.abs(row[i]) < math.huge and (i >= 7 or row[i] >= 0))
+			end
 			zone[id] = { time = row[2], honey = row[3], hits = row[4], misses = row[5], last = now - row[6],
 				pos = if type(id)=="number" and row[2] > 0 then vector(row[7], row[8], row[9]) else nil }
 		end

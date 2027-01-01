@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -35,32 +36,28 @@ Manager.Add("combo", function(context, background: boolean?)
 
 	const now = os.clock()
 	local nearest
+	local deadline, distance = math.huge, math.huge
 
 	for pos, data in Bucket do
+		if not Inside(context, State, pos) then continue end
 		if context.CenterFarm and not CheckRange(pos, context.Origin, context.Range) then continue end
 		if GetField(pos, data, Bucket, pos) ~= field then
 			continue
 		end
 
-		if background then
-			const dx = pos.X - start_pos.X
-			const dz = pos.Z - start_pos.Z
-			const distance = dx * dx + dz * dz
-
-			const travel = math.sqrt(distance) / speed
-			const arrival = now + travel
-
-			if data.End - arrival > 1 then
-				continue
-			end
-		end
+		const dx, dz = pos.X - start_pos.X, pos.Z - start_pos.Z
+		const gap = math.max(0, math.sqrt(dx*dx + dz*dz) - 7.9)
+		if gap > 0 and speed <= 0 then continue end
+		const arrival = if gap == 0 then now else now + gap / speed
+		if arrival >= data.End or background and data.End - arrival > 1 then continue end
 
 		if context.Avoid and Hit(context.Avoid, start_pos, pos) then
 			continue
 		end
 
-		nearest = pos
-		break
+		if data.End < deadline or data.End == deadline and gap < distance then
+			nearest, deadline, distance = pos, data.End, gap
+		end
 	end
 
 	if not nearest then

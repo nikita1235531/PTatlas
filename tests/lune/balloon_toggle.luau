@@ -45,12 +45,12 @@ for _,id in {"balloons","stay_under_balloons"} do
 	assert(shown[other] and cfg[other] and enabled.overlap)
 	table.clear(ctx)
 	ctx.BalloonFarm,ctx.CenterFarm,ctx.OneSprinkler=true,true,true
-	ctx.Origin,ctx.Range=r.Vector3.one,10
+	ctx.Origin,ctx.Range,ctx.BalloonGroup=r.Vector3.one,10,{r.Vector3.one}
 	local n=stopped
 	config.Set(other,false)
 	assert(not cfg[id] and not cfg[other] and not shown[id] and not shown[other] and not enabled.overlap)
 	assert(ctx.Cancelled and ctx.Cancelled2)
-	assert(not ctx.BalloonFarm and not ctx.CenterFarm and not ctx.OneSprinkler and not ctx.Origin and not ctx.Range)
+	assert(not ctx.BalloonFarm and not ctx.BalloonGroup and not ctx.CenterFarm and not ctx.OneSprinkler and not ctx.Origin and not ctx.Range)
 	assert(stopped==n+1)
 	assert(config.SaveConfig(true) and files["test/farm.json"]=="{}")
 	config.Set(id,true,true)
@@ -81,6 +81,7 @@ assert(cfg.smart_balloon and cfg.face_balloons and cfg.ai_balloon==8 and refresh
 -- far-away pickups immediately, even before the next overlap refresh.
 local job
 deps["@s/core/manager"].Add=function(_,fn) job=fn end
+deps["@s/movement/field"].Find=function(p) return if p.X>20 then "Pine" else "Rose" end
 deps["@s/tasks/farm/get_field"]=function() return "Rose" end
 local items={Balloon={{Body={Position=r.Vector3.zero}}},Mark={}}
 deps["@s/listeners/state"]={Items=items}
@@ -88,6 +89,12 @@ local inside=load("tasks/farm/avoid/32.overlap")
 state.FieldName="Rose"
 local far=r.Vector3.new(40,0,0)
 config.Set("balloons",true)
+assert(job() and not inside(far))
+items.Balloon[1].Body.Position=far
+items.BalloonRevision=1
+assert(inside(far) and job() and inside(far) and items.Balloon[1])
+items.Balloon[1].Body.Position=r.Vector3.zero
+items.BalloonRevision=2
 assert(job() and not inside(far))
 config.Set("stay_under_balloons",false)
 assert(inside(far) and items.Balloon[1])

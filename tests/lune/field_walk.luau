@@ -4,7 +4,7 @@ local roblox = require("@lune/roblox")
 local V = roblox.Vector3
 local center = V.new(100, 4, 20)
 local root = { Position = V.zero }
-local humanoid = { WalkSpeed = 16 }
+local humanoid = { WalkSpeed = 16, Health = 100 }
 local state = { Root = root, Humanoid = humanoid, Context = {}, FieldName = "Test", FieldPosition = center }
 local trips, steps, direction = 0, 0, V.zero
 local moveToField
@@ -77,3 +77,52 @@ end
 assert(movement.FarmParticle(root.Position+V.xAxis*15,2))
 assert(math.abs(root.Position.X-15)<2)
 print("Low FPS flower walk crosses the field without oscillating")
+
+local cfg = modules["@s/core/config"].State
+state.Task2 = {Name="bubbles"}
+-- Without adaptive strides these arrivals alternate between x=0 and x=10.
+local function reset()
+	root.Position = V.zero
+	steps = 0
+	direction = V.zero
+end
+for _,fps in {8,10,15,30,60} do
+	for _,speed in {24,60,100} do
+		humanoid.WalkSpeed = speed
+		function frame:Wait()
+			steps += 1
+			assert(steps < 120 and direction.Magnitude <= 1.001)
+			root.Position += direction * (speed/fps)
+			return 1/fps
+		end
+		local aim=V.xAxis*15
+		reset()
+		assert(movement.FarmParticle(aim, 1))
+		assert(direction == V.zero and (root.Position-aim).Magnitude<1)
+		reset()
+		local bucket = {[aim]={End=5}}
+		modules["@s/services"].RunService.Heartbeat = { Wait = function() bucket[aim] = nil end }
+		assert(falling({},bucket,aim,1))
+		assert(direction == V.zero and (root.Position-aim).Magnitude<1)
+	end
+end
+reset()
+local targets = {[2]={}}
+function frame:Wait()
+	steps+=1
+	targets[2]={}
+	return .1
+end
+assert(not movement.FarmParticle(V.xAxis*20,1,targets,2,true))
+assert(steps==1 and targets[2] and direction==V.zero)
+reset()
+function frame:Wait()
+	state.Context.Cancelled = true
+	return .1
+end
+assert(not movement.FarmParticle(V.xAxis*20,1) and direction==V.zero)
+state.Context.Cancelled=nil
+reset()
+modules["@s/services"].RunService.Heartbeat = {Wait=function() steps+=1 assert(steps<20) end}
+assert(not falling({}, {[V.zero]={End=.2}}, V.zero, 1))
+print("30 high-speed particle and coconut approaches, replacement, cancellation and timeout passed")

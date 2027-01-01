@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -32,10 +33,13 @@ Manager.Add("precise", function(context)
 
 	local id = data.ID
 	local nearest = data.Pos
+	if not Inside(context, State, nearest) then return true end
 
 	if data.Action == "Purple" then
-		const field_pos = State.FieldPosition
-		const field_size = State.FieldSize
+		local area = State.FarmArea
+		if area and (area.field ~= State.FieldName or context.IgnoreField) then area = nil end
+		const field_pos = if area then area.center else State.FieldPosition
+		const field_size = if area then area.size else State.FieldSize
 
 		if not field_pos or not field_size then
 			return true
@@ -99,6 +103,7 @@ Manager.Add("precise", function(context)
 				if
 					not instance.Touched
 					and instance.Field == field
+					and Inside(context, State, instance.Position)
 					and not Collected[i]
 					and not (context.Avoid and Hit(context.Avoid, root.Position, instance.Position))
 				then

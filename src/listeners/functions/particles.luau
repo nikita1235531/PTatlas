@@ -17,6 +17,19 @@ const Items = StateHooks.Items
 const EnabledTasks = Manager.EnabledTasks
 const CancelTask1 = Manager.CancelTask1
 const CancelTask2 = Manager.CancelTask2
+const Inside = require("@s/features/atlas/inside")
+const CheckRange = require("@s/tasks/farm/check_range")
+
+-- Keep the event for a later pass, but don't interrupt walking for a
+-- target the current scheduler pass cannot use.
+const function wake(name: string, pos: Vector3)
+	if not State.Task2 or State.Task2.Name ~= "flower" or Context.Loot or Context.Cancelled or Context.Cancelled2 then return end
+	if not State.FieldName or FindField(pos) ~= State.FieldName or not Inside(Context, State, pos) then return end
+	if not CheckRange(pos, Context.Origin, Context.Range) then return end
+	if Context.BalloonFarm and (name ~= "bubbles" or not require("@s/features/ai/session").Stats.BlueBubbles
+		or not require("@s/features/ai/under")(pos)) then return end
+	CancelTask2(name)
+end
 
 const Showers = Items.Shower
 const Lobs = Items.Lob
@@ -108,7 +121,7 @@ const function on_event(name: string, t: unknown): ...unknown
 			}
 
 			EnabledTasks.showers = true
-			CancelTask2("showers")
+			wake("showers", data.Pos)
 		end
 
 		if is_hidden("Showers") then
@@ -125,7 +138,7 @@ const function on_event(name: string, t: unknown): ...unknown
 			}
 
 			EnabledTasks.petals = true
-			CancelTask2("petals")
+			wake("petals", data.GoalPos)
 		end
 
 		if is_hidden("Petals") then
@@ -147,7 +160,7 @@ const function on_event(name: string, t: unknown): ...unknown
 			}
 
 			EnabledTasks.lobs = true
-			CancelTask2("lobs")
+			wake("lobs", data.Goal)
 		end
 
 		if is_hidden("Lobs") then
@@ -175,7 +188,10 @@ const function on_event(name: string, t: unknown): ...unknown
 			}
 
 			EnabledTasks.bubbles = true
-			CancelTask2("bubbles")
+			if StateConfig.bubbles or StateConfig.ai_enabled and StateConfig.ai_bubble > 0
+				or StateConfig.pop_star and (require("@s/remotes").GetBuffInfo("Pop Star Aura") or require("@s/remotes").GetBuffInfo("Tidal Surge")) then
+				wake("bubbles", data.Pos)
+			end
 		end
 
 		if is_hidden("Bubbles") then
@@ -222,7 +238,7 @@ const function on_event(name: string, t: unknown): ...unknown
 						EnabledTasks.combococonutfield = true
 						CancelTask1("combococonutfield")
 					else
-						CancelTask2("combo")
+						wake("combo", data.Pos)
 					end
 				elseif StateConfig.coconuts or StateConfig.convert_coconut_stand then
 					Coconuts[data.Pos] = {
@@ -231,7 +247,7 @@ const function on_event(name: string, t: unknown): ...unknown
 					}
 
 					EnabledTasks.coconuts = true
-					CancelTask2("coconuts")
+					wake("coconuts", data.Pos)
 				end
 			end
 		end
@@ -314,9 +330,11 @@ const function on_event(name: string, t: unknown): ...unknown
 
 				EnabledTasks.flames = true
 				if StateConfig.scorching then
-					CancelTask2("xflame")
+					wake("xflame", id)
 				end
-				CancelTask2("flames")
+				if StateConfig.flames or StateConfig.scorching or StateConfig.ai_enabled and StateConfig.ai_flame > 0 then
+					wake("flames", id)
+				end
 			else
 				flame.Active = true
 				flame.Dark = data.D

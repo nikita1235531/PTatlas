@@ -60,3 +60,36 @@ cfg.snowbear = false
 handler("SnowballThrow", data)
 assert(#shots == 2 and rendered == 2)
 print("Snowbear forecast, particle listener and route checks passed")
+
+items.Bubble={}
+local interrupted=0
+local state={Task2={Name="flower"},FieldName="Rose",Context={},FarmArea={field="Rose",center=V.zero,size=V.new(16,0,16)}}
+mods["@s/state"]=state
+mods["@s/core/manager"]={EnabledTasks={},CancelTask2=function() interrupted+=1 end}
+mods["@s/movement/field"]={Find=function(p) return if p.Z>40 then "Pine" else "Rose" end}
+mods["@s/features/atlas/inside"]=require("../../src/features/atlas/inside")
+mods["@s/tasks/farm/check_range"]=require("../../src/tasks/farm/check_range")
+mods["@s/features/ai/session"]={Stats={BlueBubbles=true}}
+mods["@s/features/ai/under"]=function(p) return p.X<5 end
+listener()
+local function bubble(id,x,z)
+	handler("Bubble",{ID=id,Pos=V.new(x,0,z)})
+	assert(items.Bubble[id])
+end
+cfg.face_bubbles=true
+bubble(1,2,1)
+cfg.bubbles=true
+bubble(2,2,50)
+bubble(3,10,0)
+assert(interrupted==0)
+bubble(4,4,0)
+assert(interrupted==1)
+state.Context.BalloonFarm=true
+bubble(5,6,0)
+assert(interrupted==1)
+bubble(6,4,0)
+assert(interrupted==2)
+state.Task2.Name="prioritytoken"
+bubble(7,4,0)
+assert(interrupted==2)
+print("Idle movement only interrupted by eligible local bubbles")

@@ -35,6 +35,7 @@ local cfg = {
 }
 local hasZone=true
 local modules = {
+	["@s/features/ai/strategy"]=require("../../src/features/ai/strategy"),
 	["@s/features/atlas/inside"]=require("../../src/features/atlas/inside"),
 	["@s/features/ai/route"] = require("../../src/features/ai/route"),
 	["@s/features/ai/session"] = require("../../src/features/ai/session"),
@@ -483,3 +484,120 @@ end
 assert(walk.Collect({},root.Position,sourceDelayed,123))
 assert(not walk.Reachable(delayed,0,20,now))
 print("Delayed confirmation at simulated 180 ms ping passed")
+
+-- A wide brake zone and a short wait used to mark a miss before contact.
+cfg.ai_radius, cfg.ai_brake, cfg.ai_wait = 3, 200, 80
+cfg.ai_correct, cfg.ping_pickup, cfg.smart_calibrate = false, false, false
+root.Position, humanoid.WalkSpeed = V.zero, 14
+local precise = {End=now+3}
+local close = {[140]=V.xAxis*2.7}
+records[140]=precise
+local contact
+function step:Wait()
+	now+=1/60
+	root.Position+=movement*(14/60)
+	if (close[140]-root.Position).Magnitude<=0.35 then contact=contact or now end
+	if contact and now-contact>=0.05 then
+		precise.Collected=true
+		records[140],close[140]=nil,nil
+	end
+	return 1/60
+end
+assert(walk.Collect({},close[140],close,140))
+-- If an obstacle enters the last stride, do not move into it.
+root.Position=V.zero
+local near={[141]=V.xAxis}
+records[141]={End=now+3}
+function step:Wait() error("should not advance into a blocked target") end
+assert(not walk.Collect({Avoid={[1]=true}},near[141],near,141) and movement==V.zero)
+-- A range change during a pickup cancels it without penalizing that cell.
+local bounded={[142]=V.xAxis*13}
+local record={End=now+3}
+records[142]=record
+function step:Wait()
+	now+=1/30
+	state.FarmArea={field="Test",center=V.zero,size=V.new(10,0,10)}
+	return 1/30
+end
+assert(not walk.Collect({},bounded[142],bounded,142) and movement==V.zero)
+assert(walk.Reachable(record,13,14,now))
+state.FarmArea=nil
+-- A reused server ID cannot send us to the previous position.
+records[142]={End=now+3}
+assert(not walk.Collect({},bounded[142],bounded,142,{{Record=record}}))
+-- Reduce the handoff stride if the next pickup is close and FPS is low.
+session.Performance.FPS=10
+humanoid.WalkSpeed=100
+humanoid.MoveDirection=V.zero
+local pair={[150]=V.zero,[151]=V.xAxis*2}
+records[150],records[151]={End=now+3},{End=now+3}
+function step:Wait()
+	now+=.1
+	records[150].Collected=true
+	records[150],pair[150]=nil,nil
+	return .1
+end
+assert(walk.Collect({},pair[150],pair,150,{{Record=records[150]},{Id=151,Pos=pair[151],Source=pair}}))
+assert(movement.X>0 and movement.Magnitude*10<=2)
+print("Actual contact, late hazard, bounds change, ID replacement and short handoff passed")
+
+-- Exercise high-speed turns with variable frame durations and a small pickup radius.
+local runs = 0
+local failures = 0
+cfg.ai_correct, cfg.smart_calibrate, cfg.smooth_run=true,true,true
+cfg.ai_brake, cfg.ai_radius, cfg.ai_wait=70,1.1,180
+for _,fps in {8,12,20,30,60,120} do
+	for _,speed in {16,50,100} do
+		for _,turn in {30,150,250} do
+			for i=1,16 do
+				local dist=1+i*1.5
+				local target=V.xAxis*dist
+				local angle=math.pi*i/8
+				humanoid.MoveDirection=V.new(math.cos(angle),0,math.sin(angle))
+				root.Position, humanoid.WalkSpeed=V.zero,speed
+				cfg.turn_ms,session.Performance.FPS=turn,fps
+				local started=now
+				local rec={End=now+3.5}
+				records[190]=rec
+				local src={[190]=target}
+				local frames=0
+				function step:Wait()
+					frames+=1
+					local frame=(if frames%3==0 then 1.35 elseif frames%3==1 then .75 else .9)/fps
+					now+=frame
+					assert(now-started<4)
+					root.Position+=movement*(speed*frame)
+					if (root.Position-target).Magnitude<=0.8 and now<rec.End then
+						rec.Collected=true
+						src[190], records[190]=nil,nil
+					end
+					return frame
+				end
+				runs+=1
+				if not walk.Collect({},target,src,190) then
+					failures+=1
+					if failures<6 then print("miss",fps,speed,turn,i,root.Position,now-started) end
+				end
+			end
+		end
+	end
+end
+print(runs,"variable-frame pickup runs", failures,"misses")
+assert(failures==0)
+
+-- A full candidate pool cannot hide rare loot behind ordinary nearby drops.
+table.clear(field.Token)
+table.clear(records)
+root.Position=V.zero
+humanoid.WalkSpeed=20
+cfg.stay_under_balloons=false
+cfg.ai_enabled=true
+for i=1,25 do spawn(i,i*.25,now+4) end
+field.PriorityTokenLoot[45]=V.xAxis*15
+field.PriorityToken[45]=field.PriorityTokenLoot[45]
+records[45]={End=now+5,Rare=true,PriorityName="Mythic Egg"}
+modules["@s/movement/token_walk"].Collect=function(_,_,_,id) chosen=id return true end
+expect(45,{Loot=true,IgnorePrio=true})
+records[45].End=now+.2
+expect(1,{Loot=true,IgnorePrio=true})
+print("Reachable rare loot wins in a saturated candidate pool")

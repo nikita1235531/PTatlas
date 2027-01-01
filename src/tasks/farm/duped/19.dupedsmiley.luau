@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -30,7 +31,7 @@ const MAP = {
 Manager.Add("dupedsmiley", function(context)
 	if not next(Bucket) then
 		Manager.EnabledTasks.dupedsmiley = nil
-		return false
+		return true
 	end
 
 	-- stylua: ignore start
@@ -38,8 +39,9 @@ Manager.Add("dupedsmiley", function(context)
 	if not field then return false end
 	-- stylua: ignore end
 
+	if not Config.State.smiley then return true end
 	local all_conditions_met = true
-	if Config.State.smiley then
+	do
 		for _, condition in Smiley do
 			const value = condition.value
 			if not Config.Values[`smiley_{value}`] then
@@ -110,6 +112,7 @@ Manager.Add("dupedsmiley", function(context)
 		end
 
 		const pos = data.Position
+		if not Inside(context, State, pos) then continue end
 		if GetField(pos, data, Bucket, i) ~= field then
 			continue
 		end

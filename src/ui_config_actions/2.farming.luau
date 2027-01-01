@@ -118,7 +118,7 @@ do -- Tokens
 			-- Only the balloon task owns these constraints. A boss or sprout
 			-- can have its own origin/range which must survive a toggle.
 			Context.BalloonFarm, Context.CenterFarm, Context.OneSprinkler = nil, nil, nil
-			Context.Origin, Context.Range = nil, nil
+			Context.Origin, Context.Range, Context.BalloonGroup = nil, nil, nil
 			if State.Humanoid then State.Humanoid:Move(Vector3.zero, false) end
 		end
 		overlap()

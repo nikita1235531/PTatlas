@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -17,8 +18,10 @@ const RANGE_SQ = RANGE * RANGE
 
 Manager.Add("xflame", function(context)
 	const field = State.FieldName
-	const field_pos = State.FieldPosition
-	const field_size = State.FieldSize
+	local area = State.FarmArea
+	if area and (area.field ~= State.FieldName or context.IgnoreField) then area = nil end
+	const field_pos = if area then area.center else State.FieldPosition
+	const field_size = if area then area.size else State.FieldSize
 
 	if not field or not field_pos or not field_size then
 		return false
@@ -56,6 +59,7 @@ Manager.Add("xflame", function(context)
 					end
 
 					const pos = instance.Position
+					if not Inside(context, State, pos) then continue end
 					if context.CenterFarm and not CheckRange(pos, context.Origin, context.Range) then continue end
 					const dx = pos.X - start_pos.X
 					const dz = pos.Z - start_pos.Z
@@ -88,6 +92,7 @@ Manager.Add("xflame", function(context)
 		end
 
 		const bucket_buff = bucket.BuffToken
+		const Walk = require("@s/movement/token_walk")
 		const start_pos = State.Root.Position
 
 		local id
@@ -95,6 +100,7 @@ Manager.Add("xflame", function(context)
 
 		for i, data in bucket_buff do
 			const pos = data.Pos
+			if not Inside(context, State, pos) then continue end
 			if context.CenterFarm and not CheckRange(pos, context.Origin, context.Range) then continue end
 			if data.Name ~= "Precision" or not context.IgnoreHeight and math.abs(pos.Y - start_pos.Y) > 6 then
 				continue
@@ -104,7 +110,8 @@ Manager.Add("xflame", function(context)
 			const dz = pos.Z - start_pos.Z
 			const distance = dx * dx + dz * dz
 
-			if nearestd and distance >= nearestd or context.Avoid and Hit(context.Avoid, start_pos, pos) then
+			if nearestd and distance >= nearestd or context.Avoid and Hit(context.Avoid, start_pos, pos)
+				or not Walk.Reachable(Items.TokensIdMap[i], math.sqrt(distance), State.Humanoid.WalkSpeed, os.clock()) then
 				continue
 			end
 
@@ -113,16 +120,17 @@ Manager.Add("xflame", function(context)
 			nearestd = distance
 		end
 
-		if nearest and not FarmParticle(nearest, 4, bucket_buff, id, true) then
-			return true
+		if nearest and not Walk.Collect(context, nearest, bucket_buff, id) then
+			return not context.Cancelled and not context.Cancelled2
 		end
 	end
 
 	const allowed = {}
 
 	for pos, data in Bucket do
+		if not Inside(context, State, pos) then continue end
 		-- stylua: ignore
-		if GetField(pos, data, Bucket, pos) ~= field
+		if not data.Active or GetField(pos, data, Bucket, pos) ~= field
 			or not CheckRange(pos, context.Origin, context.Range)
 		then
 			continue
@@ -131,6 +139,7 @@ Manager.Add("xflame", function(context)
 		allowed[pos] = true
 	end
 
+	if not next(allowed) then return true end
 	const start_pos = State.Root.Position
 	const start_pos_y = start_pos.Y
 

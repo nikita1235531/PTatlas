@@ -25,7 +25,7 @@ local function reachable(data, start, now)
 	local gap = math.sqrt((start.X-pos.X)^2+(start.Z-pos.Z)^2)
 	-- A prediction alone must not eject the player from an active shadow.
 	if gap<=10 then return true end
-	return deadline-now > gap/math.max(1,state.Humanoid and state.Humanoid.WalkSpeed or 16)+0.25
+	return deadline-now > (gap-10)/math.max(1,state.Humanoid and state.Humanoid.WalkSpeed or 16)+0.25
 end
 -- Keep sampling temporarily unreachable balloons. A slower fill rate may
 -- make them viable again. All selectors share the same active registry.

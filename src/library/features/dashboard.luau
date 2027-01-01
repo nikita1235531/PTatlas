@@ -3,7 +3,6 @@ local cfg=Config.State
 local session=require("@s/features/ai/session")
 local stats=session.Stats
 local State=require("@s/state")
-local Field=require("@s/movement/field")
 local Remotes=require("@s/remotes")
 local Items=require("@s/listeners/state").Items
 local Prefs=require("@s/library/preferences")
@@ -13,31 +12,20 @@ local knownDrops=table.clone(require("@s/utils/constants/always_tokens"))
 for _,item in require("@s/utils/constants/priority_tokens").Choices do
 	if rare[item.Name] then knownDrops[item.Name]=item.Icon end
 end
-local policy=require("@s/features/field_policy")
-local function boost()
-	local best
-	if cfg.smart_boost and cfg.ai_enabled then
-		best=policy.Boost(Field.FieldNames,Remotes.GetBuffTile,workspace:GetServerTimeNow())
-	end
-	if stats.ActiveBoost~=best then
-		stats.ActiveBoost=best
-		if cfg.autofarm and State.Task1 and State.Task1.Name=="setfield" then State.Context.Cancelled=true end
-	end
-end
 local function bees(ui)
 	local folder=workspace:FindFirstChild("Bees")
 	local points=stats.Bees or {}
 	table.clear(points)
 	stats.Bees,stats.Prediction=points,nil
 	local mapping=ui.Screen.Enabled and ui.Main.Visible and cfg.perf_preview and cfg.map_entities and State.SelectedTab and State.SelectedTab.Name=="AI"
-	if not folder or not State.Root or not (cfg.autofarm and cfg.smart_bees or mapping) then return end
+	if not folder or not State.Root or not (cfg.ai_enabled and cfg.autofarm and cfg.smart_bees or mapping) then return end
 	local start=State.Root.Position
 	local best=math.huge
 	for _,bee in folder:GetChildren() do
 		local part=if bee:IsA("Model") then bee.PrimaryPart elseif bee:IsA("BasePart") then bee else nil
 		if not part or (start-part.Position).Magnitude>100 then continue end
 		table.insert(points,part.Position)
-		if not (cfg.autofarm and cfg.smart_bees) then if #points>=60 then break end continue end
+		if not (cfg.ai_enabled and cfg.autofarm and cfg.smart_bees) then if #points>=60 then break end continue end
 		local velocity=part.AssemblyLinearVelocity
 		local pos=part.Position+velocity*0.3
 		local gap=(pos-start).Magnitude
@@ -177,11 +165,13 @@ return function(ui)
 			publish("dispenser_times",require("@s/features/dispenser_times")(workspace.Toys,data,workspace:GetServerTimeNow(),play,require("@s/utils/format").FormatTime,Prefs.Text("Ready")))
 		end
 		refresh()
-		boost()
 		bees(ui)
 		local ru=not Prefs.English()
 		local hour=stats.Rate*60
-		local target=if cfg.autofarm and os.clock()-stats.Updated<3 then Prefs.Text(stats.Kind) else "—"
+		local now = os.clock()
+		local live = cfg.autofarm and stats.Kind ~= "" and now-stats.Updated < 3
+			and (not stats.TargetEnd or stats.TargetEnd > now)
+		local target=if live then Prefs.Text(stats.Kind) else "—"
 		local why=if stats.ActiveBoost then "boost · "..stats.ActiveBoost elseif stats.Kind=="Field" then (if ru then "обход поля" else "sweep") else (if ru then "приоритет и время" else "priority & time")
 		local pos=stats.Route[1]
 		if target=="—" then why=if ru then "ожидание" else "idle"
@@ -191,15 +181,25 @@ return function(ui)
 		elseif stats.Kind=="Field" and pos and stats.ForecastTarget==pos then why=if ru then "прогноз появления" else "spawn forecast"
 		elseif stats.Kind=="Field" and stats.BeeTarget==pos and pos then why=if ru then "прогноз пчёл" else "bee prediction"
 		elseif stats.TargetPos==pos and pos and stats.TargetEnd then
-			why=string.format("%.1f",stats.TravelSeconds or 0)..(if ru then " с в пути · " else "s ETA · ")..math.max(0,math.ceil(stats.TargetEnd-stats.Updated))..(if ru then " с до исчезновения" else "s remaining")
+			local eta = stats.TravelSeconds or 0
+			if State.Root and State.Humanoid then
+				local delta = pos - State.Root.Position
+				eta = math.sqrt(delta.X^2 + delta.Z^2) / math.max(1, State.Humanoid.WalkSpeed)
+			end
+			why=string.format("%.1f",eta)..(if ru then " с в пути · " else "s ETA · ")..math.max(0,math.ceil(stats.TargetEnd-now))..(if ru then " с до исчезновения" else "s remaining")
 		end
 		local line=target.." · "..why
-		if last~=line then
-			last=line
-			table.insert(log,1,line)
-			log[4]=nil
+		local stamp = if live then stats.Updated else -1
+		if log[1] ~= line then
+			if last == stamp then
+				log[1] = line
+			else
+				table.insert(log,1,line)
+				log[4]=nil
+			end
 			publish("decision_log",table.concat(log,"\n"))
 		end
+		last = stamp
 		publish("income_forecast",format(hour)..(if ru then "/ч   " else "/h   ")..format(hour*24)..(if ru then "/сут   " else "/d   ")..format(hour*168)..(if ru then "/нед" else "/wk"))
 		hud.Visible=cfg.farm_hud
 		if hud.Visible then

@@ -1,9 +1,10 @@
-local function boost(fields,get,now)
+local function boost(fields,get,now,allowed)
 	local best,stamp=nil,-math.huge
 	for name in fields do
 		local b=get(name.." Boost")
 		if b and b.TimerStart and b.TimerDur and b.TimerStart+b.TimerDur>now and b.TimerStart<=now
-			and (b.TimerStart>stamp or b.TimerStart==stamp and name<best) then
+			and (b.TimerStart>stamp or b.TimerStart==stamp and name<best)
+			and (not allowed or allowed(name)) then
 			best,stamp=name,b.TimerStart
 		end
 	end

@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -45,12 +46,12 @@ Manager.Add("dupedtokens", function(context)
 		if not QuestTasks.DupedTokens then
 			const name = if data.IconId then id_to_name[data.IconId] else nil
 			if not name or not StateConfig.duped_tokens_wl[name] then
-				Bucket[i] = nil
 				continue
 			end
 		end
 
 		const pos = data.Position
+		if not Inside(context, State, pos) then continue end
 		if GetField(pos, data, Bucket, i) ~= field then
 			continue
 		end

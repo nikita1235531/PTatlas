@@ -109,7 +109,7 @@ local function tick(now, field, dt, honey, continuous)
 	Session.Stats.BluePop=not not pop
 	Session.Stats.BlueBubbles=blue and (pop~=nil and pop~=false or boosted or not amount or amount<cfg.blue_bloat)
 	publish("blue_status",if blue then "Bloat "..(if amount then tostring(amount).."%" else "—")..(if pop then " · Pop Star" elseif boosted then " · Boost" else "") else "")
-	if not field then suggestion = nil end
+	if not field or not continuous then suggestion = nil end
 	if field and continuous then
 		local best = Analytics.Sample(stamp, field, honey, dt, cfg, boosted)
 		suggestion = best and best.mode
@@ -125,7 +125,7 @@ local function tick(now, field, dt, honey, continuous)
 		if selected and selected~=cfg.ai_mode then Config.Set("ai_mode", selected) end
 	end
 	local stats = Player.CoreStats
-	local eta = Analytics.Forecast(if cfg.smart_bag or cfg.smart_convert then field else nil, stats.Pollen.Value, stats.Capacity.Value, dt)
+	local eta = Analytics.Forecast(if continuous and (cfg.smart_bag or cfg.smart_convert) then field else nil, stats.Pollen.Value, stats.Capacity.Value, dt)
 	Session.Stats.ETA = eta
 	Session.Stats.ETAField = field
 	publish("report_bag", Text("Full in") .. "  " .. (if cfg.smart_bag and eta then Format.FormatTime(eta) else "—"))

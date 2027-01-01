@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Types = require("@s/types")
 const State = require("@s/state")
 const Farm = require("@s/tasks/farm/falling/farm")
@@ -45,6 +46,7 @@ return function(
 		const targets: { Target } = {}
 
 		for pos, data in bucket do
+			if not Inside(context, State, pos) then continue end
 			const arrive_time = math.min(data.Start + fall_dur, data.End)
 			if arrive_time <= now or (check_range and not CheckRange(pos, context.Origin, context.Range)) then
 				continue

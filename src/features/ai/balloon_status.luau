@@ -10,6 +10,7 @@ local function value(model, key)
 	end
 end
 
+local scales = {K = 1e3, M = 1e6, B = 1e9, T = 1e12}
 local function fullLabel(body)
 	local gui = body:FindFirstChild("Gui")
 	local bar = gui and gui:FindFirstChild("Bar")
@@ -21,8 +22,16 @@ local function fullLabel(body)
 	if text:upper():match("%f[%a]FULL%f[%A]") or text:match("%f[%d]100%%") then
 		return true
 	end
-	local a, b = text:match("(%d+)%s*/%s*(%d+)%s*$")
-	return a ~= nil and tonumber(b) > 0 and tonumber(a) >= tonumber(b)
+	local a, b = text:match("([%d%.]+%a?)%s*/%s*([%d%.]+%a?)%s*$")
+	if not a then return false end
+	local function amount(raw)
+		local digits, unit = raw:upper():match("^(%d+%.?%d*)([KMBT]?)$")
+		if not digits then return nil end
+		local scale = scales[unit] or 1
+		return tonumber(digits) * scale
+	end
+	local used, capacity = amount(a), amount(b)
+	return used ~= nil and capacity ~= nil and capacity > 0 and used >= capacity
 end
 
 return function(model, data, now)

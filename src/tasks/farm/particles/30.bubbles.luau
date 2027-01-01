@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -50,6 +51,7 @@ Manager.Add("bubbles", function(context)
 
 	for i, data in Bucket do
 		const pos = data.Position
+		if not Inside(context, State, pos) then continue end
 
 		if GetField(pos, data, Bucket, i) ~= field then
 			continue

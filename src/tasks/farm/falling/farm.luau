@@ -13,10 +13,20 @@ return function<V>(
 	local last = root.Position
 
 	const start = os.clock()
-	local stuck = 0
+	local stuck, frame = 0, 1/60
+	const entry = bucket[target]
+	const deadline = math.min(start + 6, if type(entry) == "table" and entry.End then entry.End + 0.3 else math.huge)
+	local function active()
+		return not context.Cancelled and not context.Cancelled2 and State.Root == root and State.Humanoid == humanoid
+			and humanoid.Health > 0 and os.clock() < deadline
+	end
+	local function stop()
+		if State.Humanoid == humanoid then humanoid:Move(Vector3.zero, false) end
+	end
 
 	while true do
-		if context.Cancelled or context.Cancelled2 or not bucket[target] then
+		if not active() or not entry or bucket[target] ~= entry then
+			stop()
 			return false
 		end
 
@@ -29,16 +39,18 @@ return function<V>(
 			break
 		end
 
-		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
+		humanoid:Move(Vector3.new(dx, 0, dz) / math.max(math.sqrt(distance), humanoid.WalkSpeed * frame, 0.01), false)
 		const dt = RunService.PreRender:Wait()
+		frame = math.clamp(dt, 1/240, 0.25)
 
 		const current = root.Position
 		const step = current - last
 
 		if os.clock() - start > 0.2 and step:Dot(step) < 0.01 then
 			stuck += dt
-			if stuck > 0.1 then
-				return true
+			if stuck > 0.25 then
+				stop()
+				return false
 			end
 		else
 			last = current
@@ -46,7 +58,8 @@ return function<V>(
 		end
 	end
 
-	while not context.Cancelled and not context.Cancelled2 and bucket[target] do
+	stop()
+	while active() and bucket[target] == entry do
 		if disable_movement then
 			humanoid:Move(Vector3.zero, false)
 			RunService.PreRender:Wait()
@@ -55,5 +68,5 @@ return function<V>(
 		end
 	end
 
-	return true
+	return not context.Cancelled and not context.Cancelled2 and bucket[target] ~= entry
 end

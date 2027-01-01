@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -38,14 +39,13 @@ Manager.Add("lobs", function(context)
 	for i, data in Bucket do
 		const name = if data.Icon then id_to_name[data.Icon] else nil
 		if not name or not StateConfig[`lobs_{name}`] then
-			Bucket[i] = nil
 			continue
 		end
 
 		const pos = data.Pos
+		if not Inside(context, State, pos) then continue end
 
 		if GetField(pos, data, Bucket, i) ~= field then
-			print("Skipping lob:", name, data.Field, "not in field:", field)
 			continue
 		end
 

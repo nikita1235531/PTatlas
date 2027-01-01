@@ -152,3 +152,11 @@ cfg.ai_enabled, cfg.ai_balloon = true, 8
 toggle()
 assert(not folder.DescendantAdded.fire and not heartbeat.fire)
 print("Late balloon folder and body, foreign owner, ownership changes and cleanup passed")
+
+label.Text = "1.25M / 1.25M"
+assert(not ok(model,{Body=body},1))
+label.Text = "999K / 1M"
+assert(ok(model,{Body=body},1))
+label.Text = "1.1M / 1,000K"
+assert(not ok(model,{Body=body},1))
+print("Compact balloon capacity labels passed")

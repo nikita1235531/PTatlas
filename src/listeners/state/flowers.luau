@@ -2,6 +2,7 @@ const Types = require("@s/types")
 
 export type FlowerEffectData = {
 	Field: string?,
+	RetryAfter: number?,
 }
 
 export type FlowersState = {

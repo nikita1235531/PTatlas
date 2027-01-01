@@ -5,6 +5,7 @@ local session = require("../../src/features/ai/session")
 local plan = require("../../src/features/ai/route")
 local register = require("../../src/features/ai/presets")
 local modules = { ["@s/core/storage"] = { Folder = "atlas" }, ["@s/types"] = {}, ["@s/features/ai/session"] = session }
+modules["@s/features/atlas/inside"] = require("../../src/features/atlas/inside")
 local world = {}
 local function loadModule(path)
 	local run = assert(loadstring(fs.readFile("src/" .. path .. ".luau")))

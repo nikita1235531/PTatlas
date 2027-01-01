@@ -535,6 +535,7 @@ const labels: { [string]: string } = {
 	["History read error"] = "Ошибка чтения истории",
 	["History saved"] = "История сохранена",
 	["History unsaved"] = "История пока не сохранена",
+	["No safe field available"] = "Нет доступных безопасных полей",
 	["No field samples"] = "Пока нет данных о полях",
 	["Full in"] = "До заполнения",
 	["Tokens per minute"] = "Токенов за минуту",

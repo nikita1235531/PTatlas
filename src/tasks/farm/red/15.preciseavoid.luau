@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -22,7 +23,7 @@ Manager.Add("preciseavoid", function(context)
 		Manager.EnabledTasks.preciseavoid = nil
 		Manager.EnabledTasks.precisemaintain = nil
 		Manager.EnabledTasks.precise = nil
-		return false
+		return true
 	end
 
 	-- stylua: ignore start
@@ -103,6 +104,7 @@ Manager.Add("preciseavoid", function(context)
 
 		if action then
 			const pos = instance.Position
+			if not Inside(context, State, pos) then continue end
 			const dx = pos.X - start_pos.X
 			const dz = pos.Z - start_pos.Z
 			const distance = dx * dx + dz * dz

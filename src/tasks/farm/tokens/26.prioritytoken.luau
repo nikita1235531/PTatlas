@@ -25,7 +25,9 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 	const start_pos = root.Position
 
 	const speed = State.Humanoid.WalkSpeed
-	const dynamic = StateConfig.ai_enabled and StateConfig.smart_priority and not loot
+	const farmingAI = StateConfig.ai_enabled and not loot and not context.Loot
+	const dynamic = farmingAI and StateConfig.smart_priority
+	const smartBear = farmingAI and StateConfig.smart_bear
 	const server_time = workspace:GetServerTimeNow()
 	const now = os.clock()
 
@@ -51,9 +53,9 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 
 		const record = TokensIdMap[i]
 		const name = record and record.PriorityName
-		if not loot and StateConfig.ai_enabled and StateConfig.smart_link and source == bucket.TokenLink then return end
+		if farmingAI and StateConfig.smart_link and source == bucket.TokenLink then return end
 		local rank = if record and record.Rare then -math.huge elseif name and StateConfig.priority_tokens[name] then ranks[name] or 10000 else math.huge
-		if not loot and StateConfig.smart_bear and name == "Bear Morph" then
+		if smartBear and name == "Bear Morph" then
 			if not require("@s/features/ai/timing").BearDue(server_time+math.sqrt(distance)/math.max(speed,1),StateConfig.bear_lead) then return end
 			rank = -100
 		end
@@ -90,7 +92,7 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 	-- Read the profile at selection time so enabling or clearing priorities
 	-- also affects tokens already on the field. Keep their original buckets.
 	const selected = StateConfig.priority_tokens
-	if next(selected) or dynamic or StateConfig.smart_bear then
+	if next(selected) or dynamic or smartBear then
 		for _, source in { bucket.TokenLink, bucket.TreatToken } do
 			for i, pos in source do
 				const record = TokensIdMap[i]
@@ -101,13 +103,13 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 		end
 		for i, pos in bucket.Token do
 			const token = TokensIdMap[i]
-			if token and token.PriorityName and (selected[token.PriorityName] or StateConfig.smart_bear and token.PriorityName=="Bear Morph") then
+			if token and token.PriorityName and (selected[token.PriorityName] or smartBear and token.PriorityName=="Bear Morph") then
 				consider(bucket.Token, i, pos)
 			end
 		end
 		for i, buff in bucket.BuffToken do
 			const token = TokensIdMap[i]
-			if (token and token.PriorityName and (selected[token.PriorityName] or StateConfig.smart_bear and token.PriorityName=="Bear Morph")) or (dynamic and speed > 0
+			if (token and token.PriorityName and (selected[token.PriorityName] or smartBear and token.PriorityName=="Bear Morph")) or (dynamic and speed > 0
 				and CheckRange(buff.Pos, context.Origin, context.Range)
 				and Strategy.Rank(15000, GetBuffTile(buff.Name), server_time + (buff.Pos-start_pos).Magnitude/speed, StateConfig.ai_refresh) < 0) then
 				consider(bucket.BuffToken, i, buff.Pos)
@@ -142,13 +144,13 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 			const dz = pos.Z - start_pos.Z
 			const distance = dx * dx + dz * dz
 
+			if context.BalloonFarm and not require("@s/features/ai/under")(pos) then continue end
 			if bestRank < math.huge or prio_dist and distance >= prio_dist then
 				continue
 			end
 
 			const tile = GetBuffTile(data.Name)
-			const time_left = if tile then (tile.TimerDur - (server_time - tile.TimerStart)) else 0
-			const time_left_p = if tile then (time_left / tile.TimerDur) else 0
+			const time_left, time_left_p = Strategy.TimeLeft(tile, server_time)
 
 			if
 				time_left > (if StateConfig.ai_enabled and StateConfig.ai_buffs then StateConfig.ai_refresh else 4)

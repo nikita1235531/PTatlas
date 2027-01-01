@@ -199,17 +199,25 @@ const function FarmParticle<K, V>(
 	local stuck = 0
 	const sweeping = State.Task2 and State.Task2.Name == "flower" and not Context.Avoid
 	local frameTime = 1/60
+	local cloudWait: number? = nil
+	const initial = if bucket and id then bucket[id] else nil
+	local function finish(success: boolean)
+		if State.Humanoid == humanoid then humanoid:Move(Vector3.zero, false) end
+		return success
+	end
 	local bestGap, progress = math.huge, start
 
 	while true do
-		if State.Root ~= root or humanoid.Health == 0 or os.clock()-start > 20 then return false end
-		if Context.Cancelled or Context.Cancelled2 or bucket and id and not bucket[id] then
-			return false
+		if State.Root ~= root or State.Humanoid ~= humanoid or humanoid.Health <= 0 or os.clock()-start > 20 then return finish(false) end
+		if Context.Cancelled or Context.Cancelled2 or bucket and id and (not initial or bucket[id] ~= initial) then
+			return finish(false)
 		end
 
 		const player_pos = root.Position
 		const pos = if moving then target.Position else target
 
+		if Context.BalloonFarm and not require("@s/features/ai/under")(pos) then return finish(false) end
+		if moving and State.FarmArea and not require("@s/features/atlas/inside")(Context, State, pos) then return finish(false) end
 		const dx = pos.X - player_pos.X
 		const dz = pos.Z - player_pos.Z
 		const distance = dx * dx + dz * dz
@@ -227,6 +235,9 @@ const function FarmParticle<K, V>(
 
 				if not (walking and distance > 9) then
 					walking = nil
+					humanoid:Move(Vector3.zero, false)
+					cloudWait = cloudWait or os.clock()
+					if os.clock() - cloudWait > 3 then return finish(false) end
 					RunService.Heartbeat:Wait()
 					continue
 				end
@@ -237,33 +248,34 @@ const function FarmParticle<K, V>(
 					bucket[id] = nil
 				end
 
-				return true
+				return finish(true)
 			end
 		end
 
 		walking = true
 		local heading = Vector3.new(dx,0,dz).Unit
-		if Config.ai_enabled and Config.smooth_run and distance>9 then
+		const gap = math.sqrt(distance)
+		if Config.ai_enabled and Config.smooth_run and not Context.Avoid and not Context.BalloonFarm
+			and not State.FarmArea and gap > math.max(3, humanoid.WalkSpeed * math.max(frameTime * 1.5, Config.turn_ms / 2000)) then
 			heading = require("@s/movement/steer")(humanoid.MoveDirection, heading, frameTime, Config.turn_ms)
 		end
-		if sweeping then
-			const gap = math.sqrt(distance)
+		if sweeping or not moving then
 			if gap < bestGap - 0.2 then
 				bestGap, progress = gap, os.clock()
 			elseif os.clock() - progress > 0.55 then
-				return false
+				return finish(false)
 			end
-			-- At low FPS a full stride can jump across the arrival radius every frame.
-			heading *= math.min(1, gap / math.max(1, humanoid.WalkSpeed * frameTime * 1.25))
 		end
+		-- Slow down on short approaches, including non-flower pickups.
+		heading *= math.min(1, gap / math.max(1, humanoid.WalkSpeed * frameTime))
 		humanoid:Move(heading,false)
 		const dt = RunService.PreRender:Wait()
-		frameTime = math.min(dt, 1/15)
+		frameTime = math.clamp(dt, 1/240, 0.25)
 
 		if os.clock() - start > 0.2 and (root.Position - last).Magnitude < 0.1 then
 			stuck += math.min(dt, 0.1)
 			if stuck > 0.25 then
-				return false
+				return finish(false)
 			end
 		else
 			last = root.Position

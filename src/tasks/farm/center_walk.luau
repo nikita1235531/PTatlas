@@ -19,13 +19,25 @@ return function(context, returning)
 			if area and area.field~=field then area=nil end
 			local mid=area and area.center or State.FieldPosition
 			local size=area and area.size or State.FieldSize
-			for i=0,3 do
-				local p=center+directions[(index+i-1)%4+1]*distance
-				if math.abs(p.X-mid.X)<=size.X/2 and math.abs(p.Z-mid.Z)<=size.Z/2 and require("@s/features/ai/under")(p) then
-					goal=p
-					break
+			local group = context.BalloonGroup
+			local best = 0
+			goal = center
+			-- Try shorter strides in tight intersections before leaving a shadow.
+			for _, stride in {distance, distance * 0.5} do
+				for i=0,3 do
+					local p=center+directions[(index+i-1)%4+1]*stride
+					if math.abs(p.X-mid.X)>size.X/2 or math.abs(p.Z-mid.Z)>size.Z/2
+						or not require("@s/features/ai/under")(p) then continue end
+					local coverage = 1
+					if group then
+						coverage = 0
+						for _, shadow in group do
+							if (p-shadow).Magnitude <= 10.001 then coverage += 1 end
+						end
+					end
+					if coverage > best then goal, best = p, coverage end
 				end
-				goal=center
+				if best > 0 and (not group or best == #group) then break end
 			end
 		end
 	end
@@ -35,7 +47,7 @@ return function(context, returning)
 		if context.BalloonFarm and (not (Config.stay_under_balloons or Config.balloons) or not require("@s/features/ai/under")(goal)) then break end
 		const delta = (goal - root.Position) * flat
 		const gap = delta.Magnitude
-		if gap <= math.min(1.5, distance * 0.5) then
+		if gap <= math.min(if context.BalloonFarm and not returning then 0.4 else 1.5, distance * 0.5) then
 			hum:Move(Vector3.zero, false)
 			return true
 		end

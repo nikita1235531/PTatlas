@@ -102,3 +102,24 @@ assert(not items.TokensIdMap[12])
 watch.Finish()
 local rows,n=modules["@s/features/ai/session"].History()
 assert(n==3 and rows[1].name=="Test" and rows[2].name=="Rare" and rows[1].field=="Rose")
+
+table.clear(state.Context)
+state.FarmArea=nil
+state.Root.Position=V.zero
+emit(21,3,"https://www.roblox.com/asset/?id=1629547638")
+emit(22,3,"rbxassetid://253828517")
+emit(23,3,"1472135114")
+assert(rose.TokenLink[21] and rose.BuffToken[22].Name=="Melody" and rose.TreatToken[23])
+local tracked=watch.Begin(V.zero,10)
+emit(24,3)
+emit(24,80)
+assert(not tracked.Tokens[24] and not rose.Token[24] and pine.Token[24])
+watch.Finish()
+table.clear(state.Context)
+state.Context.BalloonFarm=true
+modules["@s/features/ai/under"]=function(pos) return pos.X<4 end
+emit(25,6)
+assert(not state.Context.Cancelled2)
+emit(26,3)
+assert(state.Context.Cancelled2)
+print("Asset formats, recycled IDs and balloon-aware wakeups passed")

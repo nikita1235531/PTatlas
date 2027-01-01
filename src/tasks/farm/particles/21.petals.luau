@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const StateConfig = require("@s/core/config").Values
 const State = require("@s/state")
@@ -31,6 +32,7 @@ Manager.Add("petals", function(context)
 	local best_prio = -1
 
 	for pos, data in bucket do
+		if not Inside(context, State, pos) then continue end
 		const color = if data.Color then string.lower(data.Color) else nil
 		if color and not quest and not StateConfig[`petals_{color}`] then
 			continue

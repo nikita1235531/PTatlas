@@ -98,3 +98,36 @@ assert(choose(false)==1 and choose(true)~=1)
 cluster[3].Expires, cluster[4].Expires=.35,.35
 assert(choose(true)==1)
 print("Bounded ping adaptation and reachable cluster scoring passed")
+
+-- Even a one-stop route has a deadline. An impossible first option with
+-- the lowest explicit cost must not displace a reachable pickup.
+local short = {
+	{Id=1, Pos=a, Distance=20, Cost=-100, Expires=1},
+	{Id=2, Pos=b, Distance=8, Cost=2, Expires=10},
+	{Id=3, Pos=c, Distance=10, Cost=3, Expires=10},
+}
+for _,depth in {1, 2, 10} do
+	local path = route(short, depth, 20, 0, .1)
+	assert(path[1].Id == 2)
+	for _,item in path do assert(item.Id ~= 1) end
+	assert(#route(short, depth, 20, 10, .1) == 0)
+end
+assert(#short == 3 and short[1].Id == 1)
+local budgetClock, calls = 0, 0
+local timed = assert(loadstring(fs.readFile("src/features/ai/route.luau")))
+setfenv(timed,setmetatable({os={clock=function() return budgetClock end}},{__index=getfenv()}))
+local bounded = timed()(candidates,10,20,0,.1,function()
+	calls+=1
+	budgetClock+=0.00055
+	return false
+end,true,1)
+assert(calls == 2 and #bounded == 1 and bounded[1].Id == 1)
+table.clear(balloons)
+cfg.balloon_overlap = true
+balloons[1], balloons[2] = {Body={Position=a}}, {Body={Position=b}}
+local edge, _, both = pick({})
+assert(#both == 2 and edge.X == 10)
+balloons[2].Body.Position = b+V.xAxis*0.2
+local fresh, _, single = pick({})
+assert(not single and fresh.X == 0, "tangent group must invalidate even after small movement")
+print("Unreachable first leg, bounded hazard checks and drifting shadows passed")

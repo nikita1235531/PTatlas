@@ -1,3 +1,4 @@
+const Inside = require("@s/features/atlas/inside")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
@@ -44,7 +45,7 @@ Manager.Add("xflamelineup", function(context)
 		Manager.EnabledTasks.preciseavoid = nil
 		Manager.EnabledTasks.precisemaintain = nil
 		Manager.EnabledTasks.precise = nil
-		return false
+		return true
 	end
 
 	-- Farm nearest target crosshair to the center for token link
@@ -60,6 +61,7 @@ Manager.Add("xflamelineup", function(context)
 		end
 
 		const pos = instance.Position
+		if not Inside(context, State, pos) then continue end
 		const dx = pos.X - field_pos.X
 		const dz = pos.Z - field_pos.Z
 		const distance = dx * dx + dz * dz

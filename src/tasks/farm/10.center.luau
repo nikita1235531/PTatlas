@@ -14,9 +14,10 @@ Manager.Add("center", function(context)
 	end
 	if (Config.stay_under_balloons or Config.balloons) and not context.Loot and not context.IgnoreField
 		and not context.Avoid and not context.ComboField and not context.Origin and not context.Range then
-		local shadow=require("@s/features/ai/balloon")(context)
+		local shadow, _, group = require("@s/features/ai/balloon")(context)
 		if shadow then
 			context.BalloonFarm=true
+			context.BalloonGroup = group
 			context.CenterFarm,context.OneSprinkler=true,true
 			context.Origin,context.Range=shadow,10
 			if not CheckRange(State.Root.Position,shadow,context.Range) or not require("@s/features/ai/under")(State.Root.Position) then

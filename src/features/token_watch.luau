@@ -36,7 +36,9 @@ end
 
 const function Spawned(id: number, pos: Vector3, seconds: number?)
 	const current = session
-	if not current or (pos - current.Center).Magnitude > current.Range then
+	if not current then return end
+	if (pos - current.Center).Magnitude > current.Range then
+		current.Tokens[id] = nil
 		return
 	end
 

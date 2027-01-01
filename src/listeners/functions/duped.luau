@@ -48,7 +48,9 @@ end
 
 const function on_create(data: Types.DupedSpawnData): ...unknown
 	if StateConfig.duped_tokens or StateConfig.quest_duped_tokens or StateConfig.smiley then
-		const route = icon_to_bucket[data.Icon] or default_bucket
+		const asset = data.Icon:match("[?&]id=(%d+)") or data.Icon:match("^(%d+)$")
+		const icon = if asset then "rbxassetid://" .. asset else data.Icon
+		const route = icon_to_bucket[icon] or default_bucket
 		const bucket = route.Bucket
 
 		const task_name = route.Task
@@ -60,13 +62,15 @@ const function on_create(data: Types.DupedSpawnData): ...unknown
 
 		const token: Types.DupedToken = {
 			Position = data.Pos,
-			Icon = data.Icon,
+			Icon = icon,
 			IconId = icon_id,
 			Start = now,
 			End = end_time,
 			Bucket = bucket,
 		}
 
+		local old = DupedIdMap[id]
+		if old then old.Bucket[id] = nil end
 		bucket[id] = token
 		DupedIdMap[id] = token
 
@@ -78,8 +82,10 @@ const function on_create(data: Types.DupedSpawnData): ...unknown
 			Manager.EnabledTasks[task_name] = true
 
 			if route ~= default_bucket then
-				task.delay(end_time - now - 4, function()
-					Manager.CancelTask2(task_name)
+				task.delay(math.max(0, end_time - now - 4), function()
+					if DupedIdMap[id] == token and Manager.EnabledTasks[task_name] and os.clock() < end_time then
+						Manager.CancelTask2(task_name)
+					end
 				end)
 			else
 				Manager.CancelTask2(task_name)

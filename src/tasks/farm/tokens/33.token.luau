@@ -8,6 +8,7 @@ const Walk = require("@s/movement/token_walk")
 const Hit = require("@s/utils/hit")
 const Items = require("@s/listeners/state").Items
 
+const Strategy = require("@s/features/ai/strategy")
 const Route = require("@s/features/ai/route")
 const Session = require("@s/features/ai/session")
 const ZoneBonus = require("@s/features/ai/zones")
@@ -32,7 +33,7 @@ const function choose(context: Types.Context): { Candidate }
 	const pace = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
 	const speed = State.Humanoid.WalkSpeed
 	const now = os.clock()
-	local shadow,group
+	local shadow,group = nil, context.BalloonGroup
 	if not context.BalloonFarm and Config.ai_enabled and Config.stay_under_balloons then
 		local point,_,members=require("@s/features/ai/balloon")(context)
 		shadow,group=point,members
@@ -56,7 +57,8 @@ const function choose(context: Types.Context): { Candidate }
 		const dx, dz = pos.X - start.X, pos.Z - start.Z
 		const distance = math.sqrt(dx * dx + dz * dz)
 		const record = Items.TokensIdMap[id]
-		if ai and not context.Loot and record then
+		if not record or not Walk.Reachable(record, distance, speed, now) then return end
+		if ai and not context.Loot then
 			if Config.smart_bear and record.PriorityName=="Bear Morph" and
 				not require("@s/features/ai/timing").BearDue(workspace:GetServerTimeNow()+distance/math.max(speed,1),Config.bear_lead) then return end
 			if Config.smart_link and record.PriorityName=="Token Link" then
@@ -64,9 +66,6 @@ const function choose(context: Types.Context): { Candidate }
 				if bucket and not require("@s/features/ai/timing").LinkDue(Items.TokensIdMap,bucket.TokenLink,record.Field,
 					now+distance/math.max(speed,1),record.End,Config.link_min,Config.priority_tokens) then return end
 			end
-		end
-		if not record or not Walk.Reachable(record, distance, speed, now) then
-			return
 		end
 		if
 			not CheckRange(pos, context.Origin, context.Range)
@@ -92,18 +91,21 @@ const function choose(context: Types.Context): { Candidate }
 				if (pos.X-p.X)^2+(pos.Z-p.Z)^2<=100 then bonus+=3 end
 			end
 		end
-		if ai and fieldName then
+		if ai and fieldName and not context.Loot then
 			bonus += (ZoneBonus(fieldName, pos, now) + Session.Score(fieldName, pos, now, Config,start)) * (if boost then 1.6 else 1)
 		end
-		if ai and Config.ai_buffs and buff then
+		if ai and not context.Loot and Config.ai_buffs and buff then
 			if buffs[buff] == nil then
 				const tile = GetBuffTile(buff)
 				serverTime = serverTime or workspace:GetServerTimeNow()
-				buffs[buff] = if tile then tile.TimerDur - (serverTime - tile.TimerStart) else 0
+				buffs[buff] = Strategy.TimeLeft(tile, serverTime)
 			end
 			bonus += (if boost then 1.5 else 1) * Config.ai_buff_weight * math.clamp(1 - (buffs[buff] - distance / speed) / Config.ai_refresh, 0, 1)
 		end
-		const cost = distance + turn * (if ai then Config.ai_turn else 0.9) - bonus
+		-- Loot scans merge every bucket. Keep rare drops ahead of dense
+		-- clusters of common pickups even when the candidate list is full.
+		const rare = context.Loot and record.Rare
+		const cost = distance + turn * (if ai then Config.ai_turn else 0.9) - bonus - (if rare then 10000 else 0)
 		local index = #options + 1
 		for i, other in options do
 			if other.Id == id then
@@ -127,7 +129,7 @@ const function choose(context: Types.Context): { Candidate }
 			Pos = pos,
 			Cost = cost,
 			Bonus = bonus,
-			Distance = distance,
+			Distance = math.max(0, distance - math.min(if ai then Config.ai_radius else 1.1, 1.1)),
 			Expires = record.End,
 			Buff = buff,
 		})
@@ -176,7 +178,7 @@ const function choose(context: Types.Context): { Candidate }
 		if ai then Config.ai_depth else 2,
 		speed,
 		now,
-		Session.PickupWait(Config),
+		if context.DropOrigin then math.max(0.32, Session.PickupWait(Config)) else Session.PickupWait(Config),
 		blocked,
 		ai and Config.smart_combo,
 		if ai and Config.perf_budget then Config.perf_budget*(if Session.Limited(Config) then 0.5 else 1) else nil,

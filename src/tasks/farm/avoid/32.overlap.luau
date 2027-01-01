@@ -2,6 +2,7 @@ const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
 const StateConfig = require("@s/core/config").State
+const FindField = require("@s/movement/field").Find
 const GetField = require("@s/tasks/farm/get_field")
 
 const Items = require("@s/listeners/state").Items
@@ -65,9 +66,9 @@ const function collect_zones(field: string): ZoneData
 	}
 
 	if StateConfig.balloons then
-		for i, data in Balloons do
+		for _, data in Balloons do
 			const pos = data.Body.Position
-			if GetField(pos, data, Balloons, i) == field then
+			if FindField(pos) == field then
 				add_zone(zone_data, pos, BALLOON_RADIUS)
 			end
 		end
@@ -199,7 +200,7 @@ local revision
 local lastBalloons, lastMarks
 const function CheckOverlap(pos: Vector3): boolean
 	-- A pickup may run before the overlap job on the next pass.
-	if not active_zones or lastBalloons ~= StateConfig.balloons or lastMarks ~= StateConfig.marks then
+	if not active_zones or lastField ~= State.FieldName or revision ~= Items.BalloonRevision or lastBalloons ~= StateConfig.balloons or lastMarks ~= StateConfig.marks then
 		return true
 	end
 
@@ -227,6 +228,7 @@ Manager.Add("overlap", function(): boolean
 	lastField, next_check = field, now + (if StateConfig.ai_enabled then StateConfig.perf_zones / 1000 else 0.25)
 
 	if not field then
+		active_zones = nil
 		return false
 	end
 

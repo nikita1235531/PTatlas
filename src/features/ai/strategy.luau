@@ -32,8 +32,16 @@ local function threshold(maximum, percent, eta, boosted, preparing)
 	return math.min(maximum, math.max(90, 100-lead))
 end
 
+local function timeLeft(tile, at)
+	if not tile or type(tile.TimerStart) ~= "number" or type(tile.TimerDur) ~= "number" or tile.TimerDur <= 0 then
+		return 0, 0
+	end
+	local seconds = math.max(0, tile.TimerStart + tile.TimerDur - at)
+	return seconds, seconds / tile.TimerDur
+end
+
 local function rank(base, tile, arrival, window)
-	local remaining = if tile then tile.TimerDur - (arrival - tile.TimerStart) else 0
+	local remaining = timeLeft(tile, arrival)
 	if remaining <= window then
 		-- Missing or expiring on arrival. Manual order breaks ties.
 		return base - 20000
@@ -43,7 +51,8 @@ local function rank(base, tile, arrival, window)
 end
 
 local function stalled(watch, now, fieldName, pos, moving, timeout)
-	if not moving or watch.field ~= fieldName or not watch.pos or (pos-watch.pos).Magnitude >= 2 then
+	if not moving then watch.pos = nil return false end
+	if watch.field ~= fieldName or not watch.pos or (pos-watch.pos).Magnitude >= 2 then
 		watch.field, watch.pos, watch.since = fieldName, pos, now
 		return false
 	end
@@ -55,9 +64,10 @@ end
 local supplies = { "Oil", "Enzymes", "Glue", "Blue Extract", "Red Extract", "Tropical Drink" }
 local function available(name, data, now, reserve, buff)
 	local egg = name:gsub(" ", "")
+	if not data or not data.Eggs or not data.PlayerActiveTimes then return false end
 	local last = data.PlayerActiveTimes[name]
 	return (data.Eggs[egg] or 0) > reserve and (not last or now-last >= 600)
 		and not buff(name) and not buff("Super Smoothie")
 end
 
-return { Field = field, Threshold = threshold, Rank = rank, Stalled = stalled, Supplies = supplies, Available = available }
+return { TimeLeft = timeLeft, Field = field, Threshold = threshold, Rank = rank, Stalled = stalled, Supplies = supplies, Available = available }

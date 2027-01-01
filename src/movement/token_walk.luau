@@ -15,7 +15,7 @@ const function reachable(token: Types.Token?, distance: number, speed: number, n
 	if not token or token.Collected or speed <= 0 or (retry[token] or 0) > now then
 		return false
 	end
-	const radius = if Config.ai_enabled then Config.ai_radius else 1.1
+	const radius = if Config.ai_enabled then math.min(Config.ai_radius, 1.1) else 1.1
 	return token.End - now > math.max(0, distance - radius) / speed + 0.12
 end
 
@@ -37,6 +37,7 @@ const function detour(context: Types.Context, pos: Vector3, target: Vector3, sid
 			math.abs(point.X - center.X) > size.X / 2
 			or math.abs(point.Z - center.Z) > size.Z / 2
 			or not Inside(context, State, point)
+			or context.BalloonFarm and not require("@s/features/ai/under")(point)
 			or not CheckRange(point, context.Origin, context.Range)
 			or context.Avoid and (Hit(context.Avoid, pos, point) or Hit(context.Avoid, point, target))
 		then
@@ -56,7 +57,7 @@ const function collect(
 	path: { any }?
 ): boolean
 	const token = Records[id]
-	if not token then
+	if not token or token.Collected or not bucket[id] or (path and path[1] and path[1].Record and path[1].Record ~= token) then
 		return false
 	end
 	const root, humanoid = State.Root, State.Humanoid
@@ -106,16 +107,24 @@ const function collect(
 		if not ai or not Config.smooth_run or not nextToken or context.Cancelled or context.Cancelled2
 			or context.BalloonFarm and not require("@s/features/ai/under")(nextToken.Pos)
 			or not Records[nextToken.Id] or nextToken.Record and Records[nextToken.Id] ~= nextToken.Record
-			or not nextToken.Source[nextToken.Id] or context.Avoid or State.Humanoid~=humanoid then return false end
+			or not nextToken.Source[nextToken.Id] or context.Avoid or State.Humanoid~=humanoid
+			or not Inside(context, State, nextToken.Pos)
+			or not CheckRange(nextToken.Pos, context.Origin, context.Range)
+			or not context.IgnoreHeight and math.abs(root.Position.Y - nextToken.Pos.Y) > 6 then return false end
 		local offset=(nextToken.Pos-root.Position)*Vector3.new(1,0,1)
 		if offset.Magnitude<0.1 or not reachable(Records[nextToken.Id],offset.Magnitude,humanoid.WalkSpeed,os.clock()) then return false end
-		local speed=1
+		-- Never send a full stride past a close successor on a slow frame.
+		local speed=math.min(1, offset.Magnitude / math.max(0.1, humanoid.WalkSpeed * dt * 1.5))
 		if waiting then
 			local gap=((root.Position-target)*Vector3.new(1,0,1)).Magnitude
 			speed=math.clamp((math.min(radius,0.35)-gap-0.05)/math.max(0.1,humanoid.WalkSpeed*math.max(dt*2,0.12)),0,0.4)
 			if speed<=0 then return false end
 		end
-		humanoid:Move(require("@s/movement/steer")(humanoid.MoveDirection,offset.Unit*speed,dt,Config.turn_ms),false)
+		local wish = require("@s/movement/steer")(humanoid.MoveDirection,offset.Unit*speed,dt,Config.turn_ms)
+		local nextPos = root.Position + wish * humanoid.WalkSpeed * dt
+		if not Inside(context, State, nextPos) or not CheckRange(nextPos, context.Origin, context.Range)
+			or context.BalloonFarm and not require("@s/features/ai/under")(nextPos) then return false end
+		humanoid:Move(wish,false)
 		return true
 	end
 	const function finish(collected: boolean)
@@ -147,6 +156,7 @@ const function collect(
 			context.Cancelled
 			or context.Cancelled2
 			or context.BalloonFarm and not require("@s/features/ai/under")(target)
+			or not Inside(context, State, target)
 			or State.Root ~= root
 			or State.Humanoid ~= humanoid
 			or humanoid.Health <= 0
@@ -155,7 +165,7 @@ const function collect(
 			if State.Humanoid == humanoid then humanoid:Move(Vector3.zero, false) end
 			return false
 		end
-		if Records[id] ~= token or not bucket[id] or now >= token.End then
+		if token.Collected or Records[id] ~= token or not bucket[id] or now >= token.End then
 			return finish(token.Collected == true)
 		end
 		const pos = root.Position
@@ -167,7 +177,10 @@ const function collect(
 		const dx, dz = goal.X - pos.X, goal.Z - pos.Z
 		const distance = math.sqrt(dx * dx + dz * dz)
 		const blocked = context.Avoid and Hit(context.Avoid, pos, goal)
-		if via and distance <= (if reenter then 0.6 else 1.5) then
+		if blocked then
+			-- A moving obstacle can close the last few studs after planning.
+			arrived = nil
+		elseif via and distance <= (if reenter then 0.6 else 1.5) then
 			reenter = false
 			via, best, progress = nil, math.huge, now
 			Session.Route(kind, points, path and path[1], token)
@@ -181,7 +194,10 @@ const function collect(
 			elseif not flow(true) then
 				humanoid:Move(Vector3.zero, false)
 			end
-			if context.DropOrigin and not arrived and distance>0.35 and now-progress<stuck then
+			-- The brake radius is not a contact. Start the confirmation timer
+			-- near the centre, allowing a bounded grace period if blocked.
+			if distance < best - 0.05 then best, progress = distance, now end
+			if not arrived and distance>0.35 and now-progress<stuck then
 				dt = Step:Wait()
 				continue
 			end
@@ -192,7 +208,10 @@ const function collect(
 				end
 				corrected, radius, arrived, best, progress = true, 0.35, nil, math.huge, now
 			end
-		elseif blocked or now - progress > stuck then
+			dt = Step:Wait()
+			continue
+		end
+		if blocked or now - progress > stuck then
 			if not blocked and ai and Config.smart_recovery and attempts == 0 and not root.Anchored then
 				humanoid.Jump = true
 			end
@@ -215,8 +234,14 @@ const function collect(
 			end
 			const stride = math.max(distance, speed * math.clamp(dt * 1.5, brake, 0.24))
 			local wish = Vector3.new(dx / stride, 0, dz / stride)
-			if ai and Config.smooth_run and not (context.DropOrigin and distance<=6) and distance > math.max(radius, speed*0.055) then
-				wish = require("@s/movement/steer")(humanoid.MoveDirection, wish, dt, Config.turn_ms)
+			if ai and Config.smooth_run and not context.Avoid and not (context.DropOrigin and distance<=6)
+				and distance > math.max(radius, speed * math.max(dt * 1.5, Config.turn_ms / 1000 * 0.5)) then
+				local smooth = require("@s/movement/steer")(humanoid.MoveDirection, wish, dt, Config.turn_ms)
+				local ahead = pos + smooth * speed * dt
+				if Inside(context, State, ahead) and CheckRange(ahead, context.Origin, context.Range)
+					and (not context.BalloonFarm or require("@s/features/ai/under")(ahead)) then
+					wish = smooth
+				end
 			end
 			humanoid:Move(wish, false)
 		end
