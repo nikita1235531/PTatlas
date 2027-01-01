@@ -125,7 +125,10 @@ const function Export()
 		end
 	end
 
-	return HttpService:JSONEncode(config)
+	-- Persist only one copy of the shared switch. Empty profiles must be
+	-- objects too, since ImportJSON rejects arrays (including an empty []).
+	if config.balloons == config.stay_under_balloons then config.stay_under_balloons = nil end
+	return if next(config) then HttpService:JSONEncode(config) else "{}"
 end
 
 const function WriteConfig(name: string, contents: string?): (boolean, string?)

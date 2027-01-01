@@ -498,7 +498,8 @@ if not m(u, t) then
 		end
 	end
 
-return f:JSONEncode(r)
+if r.balloons == r.stay_under_balloons then r.stay_under_balloons = nil end
+	return if next(r) then f:JSONEncode(r) else "{}"
 end
 
 const function r(s, t)
@@ -6612,19 +6613,26 @@ const function f()
 		ai.overlap = ae.balloons or ae.marks or nil
 	end
 
-const function g(h)
-		const i = h == true
-		ac.Set("balloons", i, true)
-		ac.Set("stay_under_balloons", i, true)
-		if ag.BalloonFarm or af.Task1 and af.Task1.Name == "setfield" then
+const function g(h, i)
+		const j = i == true
+		if ac.Values[h] == j then return end
+		ac.Set(h, j, true)
+		const k = ag.BalloonFarm
+		if k or af.Task1 and af.Task1.Name == "setfield" then
 			ag.Cancelled = true
 			ag.Cancelled2 = true
+		end
+		if k and not j then
+
+ag.BalloonFarm, ag.CenterFarm, ag.OneSprinkler = nil, nil, nil
+			ag.Origin, ag.Range = nil, nil
+			if af.Humanoid then af.Humanoid:Move(Vector3.zero, false) end
 		end
 		f()
 		al()
 	end
-	ad("balloons", g)
-	ad("stay_under_balloons", g)
+	ac.Subscribe("balloons", function(h) g("stay_under_balloons", h) end)
+	ac.Subscribe("stay_under_balloons", function(h) g("balloons", h) end)
 
 ad("marks", function()
 		b()
@@ -8361,7 +8369,8 @@ a.aA()
 
 .Migrate(j)
 
-local k = j.balloons == true or j.stay_under_balloons == true
+local k = (j.balloons == true or j.stay_under_balloons == true)
+		and j.balloons ~= false and j.stay_under_balloons ~= false
 	j.balloons, j.stay_under_balloons = k, k
 
 if j.planters_nectar_harvest_atpercentage == nil then
@@ -69005,19 +69014,22 @@ if not aE or aH < aD then
 return aE
 end
 
-const function as(at)
-if not al then
+local as
+local at, au
+const function av(aw)
+
+if not al or at ~= ad.balloons or au ~= ad.marks then
 		return true
 	end
 
-const au = at.X
-	const av = at.Z
+const ax = aw.X
+	const az = aw.Z
 
-for aw, ax in al do
-		const az = au - ax.x
-		const aA = av - ax.z
+for aA, aB in al do
+		const aC = ax - aB.x
+		const aD = az - aB.z
 
-if az * az + aA * aA < ax.radius_sq then
+if aC * aC + aD * aD < aB.radius_sq then
 			return true
 		end
 	end
@@ -69025,25 +69037,23 @@ if az * az + aA * aA < ax.radius_sq then
 return false
 end
 
-local at
-local au
 ab.Add("overlap", function()
-const av = os.clock()
-	const aw = ac.FieldName
-	if aw == aj and av < am and au == ad.balloons and at == af.BalloonRevision then return true end
-	at = af.BalloonRevision
-	au = ad.balloons
-	aj, am = aw, av + (if ad.ai_enabled then ad.perf_zones / 1000 else 0.25)
+const aw = os.clock()
+	const ax = ac.FieldName
+	if ax == aj and aw < am and at == ad.balloons and au == ad.marks and as == af.BalloonRevision then return true end
+	as = af.BalloonRevision
+	at, au = ad.balloons, ad.marks
+	aj, am = ax, aw + (if ad.ai_enabled then ad.perf_zones / 1000 else 0.25)
 
-if not aw then
+if not ax then
 		return false
 	end
 
-al = ar(ap(aw))
+al = ar(ap(ax))
 	return true
 end, true, { "Loot" })
 
-return as
+return av
 end a.eo=function()local ab=a.cache.eo if not ab then ab={c=aa()}a.cache.eo=ab end return ab.c end end do local function aa()
 
 const ab = a.dO()

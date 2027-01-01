@@ -169,8 +169,9 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 	-- stylua: ignore end
 
 	require("@s/utils/constants/priority_tokens").Migrate(content)
-	-- Older profiles enabled the mode from either page independently.
-	local underBalloons = content.balloons == true or content.stay_under_balloons == true
+	-- A missing legacy alias is fine. An explicit off on either page wins.
+	local underBalloons = (content.balloons == true or content.stay_under_balloons == true)
+		and content.balloons ~= false and content.stay_under_balloons ~= false
 	content.balloons, content.stay_under_balloons = underBalloons, underBalloons
 	-- Atlas 3830876 spells this key differently. Keep existing Universe values.
 	if content.planters_nectar_harvest_atpercentage == nil then

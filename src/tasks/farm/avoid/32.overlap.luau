@@ -195,8 +195,11 @@ const function find_best_overlap(zone_data: ZoneData): { Zone }?
 	return best_group
 end
 
+local revision
+local lastBalloons, lastMarks
 const function CheckOverlap(pos: Vector3): boolean
-	if not active_zones then
+	-- A pickup may run before the overlap job on the next pass.
+	if not active_zones or lastBalloons ~= StateConfig.balloons or lastMarks ~= StateConfig.marks then
 		return true
 	end
 
@@ -215,14 +218,12 @@ const function CheckOverlap(pos: Vector3): boolean
 	return false
 end
 
-local revision
-local lastBalloons
 Manager.Add("overlap", function(): boolean
 	const now = os.clock()
 	const field = State.FieldName
-	if field == lastField and now < next_check and lastBalloons == StateConfig.balloons and revision == Items.BalloonRevision then return true end
+	if field == lastField and now < next_check and lastBalloons == StateConfig.balloons and lastMarks == StateConfig.marks and revision == Items.BalloonRevision then return true end
 	revision = Items.BalloonRevision
-	lastBalloons = StateConfig.balloons
+	lastBalloons, lastMarks = StateConfig.balloons, StateConfig.marks
 	lastField, next_check = field, now + (if StateConfig.ai_enabled then StateConfig.perf_zones / 1000 else 0.25)
 
 	if not field then

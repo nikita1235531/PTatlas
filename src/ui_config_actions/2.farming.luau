@@ -103,21 +103,29 @@ do -- Tokens
 		EnabledTasks.overlap = StateConfig.balloons or StateConfig.marks or nil
 	end
 
-	-- Both controls edit the same preference. Silent writes update the
-	-- other checkbox without triggering a second action or save.
-	const function balloonFarm(enabled: Types.ConfigValue?)
-		const active = enabled == true
-		Config.Set("balloons", active, true)
-		Config.Set("stay_under_balloons", active, true)
-		if Context.BalloonFarm or State.Task1 and State.Task1.Name == "setfield" then
+	-- These are two views of one preference. Observe writes, including silent
+	-- profile changes, so an older queued action cannot re-enable either view.
+	const function balloonFarm(other: string, value: Types.ConfigValue?)
+		const active = value == true
+		if Config.Values[other] == active then return end
+		Config.Set(other, active, true)
+		const anchored = Context.BalloonFarm
+		if anchored or State.Task1 and State.Task1.Name == "setfield" then
 			Context.Cancelled = true
 			Context.Cancelled2 = true
+		end
+		if anchored and not active then
+			-- Only the balloon task owns these constraints. A boss or sprout
+			-- can have its own origin/range which must survive a toggle.
+			Context.BalloonFarm, Context.CenterFarm, Context.OneSprinkler = nil, nil, nil
+			Context.Origin, Context.Range = nil, nil
+			if State.Humanoid then State.Humanoid:Move(Vector3.zero, false) end
 		end
 		overlap()
 		BalloonsToggle()
 	end
-	OnChange("balloons", balloonFarm)
-	OnChange("stay_under_balloons", balloonFarm)
+	Config.Subscribe("balloons", function(v) balloonFarm("stay_under_balloons", v) end)
+	Config.Subscribe("stay_under_balloons", function(v) balloonFarm("balloons", v) end)
 
 	OnChange("marks", function()
 		MarksToggle()
