@@ -97,5 +97,5 @@ local function sample(field,root,center,size,pos,dt,gain,now)
 	plot.version+=1
 	return nearest
 end
-return { Capture = capture, Flowers = flowers, Layout = layout, Tokens = tokens,
+return { Capture = capture, Archived = function() return saved end, Flowers = flowers, Layout = layout, Tokens = tokens,
 	Sample=sample,Lookup=lookup,Plots=plots,Key=key,Reset=function() table.clear(plots) end }

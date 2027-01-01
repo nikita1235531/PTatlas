@@ -54,7 +54,7 @@ function Kit.Width(node)
 end
 -- Detached pages have no active timers. A page may be selected before its
 -- first layout, or remain selected while the window is minimized.
-function Kit.Bind(ui,page,refresh,period,metric)
+function Kit.Bind(ui,page,refresh,period,metric,suspend)
 	local dead,queued,version=false,false,0
 	local function visible()
 		return not dead and ui.Screen.Enabled and ui.Main.Visible and page.Visible and page:IsDescendantOf(ui.Screen)
@@ -75,6 +75,7 @@ function Kit.Bind(ui,page,refresh,period,metric)
 			if dead then return end
 			version+=1
 			local gen=version
+			if suspend and not visible() then suspend() end
 			while gen==version and visible() do
 				render()
 				task.wait(if cfg.perf_slow or cfg.perf_light then math.max(period,1) else period)
@@ -93,6 +94,7 @@ function Kit.Bind(ui,page,refresh,period,metric)
 	Prefs.Watch(page,wake)
 	page.Destroying:Once(function()
 		dead=true
+		if suspend then suspend() end
 		for _,c in listeners do c:Disconnect() end
 	end)
 	return render

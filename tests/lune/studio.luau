@@ -25,7 +25,7 @@ local function create(class,parent)
 	local node={Name=class,ClassName=class,Visible=true,Position=r.UDim2.new(),Size=r.UDim2.new(),
 		AbsoluteSize=r.Vector2.new(320,240),CanvasPosition=r.Vector2.zero,signals={}}
 	table.insert(all,node)
-	for _,k in {"Activated","DragStart","DragContinue","DragEnd","Destroying","MouseEnter","MouseLeave","FocusLost","InputChanged"} do node[k]=signal() end
+	for _,k in {"Activated","DragStart","DragContinue","DragEnd","Destroying","MouseEnter","MouseLeave","FocusLost","InputChanged","InputBegan","InputEnded"} do node[k]=signal() end
 	function node:GetPropertyChangedSignal(k)
 		if not self.signals[k] then self.signals[k]=signal() end
 		return self.signals[k]
@@ -118,9 +118,10 @@ local modules={
 }
 local world=create("Workspace")
 local scheduler={defer=function(cb,...) assert(coroutine.resume(coroutine.create(cb),...)) end,wait=coroutine.yield}
+local mapClock=100
 local function load(name)
 	local fn=assert(loadstring(fs.readFile("src/library/"..name..".luau"),name))
-	setfenv(fn,setmetatable({require=function(key) return assert(modules[key],key) end,Instance={new=create},
+	setfenv(fn,setmetatable({os=if name=="features/world_map" then {clock=function() return mapClock end} else os,require=function(key) return assert(modules[key],key) end,Instance={new=create},
 		typeof=function(v) if type(v)=="table" and v.ClassName then return "Instance" end return typeof(v) end,
 		task=scheduler,workspace=world,NumberSequence=r.NumberSequence,NumberSequenceKeypoint=r.NumberSequenceKeypoint,ColorSequence=r.ColorSequence,CFrame=r.CFrame,Vector3=r.Vector3,UDim=r.UDim,UDim2=r.UDim2,Enum=r.Enum,Vector2=r.Vector2,Color3=r.Color3},{__index=getfenv()}))
 	local mod=fn()
@@ -360,10 +361,85 @@ cfg.autofarm=true
 panels(ui,ai,"AI Inspector")
 assert(has(ai.Left,"Ticket") and has(ai.Left,"Single target"))
 local map=newTab()
+world.DescendantAdded,world.DescendantRemoving=signal(),signal()
+modules["@s/features/ai/field_plot"]=require("../../src/features/ai/field_plot")
+modules["@s/services"].Players.GetPlayerFromCharacter=function() end
+local function scenery(folderName,name,position,size)
+	local folder=create("Folder",world)
+	folder.Name=folderName
+	local piece=create("Part",folder)
+	piece.Name=name
+	piece.Position=position
+	piece.CFrame=r.CFrame.new(position)
+	piece.Size=size
+	piece.Shape=r.Enum.PartType.Block
+	piece.Color=r.Color3.fromHex("8BE77B")
+	piece.Transparency,piece.LocalTransparencyModifier=0,0
+	piece.Anchored=true
+	return piece
+end
+local center=(zone.Position+zones["Clover Field"].Position)/2
+local tree=scenery("Decorations","Tree",center,r.Vector3.new(12,40,12))
+local toy=scenery("Toys","Clock",center,r.Vector3.one*19)
+local tiny=scenery("Flowers","Flower",center,r.Vector3.one*.1)
+local hidden=scenery("Map","Invisible",center,r.Vector3.one*17)
+hidden.Transparency=1
+local junk=scenery("Map","Offscreen",r.Vector3.one*20000,r.Vector3.one*15)
+local ticks=heartbeat:count()
+load("features/world_scene")
 load("features/field_icons")
 load("features/world_map")(ui,map)
 local viewport=map.Left.Frame.WorldAtlas.Terrain.ViewportFrame
-assert(viewport.CurrentCamera and #viewport.Model:GetChildren()==2)
+assert(viewport.CurrentCamera and #viewport.Model:GetChildren()==3)
+local atlas=map.Left.Frame.WorldAtlas
+local scene=viewport.Model.Scene
+local function refreshMap()
+	mapClock+=.25
+	for _=1,16 do heartbeat:fire(.1) end
+	map.Left.Frame.signals.AbsoluteSize:fire()
+end
+refreshMap()
+assert(#scene:GetChildren()==2)
+assert(heartbeat:count()==ticks+1 and world.DescendantAdded:count()==1)
+click("Layers  ▾",atlas)
+click("Buildings & NPCs",atlas)
+assert(#scene:GetChildren()==1)
+click("Detail · Auto",atlas)
+assert(#scene:GetChildren()==2)
+click("Buildings & NPCs",atlas)
+assert(#scene:GetChildren()==3)
+local balloon=scenery("Balloons","Balloon",center,r.Vector3.one*8)
+world.DescendantAdded:fire(balloon)
+refreshMap()
+assert(#scene:GetChildren()==4)
+local old=scene:GetChildren()[4]
+assert(old.CanQuery and not old.CanTouch and not old.CanCollide)
+balloon.Position+=r.Vector3.new(12,0,0)
+balloon.CFrame=r.CFrame.new(balloon.Position)
+refreshMap()
+assert((old.CFrame.Position-balloon.Position/12).Magnitude<.0001)
+world.DescendantRemoving:fire(balloon)
+balloon.Parent=nil
+assert(#scene:GetChildren()==3)
+assert(tree.Parent and toy.Parent and hidden.Parent and junk.Parent and tiny.Parent)
+viewport.AbsolutePosition=r.Vector2.zero
+viewport.Model.Raycast=function(_,origin,dir)
+	assert(dir.Magnitude>0 and origin==viewport.CurrentCamera.CFrame.Position)
+	local hit=scene:GetChildren()[1]
+	return {Instance=hit,Position=hit.CFrame.Position}
+end
+local tap={UserInputType=r.Enum.UserInputType.Touch,Position=r.Vector3.new(100,50,0)}
+viewport.InputBegan:fire(tap)
+viewport.InputEnded:fire(tap)
+assert(has(map.Left,"3.0×"))
+click("Reset",atlas)
+click("Orbit",atlas)
+local pivot=viewport.CurrentCamera.Focus.Position
+viewport.UIDragDetector.DragStart:fire(r.Vector2.zero)
+viewport.UIDragDetector.DragContinue:fire(r.Vector2.new(21,10))
+viewport.UIDragDetector.DragEnd:fire()
+assert(viewport.CurrentCamera.Focus.Position~=pivot and has(map.Left,"Free view"))
+click("Reset",atlas)
 assert(viewport.CurrentCamera.CFrame.Position.Magnitude<150)
 local outlines,fields=0,{}
 for _,v in viewport.Parent:GetChildren() do
@@ -383,4 +459,28 @@ click("Follow",map.Left.Frame.WorldAtlas)
 assert(has(map.Left,"You"))
 map.Left.Visible=false
 map.Left.signals.Visible:fire()
+assert(#scene:GetChildren()==0 and heartbeat:count()==ticks and world.DescendantAdded:count()==0)
+map.Left.Visible=true
+map.Left.signals.Visible:fire()
+refreshMap()
+assert(has(map.Left,"You") and heartbeat:count()==ticks+1)
+click("Reset",atlas)
+local tokens={{PriorityName="Ticket",Position=center,Icon="rbxassetid://123",End=mapClock+1}}
+modules["@s/listeners/state"].Items.TokensIdMap=tokens
+refreshMap()
+assert(#scene:GetChildren()==3)
+local pin
+for _,v in viewport.Parent:GetChildren() do
+	if v.Name=="MapMarker" and v.Visible and v.Text=="•" then pin=v end
+end
+assert(pin and pin.ImageLabel.Image==tokens[1].Icon)
+pin.Activated:fire()
+assert(has(map.Left,"Ticket") and has(map.Left,"5.0×"))
+click("Tokens & loot",atlas)
+assert(not pin.Visible)
+tokens[1].Collected=true
+refreshMap()
+assert(not pin.Parent)
+map.Left.Destroying:fire()
+assert(heartbeat:count()==ticks and world.DescendantRemoving:count()==0)
 print("Inventory search, hive, history, inspector, island events, 3D focus and zoom passed")
