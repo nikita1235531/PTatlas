@@ -11,6 +11,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 	local finished = false
 	local visual = nil
 	local landing: Vector3?
+	local airborne=false
 	const function valid()
 		return not finished and State.Active and State.Character == character and State.Root == root and State.Humanoid == humanoid
 			and character.Parent ~= nil and root.Parent == character and humanoid.Parent == character
@@ -85,7 +86,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 				if ok then visual = model else warn("Storm Shadow", model) end
 				State.StormFlight = storm and visual ~= nil
 			end
-			local travelled = 0
+			local travelled,flown = 0,0
 			while travelled < distance do
 				const dt = Step:Wait()
 				if not valid() then return false end
@@ -113,7 +114,9 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 						if flat.Magnitude > 0.001 then facing = flat.Unit end
 					end
 				end
+				const previous = travelled
 				travelled = math.min(distance, travelled + dt * math.clamp(Config.route_tween_speed or 24, 8, 100))
+				flown += travelled-previous
 				const here = position:Lerp(target, travelled / distance)
 				forward = if Config.smooth_run then require("@s/movement/steer")(forward, facing, dt, Config.turn_ms) else facing
 				place(CFrame.lookAt(here, here + forward))
@@ -129,10 +132,16 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 				return false
 			end
 			if visual and storm and Config.flight_model == "Storm Shadow" and Config.flight_fx
-				and not Config.reduce_motion and delta.Magnitude >= 4 then
-				const ground = hit or workspace:Raycast(target, -Vector3.yAxis * (height + 3), floor)
-				if ground and ground.Normal.Y > 0.6 and math.abs(target.Y - ground.Position.Y - height) <= 3 then
+				and not Config.reduce_motion and flown >= 4 then
+				-- The takeoff ray may have missed streamed terrain. Sample again at
+				-- arrival and keep an airborne flash when there is no nearby floor.
+				const endpoint = root.CFrame.Position
+				landing = endpoint
+				airborne = true
+				const ground = workspace:Raycast(endpoint + Vector3.yAxis * 2, -Vector3.yAxis * (height + 9), floor)
+				if ground and ground.Normal.Y > 0.6 and ground.Position.Y <= endpoint.Y then
 					landing = ground.Position
+					airborne = false
 				end
 			end
 		end
@@ -163,9 +172,7 @@ const function run(character: Model, humanoid: Humanoid, root: BasePart, path: T
 	if ok and reached and landing then
 		const point = landing
 		const shown, err = pcall(function()
-			if require("@s/movement/field").Find(point + Vector3.yAxis) then
-				require("@s/movement/landing_fx")(point, Config.perf_light)
-			end
+			require("@s/movement/landing_fx")(point, Config.perf_light or Config.perf_mode=="Ultra Low", airborne)
 		end)
 		if not shown then warn("Landing effect", err) end
 	end

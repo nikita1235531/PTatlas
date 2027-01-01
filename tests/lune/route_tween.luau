@@ -67,8 +67,10 @@ local function scenario(mode)
 	local closed = 0
 	local mocks = {
 		["@s/movement/field"] = {Find=function() return if mode == "outside" then nil else "Bamboo" end},
-		["@s/movement/landing_fx"] = function(point)
-			assert(closed == 1 and root.CanCollide and point == Vector3.zero)
+		["@s/movement/landing_fx"] = function(point,_,airborne)
+			assert(closed == 1 and root.CanCollide)
+			assert(airborne==(mode=="noFloor"))
+			assert(point==(if airborne then root.CFrame.Position else Vector3.zero))
 			impacts += 1
 		end,
 		["@s/movement/storm_shadow"] = function(_,origin,delta)
@@ -80,7 +82,7 @@ local function scenario(mode)
 		["@s/movement/walk"] = {Stopped = function() return state.cancel or humanoid.Health == 0 end},
 	}
 	local world = {
-		Raycast = function() return {Position = Vector3.zero, Normal = Vector3.yAxis} end,
+		Raycast = function() if mode=="noFloor" and tick>0 then return nil end return {Position = Vector3.zero, Normal = Vector3.yAxis} end,
 		GetPartsInPart = function(_, body)
 			return if mode == "blocked" or mode == "wallstop" or body.CFrame.Position.X == 4 then {true} else {}
 		end,
@@ -95,8 +97,8 @@ local function scenario(mode)
 	}, {__index = getfenv()}))
 	route = chunk()
 	local path = {{Position = Vector3.new(4, 0, 50)}, {Position = Vector3.new(8, 0, 0)}}
-	local impact = fast or mode == "pass" or mode == "r6" or mode=="boss" or mode=="steer" or mode=="field"
-	local success = impact or mode == "outside" or mode == "glider" or mode == "quiet" or mode == "reduced"
+	local impact = fast or mode == "outside" or mode=="noFloor" or mode == "pass" or mode == "r6" or mode=="boss" or mode=="steer" or mode=="field"
+	local success = impact or mode == "glider" or mode == "quiet" or mode == "reduced"
 	if mode=="field" or mode=="cancelField" then
 		config.route_tween,config.boss_rush=false,false
 		assert(route.ToField(path[2].Position,function() return mode=="field" or tick<3 end)==success)
@@ -121,10 +123,10 @@ local function scenario(mode)
 	local position = root.CFrame.Position
 	assert(position.Y == 3 and position.X == (if success then 8 elseif mode == "blocked" or mode == "wallstop" then 0 else 2), mode)
 end
-for _, mode in {"outside","glider","quiet","reduced","pass", "max", "cap", "off", "stop", "death", "respawn", "error", "blocked", "unload", "r6", "wallstop"} do scenario(mode) end
+for _, mode in {"noFloor","outside","glider","quiet","reduced","pass", "max", "cap", "off", "stop", "death", "respawn", "error", "blocked", "unload", "r6", "wallstop"} do scenario(mode) end
 scenario("steer")
 scenario("boss")
 scenario("lost")
 scenario("field")
 scenario("cancelField")
-print("Route Tween passed 21 simulations")
+print("Route Tween passed 22 simulations")

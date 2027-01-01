@@ -53,6 +53,11 @@ local function create(class,parent)
 		for _,c in all do if c.Parent==self then table.insert(out,c) end end
 		return out
 	end
+	function node:GetDescendants()
+		local out={}
+		for _,c in all do if c:IsDescendantOf(self) then table.insert(out,c) end end
+		return out
+	end
 	function node:Clone()
 		local copy=create(self.ClassName)
 		for key,value in self do
@@ -116,11 +121,29 @@ local scheduler={defer=function(cb,...) assert(coroutine.resume(coroutine.create
 local function load(name)
 	local fn=assert(loadstring(fs.readFile("src/library/"..name..".luau"),name))
 	setfenv(fn,setmetatable({require=function(key) return assert(modules[key],key) end,Instance={new=create},
+		typeof=function(v) if type(v)=="table" and v.ClassName then return "Instance" end return typeof(v) end,
 		task=scheduler,workspace=world,NumberSequence=r.NumberSequence,NumberSequenceKeypoint=r.NumberSequenceKeypoint,ColorSequence=r.ColorSequence,CFrame=r.CFrame,Vector3=r.Vector3,UDim=r.UDim,UDim2=r.UDim2,Enum=r.Enum,Vector2=r.Vector2,Color3=r.Color3},{__index=getfenv()}))
 	local mod=fn()
 	modules["@s/library/"..name]=mod
 	return mod
 end
+local drawActivity=load("elements/activity_icons")
+local patterns={}
+for _,page in {"Farming","AI","Combat","Quests","Planters","Toys","Beesmas","RBC","Economy","Inventory","Loot History","Hive","3D Map","AI Inspector","Performance Inspector"} do
+	local icon=create("ImageLabel")
+	icon.ImageColor3=r.Color3.fromHex("909BBC")
+	assert(drawActivity(icon,page))
+	local shapes={}
+	for _,line in icon:GetChildren() do
+		table.insert(shapes,tostring(line.Position)..tostring(line.Size)..tostring(line.Rotation))
+	end
+	local pattern=table.concat(shapes,";")
+	assert(#shapes>0 and not patterns[pattern],page)
+	patterns[pattern]=true
+	icon.ImageColor3=r.Color3.fromHex("4FDDFF")
+	icon.signals.ImageColor3:fire()
+end
+assert(not drawActivity(create("ImageLabel"),"Settings"))
 local screen=create("ScreenGui")
 screen.Enabled=true
 screen.AbsoluteSize=r.Vector2.new(1200,700)
@@ -239,16 +262,37 @@ modules["@s/remotes"]={Cache=function() return sampleData end,GetBuffTile=functi
 	if name=="Rose Boost" then return {TimerStart=80,TimerDur=50,Combo=2} end
 end}
 modules["@s/services"].ReplicatedStorage=create("Folder")
-modules["@s/movement/field"]={FieldColors={Rose="Red"},FieldNames={Rose=true}}
+modules["@s/movement/field"]={FieldColors={["Rose Field"]="Red"},FieldNames={["Rose Field"]=true,Rose=true}}
 modules["@s/listeners/state"]={Items={Sprout={{Field="Rose",RarityName="Epic"}}}}
 world.GetServerTimeNow=function() return 100 end
 local zones=create("FlowerZones",world)
 local zone=create("Part",zones)
-zone.Name="Rose"
+zone.Name="Rose Field"
 zone.Size=r.Vector3.new(72,3,65)
 zone.CFrame=r.CFrame.new(12,9,47)
 zone.Position=zone.CFrame.Position
-local self={DisplayName="Player",Character=create("Character")}
+local function mapPart(name,x,y,z)
+	local v=create("Part",zones)
+	v.Name=name
+	v.Size=r.Vector3.new(72,3,65)
+	v.CFrame=r.CFrame.new(x,y,z)*r.CFrame.Angles(0,.35,0)
+	v.Position=v.CFrame.Position
+end
+mapPart("Hub",20000,45,-40000)
+mapPart("Bee Challenge",-50000,20,10000)
+mapPart("Clover Field",380,122,-80)
+local self=create("Player")
+self.DisplayName="Player"
+self.Character=create("Character")
+local ref=create("ObjectValue",self)
+ref.Name="Honeycomb"
+ref.Value=create("Model")
+local cells=create("Cells",ref.Value)
+local cell=create("Cell_x1_y1",cells)
+local kind=create("StringValue",cell)
+kind.Name,kind.Value="CellType","Basic"
+local face=create("Decal",cell)
+face.Name,face.Texture="BeeFace","rbxassetid://412"
 self.Character.HumanoidRootPart={Position=zone.Position}
 modules["@s/services"].Players={GetPlayers=function() return {self} end}
 modules["@s/services"].LocalPlayer=self
@@ -266,6 +310,7 @@ end
 load("features/panel_kit")
 modules["@s/features/ai/analytics"]=require("../../src/features/ai/analytics")
 modules["@s/features/ai/hive_advice"]=require("../../src/features/ai/hive_advice")
+load("features/bee_portraits")
 load("features/comb")
 local panels=load("features/insights")
 local function has(root,str)
@@ -283,9 +328,17 @@ filter.signals.Text:fire()
 assert(has(inv.Left,"No entries"))
 local hive=newTab()
 panels(ui,hive,"Hive")
-assert(has(hive.Left,"Basic") and has(hive.Left,"Lv 8") and has(hive.Left,"Gifted"))
+assert(has(hive.Left,"Lv 8") and has(hive.Left,"Gifted"))
 local comb=hive.Left.Frame.InsightPage.Honeycomb
-find("Cell1:1",comb).Activated:fire()
+local tile=find("Cell1:1",comb)
+assert(tile.BeePortrait.Image==face.Texture and tile.GiftedRim.Visible)
+assert(tile.GiftedRim.BackgroundColor3==r.Color3.fromHex("FFDC32"))
+sampleData.Honeycomb.x1.y1.Gifted=false
+hive.Left.Frame.signals.AbsoluteSize:fire()
+assert(not tile.GiftedRim.Visible)
+sampleData.Honeycomb.x1.y1.Gifted=true
+tile.Activated:fire()
+assert(tile.GiftedRim.Visible)
 assert(has(comb,"Basic [1,1]") and has(comb,"Hive Analyzer"))
 click("Collapse",comb)
 assert(not comb.Analyzer.Visible)
@@ -310,7 +363,19 @@ local map=newTab()
 load("features/field_icons")
 load("features/world_map")(ui,map)
 local viewport=map.Left.Frame.WorldAtlas.Terrain.ViewportFrame
-assert(viewport.CurrentCamera and #viewport.Model:GetChildren()==1)
+assert(viewport.CurrentCamera and #viewport.Model:GetChildren()==2)
+assert(viewport.CurrentCamera.CFrame.Position.Magnitude<150)
+local outlines,fields=0,{}
+for _,v in viewport.Parent:GetChildren() do
+	if v.Name=="FieldOutline" and v.Visible then outlines+=1 end
+	if v.Name=="MapMarker" and v.Visible and v.Text~="◆" then table.insert(fields,v) end
+end
+assert(outlines==8 and #fields==2)
+local a,b=fields[1].Position,fields[2].Position
+assert(math.abs(a.X.Offset-b.X.Offset)+math.abs(a.Y.Offset-b.Y.Offset)>120)
+fields[1].Activated:fire()
+assert(has(map.Left,"2.4×"))
+click("Reset",map.Left.Frame.WorldAtlas)
 assert(has(map.Left,"All fields"))
 click("+",map.Left.Frame.WorldAtlas)
 assert(has(map.Left,"1.3×"))

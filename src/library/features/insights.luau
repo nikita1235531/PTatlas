@@ -10,6 +10,7 @@ local cfg = require("@s/core/config").State
 local RS = require("@s/services").ReplicatedStorage
 local Icons = require("@s/library/icons")
 local Format = require("@s/utils/format").FormatNum
+local Bee=require("@s/library/features/bee_portraits")
 local catalog = {}
 local function key(s) return (s:gsub("[^%w]",""):lower()) end
 for _,entry in require("@s/utils/constants/priority_tokens").Choices do
@@ -19,10 +20,10 @@ for name,uri in Icons.Planters do catalog[key(name)]=uri end
 for name,uri in Icons.Drives do catalog[key(name.." Drive")]=uri end
 
 local cache = {}
-local function texture(name,bee)
-	local id=(if bee then "bee:" else "item:")..name
+local function texture(name)
+	local id="item:"..name
 	if cache[id] then return cache[id] end
-	local source=RS:FindFirstChild(if bee then "BeeTypes" else "EggTypes")
+	local source=RS:FindFirstChild("EggTypes")
 	local function take(v)
 		if typeof(v)=="Instance" then
 			if v:IsA("Decal") then v=v.Texture
@@ -37,19 +38,17 @@ local function texture(name,bee)
 	end
 	if source then
 		take(source:FindFirstChild(name.."Icon"))
-		if not cache[id] and bee then take(source:FindFirstChild(name.."BeeIcon")) end
 		if not cache[id] and source:IsA("ModuleScript") then
 			pcall(function()
 				local db=require(source)
-				if bee and db.GetStat then take(db:GetStat(name,"Icon"))
-				elseif db.Get then
+				if db.Get then
 					local def=db.Get(name)
 					if def then take(def.Icon or def.Image or def.Texture) end
 				end
 			end)
 		end
 	end
-	cache[id]=cache[id] or catalog[key(name..(if bee then " Bee" else ""))] or ""
+	cache[id]=cache[id] or catalog[key(name)] or ""
 	return cache[id]
 end
 
@@ -118,7 +117,7 @@ return function(ui,tab,kind)
 	pageLabel.TextXAlignment=Enum.TextXAlignment.Center
 	local comb
 	if hive then
-		comb=require("@s/library/features/comb")(root,texture,function(id)
+		comb=require("@s/library/features/comb")(root,function(id)
 			chosen=if chosen==id then nil else id
 			draw()
 		end,function() draw() end)
@@ -133,6 +132,7 @@ return function(ui,tab,kind)
 		end)
 		b.BackgroundColor3=U.FolderColor
 		local icon=Instance.new("ImageLabel")
+		if hive then icon.Name="BeePortrait" end
 		icon.Position=UDim2.fromOffset(10,11)
 		icon.Size=UDim2.fromOffset(32,32)
 		icon.BackgroundTransparency=1
@@ -141,7 +141,16 @@ return function(ui,tab,kind)
 		local fallback=K.Label(b,7,9,0,36,15,U.Lilac)
 		fallback.Size=UDim2.fromOffset(38,36)
 		fallback.TextXAlignment=Enum.TextXAlignment.Center
-		local function loaded() fallback.Visible=icon.Image=="" or not icon.IsLoaded end
+		if hive then
+			item.portrait=Bee.Bind(icon)
+			item.rim=Instance.new("UIStroke")
+			item.rim.Name="GiftedRim"
+			item.rim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+			item.rim.Color=Color3.fromHex("FFDC32")
+			item.rim.Thickness=2
+			item.rim.Parent=b
+		end
+		local function loaded() fallback.Visible=not hive and (icon.Image=="" or not icon.IsLoaded) end
 		icon:GetPropertyChangedSignal("IsLoaded"):Connect(loaded)
 		item.button,item.icon,item.fallback,item.loaded=b,icon,fallback,loaded
 		item.title=K.Label(b,50,5,8,21,13)
@@ -156,7 +165,8 @@ return function(ui,tab,kind)
 		detail.Size=UDim2.new(1,-25,0,22+extra)
 		local bees,summary
 		if comb then
-			bees,summary=Data.Hive(Remotes.Cache(),alternate)
+			Bee.Scan()
+			bees,summary=Data.Hive(Remotes.Cache(),alternate,Bee.Gifted)
 			extra+=comb(bees,width,93+extra,chosen)
 		end
 		search.Position=UDim2.fromOffset(0,93+extra)
@@ -192,10 +202,10 @@ return function(ui,tab,kind)
 			for _,c in list do
 				local id=c.x..":"..c.y
 				local g=if c.gifted then "★ Gifted" elseif c.gifted==nil then "—" else T("Обычная","Normal")
-				local title=c.name.."    Lv "..tostring(c.level or "—")
-				local desc=id.."  ·  "..g..(if c.mutation~="" then "  ·  "..c.mutation else "")
-				local full=c.name.." ×"..total.counts[c.key].."  ·  "..desc
-				add(id,title,desc,c.key,c.name:sub(1,1),full,if c.gifted then Color3.fromHex("FFE29B") else nil)
+				local title="Lv "..tostring(c.level or "—").."   ·   "..id
+				local desc=g..(if c.mutation~="" then "  ·  "..c.mutation else "")
+				local full=c.name.." ×"..total.counts[c.key].."  ·  "..title.."  ·  "..desc
+				add(id,title,desc,c.key,"",full,if c.gifted then Color3.fromHex("FFE29B") else nil)
 			end
 		elseif loot then
 			local history,collected=Session.History()
@@ -294,8 +304,13 @@ return function(ui,tab,kind)
 			item.title.Text=row.title
 			item.body.Text=row.body
 			item.body.TextColor3=row.color or U.Ice
-			local src=if inventory then texture(row.id,false) elseif hive then texture(row.icon,true) else row.icon or ""
-			if item.icon.Image~=src then item.icon.Image=src end
+			if hive then
+				item.rim.Enabled=row.color~=nil
+				item.portrait(row.icon,row.id)
+			else
+				local src=if inventory then texture(row.id) else row.icon or ""
+				if item.icon.Image~=src then item.icon.Image=src end
+			end
 			item.fallback.Text=row.initial
 			item.loaded()
 		end

@@ -10,13 +10,14 @@ local goals={"Auto","Mixed Hive","Blue Hive","Red Hive","White Hive"}
 local function short(cell)
 	return cell.name.." ["..cell.x..","..cell.y.."]"
 end
-local function hex(parent)
+local function hex(parent,scale)
 	local parts={}
 	for i=0,2 do
 		local piece=Instance.new("Frame")
+		if scale==1 then piece.Name="GiftedRim" end
 		piece.AnchorPoint=Vector2.new(.5,.5)
 		piece.Position=UDim2.fromScale(.5,.5)
-		piece.Size=UDim2.fromScale(.86,.5)
+		piece.Size=UDim2.fromScale(.86*scale,.5*scale)
 		piece.Rotation=i*60
 		piece.BorderSizePixel=0
 		piece.Interactable=false
@@ -25,7 +26,8 @@ local function hex(parent)
 	end
 	return parts
 end
-return function(root,texture,selectCell,redraw)
+local Bee=require("@s/library/features/bee_portraits")
+return function(root,selectCell,redraw)
 	local board=K.Box(root,"Honeycomb",0,200,U.FolderColor)
 	U.AddBorder(board,U.Line).Transparency=.45
 	require("@s/library/features/liquid").Bind(board)
@@ -55,23 +57,24 @@ return function(root,texture,selectCell,redraw)
 		b.AnchorPoint=Vector2.new(.5,.5)
 		local scale=Instance.new("UIScale")
 		scale.Parent=b
-		local pieces=hex(b)
+		local outline=hex(b,1)
+		for _,p in outline do
+			p.BackgroundColor3=Color3.fromHex("FFDC32")
+		end
+		local pieces=hex(b,.88)
 		local photo=Instance.new("ImageLabel")
+		photo.Name="BeePortrait"
 		photo.BackgroundTransparency=1
 		photo.Position=UDim2.fromScale(.19,.13)
 		photo.Size=UDim2.fromScale(.62,.62)
 		photo.ScaleType=Enum.ScaleType.Fit
 		photo.Parent=b
-		local letter=K.Label(b,0,0,0,0,13,U.Text)
-		letter.Size=UDim2.fromScale(1,.79)
-		letter.TextXAlignment=Enum.TextXAlignment.Center
-		local function fallback() letter.Visible=photo.Image=="" or not photo.IsLoaded end
-		photo:GetPropertyChangedSignal("IsLoaded"):Connect(fallback)
+		local portrait=Bee.Bind(photo)
 		local badge=K.Label(b,0,0,0,0,11,gold)
 		badge.Position=UDim2.fromScale(0,.62)
 		badge.Size=UDim2.fromScale(1,.32)
 		badge.TextXAlignment=Enum.TextXAlignment.Center
-		local slot={button=b,photo=photo,letter=letter,badge=badge,fallback=fallback,pieces=pieces}
+		local slot={button=b,portrait=portrait,badge=badge,outline=outline,pieces=pieces}
 		local function animate(target)
 			if not Motion.Enabled() or cfg.perf_light or cfg.perf_slow or cfg.perf_mode=="Ultra Low" then
 				scale.Scale=target
@@ -137,13 +140,12 @@ return function(root,texture,selectCell,redraw)
 			b.Size=UDim2.fromOffset(d,d)
 			local color=if on then Color3.fromHex("6265AA") elseif c.gifted then Color3.fromHex("735431") elseif c.mutation~="" then Color3.fromHex("473967") else Color3.fromHex("233855")
 			for _,p in slot.pieces do p.BackgroundColor3=color end
+			for _,p in slot.outline do p.Visible=c.gifted==true end
+			slot.portrait(c.key,id)
 			if slot.key~=c.key then
 				slot.key=c.key
 				slot.scale.Scale=.76
 				slot.on=nil
-				slot.photo.Image=texture(c.key,true)
-				slot.letter.Text=c.name:sub(1,2)
-				slot.fallback()
 			end
 			if slot.on~=on then slot.on=on slot.animate(if on then 1.05 else 1) end
 			slot.badge.Text=(if c.gifted then "★" else "")..tostring(c.level or "—")

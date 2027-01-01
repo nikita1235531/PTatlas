@@ -93,6 +93,7 @@ return function(screen)
 	local function paint(o)
 		if disposed or not o.Parent then return end
 		if o.Name=="DigitalBee" then o:SetAttribute("BeeTheme",if current=="Custom" then "Standard" else current) return end
+		if o.Name=="ActivityInk" or o.Name=="GiftedRim" or o.Name=="BeePortrait" or o:FindFirstAncestor("BeePortrait") or o.Name=="FieldOutline" then return end
 		if o.Name=="BossBadge" or o:FindFirstAncestor("BossBadge") then return end
 		if o.Name=="PaletteSwatch" or o:FindFirstAncestor("PaletteSwatch") then return end
 		if o.Name=="Universe" or o:FindFirstAncestor("Universe") or o:FindFirstAncestor("DigitalBee") then return end

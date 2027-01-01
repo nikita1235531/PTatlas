@@ -19,6 +19,8 @@ end
 
 local function gifted(bee)
 	if type(bee.Gifted)=="boolean" then return bee.Gifted end
+	if type(bee.IsGifted)=="boolean" then return bee.IsGifted end
+	if bee.Gifted==1 or bee.Type:match("^Gifted") or bee.Traits=="Gifted" then return true end
 	if type(bee.Traits)~="table" then return nil end
 	return bee.Traits.Gifted==true or table.find(bee.Traits,"Gifted")~=nil
 end
@@ -42,7 +44,7 @@ local function mutations(bee)
 	return table.concat(names,", ")
 end
 
-local function hive(data, byType)
+local function hive(data, byType, liveGift)
 	local cells,counts,types={}, {}, {}
 	local total={gifted=0,unknown=0,mutated=0,sum=0,levels=0}
 	for x,col in data and data.Honeycomb or {} do
@@ -54,6 +56,7 @@ local function hive(data, byType)
 			local cell={key=name,name=pretty(name),x=cx,y=cy,gifted=gifted(bee),
 				equipped=type(bee.Equips)=="table" and next(bee.Equips)~=nil,
 				level=tonumber(bee.Lvl or bee.Level),mutation=mutations(bee)}
+			if cell.gifted==nil and liveGift then cell.gifted=liveGift(name,cx,cy) end
 			if cell.gifted then total.gifted+=1 elseif cell.gifted==nil then total.unknown+=1 end
 			if cell.mutation~="" then total.mutated+=1 end
 			if cell.level then total.sum+=cell.level total.levels+=1 end

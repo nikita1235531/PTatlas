@@ -11,6 +11,8 @@ local Items = require("@s/listeners/state").Items
 local Config = require("@s/core/config")
 local Field = require("@s/movement/field")
 
+-- Keep the preview in a small local coordinate space even on large maps.
+local SCALE=1/12
 local function platform(parent,cf,size,color)
 	local block=Instance.new("Part")
 	block.Anchored=true
@@ -19,8 +21,8 @@ local function platform(parent,cf,size,color)
 	block.CanTouch=false
 	block.CastShadow=false
 	block.Material=Enum.Material.SmoothPlastic
-	block.Size=size
-	block.CFrame=cf
+	block.Size=size*SCALE
+	block.CFrame=CFrame.new(cf.Position*SCALE)*cf.Rotation
 	block.Color=Color3.fromHex(color)
 	block.Parent=parent
 	return block
@@ -42,44 +44,96 @@ return function(ui,tab)
 	camera.FieldOfView=44
 	camera.Parent=view
 	view.CurrentCamera=camera
-	local geometry=Instance.new("Model")
+	local geometry=Instance.new("WorldModel")
+	geometry.Name="Model"
 	geometry.Parent=view
 	local zones,markers,actors={},{},{}
-	local center,radius=Vector3.zero,270
+	local center,count=Vector3.zero,0
 	local function scan()
 		local folder=workspace:FindFirstChild("FlowerZones")
 		if not folder then return end
-		local seen={}
-		local low,high=nil,nil
+		-- FlowerZones also contains distant challenge and hub parts. They must
+		-- never set the overview bounds. Keep known fields across stream-outs.
 		for _,part in folder:GetChildren() do
-			if not part:IsA("BasePart") or part.Name=="None" then continue end
 			local name=part.Name
+			if not part:IsA("BasePart") or name=="None" or not Icons.Fields[name] then continue end
 			local cf=part.CFrame
 			local size=Vector3.new(part.Size.X,2,part.Size.Z)
-			local pos=part.Position
-			seen[name]=true
 			local z=zones[name]
-			if not z or z.part~=part or z.cf~=cf or z.size~=size then
-				if z then z.model:Destroy() end
-				local model=Instance.new("Model")
-				model.Name=name
-				model.Parent=geometry
-				local group=Field.FieldColors[name]
-				local color=if group=="Blue" then "438CD6" elseif group=="Red" then "D3607D" else "50B8A0"
-				platform(model,cf*CFrame.new(0,-6,0),Vector3.new(size.X,10,size.Z),"283953")
-				platform(model,cf,size,color)
-				platform(model,cf*CFrame.new(0,1.1,0),Vector3.new(math.max(1,size.X-5),0.4,math.max(1,size.Z-5)),
-					if group=="Blue" then "3972B5" elseif group=="Red" then "B14968" else "338B80")
-				zones[name]={model=model,part=part,cf=cf,size=size,pos=pos}
+			if z and z.cf==cf and z.size==size then continue end
+			if z then z.model:Destroy() end
+			local model=Instance.new("Model")
+			model.Name=name
+			model.Parent=geometry
+			local hint=part:FindFirstChild("ColorGroup")
+			local group=Field.FieldColors[name] or (hint and hint.Value)
+			local color=if group=="Blue" then "438CD6" elseif group=="Red" then "D3607D" else "50B8A0"
+			platform(model,cf*CFrame.new(0,-6,0),Vector3.new(size.X,10,size.Z),"283953")
+			platform(model,cf,size,color)
+			platform(model,cf*CFrame.new(0,1.1,0),Vector3.new(math.max(1,size.X-5),0.4,math.max(1,size.Z-5)),
+				if group=="Blue" then "3972B5" elseif group=="Red" then "B14968" else "338B80")
+			local corners={}
+			local lines=if z then z.lines else {}
+			for i,pair in {{-1,-1},{1,-1},{1,1},{-1,1}} do
+				corners[i]=cf:PointToWorldSpace(Vector3.new(pair[1]*size.X/2,1,pair[2]*size.Z/2))*SCALE
+				if not lines[i] then
+					local line=Instance.new("Frame")
+					line.Name="FieldOutline"
+					line.AnchorPoint=Vector2.new(.5,.5)
+					line.BorderSizePixel=0
+					line.Interactable=false
+					line.Visible=false
+					line.Parent=canvas
+					lines[i]=line
+				end
+				lines[i].BackgroundColor3=Color3.fromHex(color)
 			end
-			local a,b=pos-size/2,pos+size/2
-			low=if low then low:Min(a) else a
-			high=if high then high:Max(b) else b
+			zones[name]={model=model,cf=cf,size=size,pos=cf.Position,corners=corners,lines=lines}
 		end
-		for name,z in zones do
-			if not seen[name] then z.model:Destroy() zones[name]=nil end
+		local low,high
+		count=0
+		for _,z in zones do
+			count+=1
+			for _,p in z.corners do
+				low=if low then low:Min(p) else p
+				high=if high then high:Max(p) else p
+			end
 		end
-		if low and high then center=(low+high)/2 radius=math.max(80,(high-low).Magnitude/2) end
+		if low then center=(low+high)/2 end
+	end
+
+	-- Fit the actual projected corners, including rotated fields and elevation.
+	local function fit(dir,w,h)
+		local frame=CFrame.lookAt(center,center-dir)
+		local focal=h/(2*math.tan(math.rad(camera.FieldOfView)/2))
+		local distance=6
+		for _,z in zones do
+			for _,p in z.corners do
+				local v=frame:PointToObjectSpace(p)
+				local span=math.max(math.abs(v.X)/math.max(1,w/2-20),math.abs(v.Y)/math.max(1,h/2-20))
+				distance=math.max(distance,v.Z+span*focal)
+			end
+		end
+		return distance
+	end
+	-- A lightweight independent outline keeps the fields readable even on
+	-- clients where the viewport texture is missing or slow to initialize.
+	local function outline(z,w,h)
+		local points={}
+		for i,p in z.corners do
+			local x,y=Data.Project(camera.CFrame:PointToObjectSpace(p),w,h,camera.FieldOfView)
+			if x then points[i]=Vector2.new(x,y) end
+		end
+		for i,line in z.lines do
+			local a,b=points[i],points[i%4+1]
+			line.Visible=a~=nil and b~=nil
+			if a and b then
+				local d=b-a
+				line.Position=UDim2.fromOffset((a.X+b.X)/2,(a.Y+b.Y)/2)
+				line.Size=UDim2.fromOffset(d.Magnitude,2)
+				line.Rotation=math.deg(math.atan2(d.Y,d.X))
+			end
+		end
 	end
 
 	local yaw,pitch,zoom=0.55,0.84,1
@@ -194,13 +248,13 @@ return function(ui,tab)
 	end
 	local function render()
 		local now=os.clock()
-		if now>=nextScan then scan() nextScan=now+4 nextActors=0 end
+		if now>=nextScan then scan() nextScan=now+(if count==0 then .5 else 4) nextActors=0 end
 		if now>=nextActors then updateActors() nextActors=now+0.18 end
 		local w=K.Width(page.Frame)
 		local h=math.clamp(math.floor(w*0.55),235,410)
 		local small=w<483
 		local top=if small then 78 else 42
-		local controlWidth=math.floor((w-(if small then 24 else 238))/3)
+		local controlWidth=math.floor((w-(if small then 24 else 250))/3)
 		local labels={T("Игроки","Players"),T("Боссы","Bosses"),T("Плантеры","Planters")}
 		for i,b in controls do
 			b.Text=labels[i]
@@ -222,11 +276,13 @@ return function(ui,tab)
 		helper.Position=UDim2.fromOffset(10,top+h+27)
 		helper.Text=T("Перетаскивай карту для поворота · нажми метку для приближения","Drag to orbit · select a marker to zoom in")
 		local target=if follow then actors[Services.LocalPlayer] else actors[focus]
-		local pivot=if target then target.pos else center
-		local dist=radius*2.7*math.max(1,h/w)/zoom
+		local pivot=if target then target.pos*SCALE else center
 		local dir=Vector3.new(math.sin(yaw)*math.cos(pitch),math.sin(pitch),math.cos(yaw)*math.cos(pitch))
+		local dist=math.max(2,fit(dir,w,h)/zoom)
 		camera.CFrame=CFrame.lookAt(pivot+dir*dist,pivot)
-		status.Text=string.format("%.1f×   ·   ",zoom)..(if target then target.label else T("Обзор полей","All fields"))
+		camera.Focus=CFrame.new(pivot)
+		for _,z in zones do outline(z,w,h) end
+		status.Text=string.format("%.1f×   ·   ",zoom)..(if target then target.label elseif count==0 then T("Загрузка полей…","Loading fields…") else T("Обзор полей","All fields").." · "..count)
 		local colors={U.Ice,Color3.fromHex("FF889B"),Color3.fromHex("88EDB2"),Color3.fromHex("FFE693")}
 		for id,m in markers do
 			if not actors[id] then m.button:Destroy() markers[id]=nil end
@@ -234,7 +290,7 @@ return function(ui,tab)
 		for id,a in actors do
 			local m=markers[id] or createMarker(id,a.kind)
 			local b=m.button
-			local x,y=Data.Project(camera.CFrame:PointToObjectSpace(a.pos),w,h,camera.FieldOfView)
+			local x,y=Data.Project(camera.CFrame:PointToObjectSpace(a.pos*SCALE),w,h,camera.FieldOfView)
 			b.Visible=x~=nil and layers[a.kind]~=false
 			if not b.Visible then continue end
 			local field=a.kind==0

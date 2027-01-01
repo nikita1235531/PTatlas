@@ -3,11 +3,13 @@ local debris = game:GetService("Debris")
 local tweens = game:GetService("TweenService")
 local last = -math.huge
 
-return function(point, light)
+return function(point, light, airborne)
 	local now = os.clock()
-	if now - last < 0.8 or game:GetService("GuiService").ReducedMotionEnabled then
+	if game:GetService("GuiService").ReducedMotionEnabled then
 		return
 	end
+	-- Consecutive arrivals still get a visible burst, without stacking smoke.
+	light = light or now - last < 0.8
 	last = now
 	local anchor = Instance.new("Part")
 	anchor.Name = "UniverseLanding"
@@ -18,10 +20,27 @@ return function(point, light)
 	anchor.CastShadow = false
 	anchor.Transparency = 1
 	anchor.Size = Vector3.one
-	anchor.Position = point + Vector3.yAxis * 0.6
+	anchor.Position = if airborne then point else point + Vector3.yAxis * 0.6
 	anchor.Parent = workspace
 	debris:AddItem(anchor, 1.2)
 
+	-- Keep the effect visible even when the graphics preset suppresses particles.
+	local pulse=Instance.new("Part")
+	pulse.Name="ArrivalFlash"
+	pulse.Shape=Enum.PartType.Ball
+	pulse.Material=Enum.Material.Neon
+	pulse.Anchored=true
+	pulse.CanCollide=false
+	pulse.CanTouch=false
+	pulse.CanQuery=false
+	pulse.CastShadow=false
+	pulse.Color=Color3.fromRGB(255,182,79)
+	pulse.Transparency=.32
+	pulse.Size=Vector3.one*1.6
+	pulse.Position=anchor.Position
+	pulse.Parent=anchor
+	tweens:Create(pulse,TweenInfo.new(.32,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),
+		{Size=Vector3.one*(if light then 6 else 10),Transparency=1}):Play()
 	local center = Instance.new("Attachment", anchor)
 	local function burst(texture, color, size, speed, lifetime, count, angle)
 		local emitter = Instance.new("ParticleEmitter")
@@ -62,6 +81,7 @@ return function(point, light)
 	local fade = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	tweens:Create(flash, fade, { Brightness = 0 }):Play()
 
+	if airborne then return end
 	local surface = Instance.new("SurfaceGui")
 	surface.Face = Enum.NormalId.Top
 	surface.CanvasSize = Vector2.new(256, 256)
