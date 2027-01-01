@@ -1,2 +1,6 @@
 src/types.luau
 dist/
+
+/license/wrangler.toml
+/license/.dev.vars
+/license/.wrangler/

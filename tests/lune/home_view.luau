@@ -11,7 +11,7 @@ end
 local nodes = {}
 local function create(class)
 	local node = {
-		ClassName = class,
+		ClassName = class, DragStart=signal(), DragContinue=signal(), DragEnd=signal(),
 		Size = r.UDim2.new(),
 		AbsoluteSize = r.Vector2.zero,
 		MouseMoved = signal(), MouseEnter = signal(), MouseLeave = signal(), Activated = signal(), Destroying = signal(),
@@ -28,7 +28,7 @@ local modules = {
 	["@s/library/features/liquid"] = { Bind = noop },
 	["@s/library/features/scale"] = { Of = function() return 1 end },
 	["@s/library/features/home_layout"] = require("../../src/library/features/home_layout"),
-	["@s/library/preferences"] = { English = function() return true end, Text = tostring, Bind = noop, Watch = noop, Pins = {} },
+	["@s/library/preferences"] = { English = function() return true end, Text = tostring, Bind = noop, Watch = noop, Pins = {},Extra={},Save=noop },
 	["@s/library/features/metrics"] = { Bind = function(graph,fn) graph.Sample = fn end },
 	["@s/utils/format"] = { FormatNum = tostring },
 	["@s/library/elements/digital_grid"] = create,
@@ -36,7 +36,7 @@ local modules = {
 	["@s/library/motion"] = { Enabled = function() return false end, Button = noop, Play = function(o, _, g) o.Size = g.Size end },
 	["@s/library/elements/bee"] = create,
 	["@s/types"] = {},
-	["@s/core/config"] = { State = {}, Subscribe = noop, BindUpdate = function(_,id,cb) updates[id]=cb end },
+	["@s/core/config"] = { State = {}, OnChange=noop, Subscribe = noop, BindUpdate = function(_,id,cb) updates[id]=cb end },
 	["@s/library/utils"] = { AddBorder = create, AddCorner = noop, AddPadding = noop },
 	["@s/library/icons"] = require("../../src/library/icons"),
 	["@s/library/features/search/highlight"] = noop,
@@ -49,6 +49,12 @@ setfenv(chunk, setmetatable({
 	Enum = r.Enum, UDim2 = r.UDim2, Vector2 = r.Vector2, Color3 = r.Color3,
 	ColorSequence = r.ColorSequence, NumberSequence = r.NumberSequence, NumberSequenceKeypoint = r.NumberSequenceKeypoint,
 }, { __index = getfenv() }))
+modules["@s/library/features/studio_data"]=require("../../src/library/features/studio_data")
+for _,name in {"boss_ring","card_order"} do
+ local fn=assert(loadstring(fs.readFile("src/library/features/"..name..".luau")))
+ setfenv(fn,getfenv(chunk))
+ modules["@s/library/features/"..name]=fn()
+end
 local page = create("ScrollingFrame")
 page.Frame = create("Frame")
 page.Visible = true

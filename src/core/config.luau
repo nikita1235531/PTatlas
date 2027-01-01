@@ -204,12 +204,14 @@ const function RunLoadedAction(id: string, value: ConfigValue?, old: ConfigValue
 end
 
 --- `silent = true` skips calling the action and automatic save but still updates the UI.
+local audit
 const function Set(id: string, value: ConfigValue, silent: boolean?): boolean
 	const old = StateConfig[id]
 	if values_equal(old, value) then
 		return false
 	end
 
+	if audit and not silent and Defaults[id]~=nil then audit(id,old,value) end
 	StateConfig[id] = value
 	const events_map = Events[id]
 
@@ -291,6 +293,7 @@ local function restore()
 end
 
 return {
+	SetAudit=function(fn) audit=fn end,
 	Override=override, Restore=restore,
 	State = StateConfig :: Types.StateConfig,
 	Values = StateConfig,

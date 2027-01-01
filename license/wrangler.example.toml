@@ -1,0 +1,7 @@
+name = "universe-studio"
+main = "worker.mjs"
+compatibility_date = "2025-11-01"
+[[d1_databases]]
+binding = "DB"
+database_name = "universe-studio"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

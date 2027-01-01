@@ -19,7 +19,7 @@ end
 
 return function(screen)
 	local cache = setmetatable({}, {__mode="k"})
-	local current, disposed, customColor
+	local current, disposed, customColor, customKit
 	local version=0
 	local pending, connection, collecting
 	local function stop()
@@ -170,13 +170,22 @@ return function(screen)
 	end)
 	local function refresh()
 		local name=policy.Theme(Config.State,State.FarmingFieldName,Field) or "Standard"
-		if disposed or (current==name and (name~="Custom" or customColor==Config.State.color)) then return end
+		local cfg=Config.State
+		local kit=tostring(cfg.studio_canvas)..tostring(cfg.studio_surface)..tostring(cfg.studio_text)
+		if disposed or (current==name and (name~="Custom" or customColor==cfg.color and customKit==kit)) then return end
 		if name=="Custom" then
 			customColor=Config.State.color
 			local ok,c=pcall(Color3.fromHex,customColor)
 			if not ok then c=Color3.fromHex("756AFF") end
 			local dark,white=Color3.fromHex("080A14"),Color3.fromHex("FAFCFF")
-			palettes.Custom={dark,dark:Lerp(c,.13),dark:Lerp(c,.28),dark:Lerp(c,.55),c:Lerp(white,.38),white}
+			customKit=kit
+			local panel=dark:Lerp(c,.13)
+			pcall(function()
+				dark=Color3.fromHex(cfg.studio_canvas)
+				panel=Color3.fromHex(cfg.studio_surface)
+				white=Color3.fromHex(cfg.studio_text)
+			end)
+			palettes.Custom={dark,panel,panel:Lerp(c,.28),c,c:Lerp(white,.38),white}
 		end
 		version+=1
 		stop()
@@ -206,6 +215,9 @@ return function(screen)
 	screen.Destroying:Once(Config.Subscribe("theme",refresh))
 	screen.Destroying:Once(Config.Subscribe("theme_field",refresh))
 	screen.Destroying:Once(Config.Subscribe("color",refresh))
+	for _,key in {"studio_canvas","studio_surface","studio_text"} do
+		screen.Destroying:Once(Config.Subscribe(key,refresh))
+	end
 	screen.DescendantAdded:Connect(function(o) task.defer(safePaint,o) end)
 	refresh()
 	return refresh

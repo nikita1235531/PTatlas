@@ -38,5 +38,5 @@ return function()
 	local active=events()
 	local line=if #active==0 then (if en then "No events nearby" else "Нет видимых событий") else active[1+math.floor(os.clock()/4)%#active]
 	if #active>1 then line..="   +"..(#active-1) end
-	return State.FieldName or Prefs.Text("Outside field"),boost,line
+	return State.FieldName or Prefs.Text("Outside field"),boost,line,table.concat(active,"|")
 end

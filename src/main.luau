@@ -62,6 +62,7 @@ local function initialize()
 	const Library = require("@s/library")(Title)
 	Library:Load(ConfigSchema)
 	LibraryConfigActions(Library)
+	require("@s/library/features/studio")(Library)
 	require("@s/library/features/dashboard")(Library)
 	return Library
 end

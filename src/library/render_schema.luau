@@ -252,7 +252,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 							label.Visible = value ~= ""
 							resize()
 						end)
-					elseif (item.ID and item.ID:match("^economy_")) or item.ID == "boss_summary" or item.ID == "decision_log" or item.ID == "pot_eta" or item.ID == "income_forecast" or item.ID == "report_fields" or item.ID == "report_daily" then
+					elseif (item.ID and (item.ID:match("^economy_") or item.ID:match("^studio_"))) or item.ID == "boss_summary" or item.ID == "decision_log" or item.ID == "pot_eta" or item.ID == "income_forecast" or item.ID == "report_fields" or item.ID == "report_daily" then
 						const label = CreateLabel(folder.Box, "")
 						label.TextYAlignment = Enum.TextYAlignment.Top
 						label.LineHeight = 1.3
@@ -367,6 +367,12 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 					continue
 				end
 
+				if item.ID=="replay_start" then
+					require("@s/library/features/shortcuts").Replay=create_search_item(item.Title,path,kind,item.ID,target,tab,folder).NavigateTo
+				end
+				if item.ID and target and kind~="Button" then
+					require("@s/library/features/shortcuts").Attach(target,item.ID,item.Title)
+				end
 				table.insert(search_items, create_search_item(item.Title, path, kind, item.ID, target, tab, folder))
 			end
 		end

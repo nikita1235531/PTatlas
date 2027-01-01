@@ -41,6 +41,7 @@ local mods = {
 		return { Screen = screen, Load = noop }
 	end,
 	["@s/library/features/dashboard"] = noop,
+	["@s/library/features/studio"] = noop,
 	["@s/checks/hive"] = noop,
 	["@s/state"] = { Active = true },
 	["@s/listeners/hooks"] = {},

@@ -42,6 +42,8 @@ def publish(days, account, remote=REMOTE):
         base = git("rev-parse","FETCH_HEAD")
         records = json.loads(git("show",base+":keys.json"))
         ident = secrets.token_hex(6)
+        while ident.startswith("c10d"):
+            ident = secrets.token_hex(6)
         if ident in records:
             raise RuntimeError("ID collision")
         secret = f"UNI-{ident}-{secrets.token_hex(16)}"

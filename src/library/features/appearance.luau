@@ -117,6 +117,7 @@ return function(main: Frame, apply: () -> ())
 		Prefs.Save()
 	end
 
+	Config.OnChange("studio_redraw",update)
 	for i, entry in presets do
 		const name = entry[1]
 		const b = button(body,entry[2],16+(i-1)%4*66,24+math.floor((i-1)/4)*50,61,44,function()

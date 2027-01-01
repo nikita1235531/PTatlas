@@ -9,7 +9,7 @@ return {
 	end,
 	Update = function(elapsed: number, delta: number, rate: string, earned: string, bag: number)
 		const values = history.Record(elapsed, delta)
-		changed:Fire(values, rate, earned, bag, elapsed)
+		changed:Fire(values, rate, earned, bag, elapsed, delta)
 	end,
 	Reset = history.Reset,
 }

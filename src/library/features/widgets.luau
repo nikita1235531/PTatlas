@@ -226,12 +226,15 @@ return function(screen, quick)
 		end
 	end
 	for _,node in {location,boost,event,open} do node.Visible=false end
-	local touch=false
+	local touch,hovering,signature,untilTime=false,false,nil,0
 	island.MouseEnter:Connect(function()
+		hovering=true
 		local input=require("@s/services").UserInputService
 		if not touch and (not input or input:GetLastInputType()~=Enum.UserInputType.Touch) then expand(true) end
 	end)
 	island.MouseLeave:Connect(function()
+		hovering=false
+		if untilTime>os.clock() then return end
 		if not touch then expand(false) end
 	end)
 	island:GetPropertyChangedSignal("Visible"):Connect(function()
@@ -261,7 +264,22 @@ return function(screen, quick)
 	register(graph,"widgetChart","Graph",{x=1,y=0.35,shown=false})
 	Metrics.Bind(island,function(values,hourly,earned,fraction)
 		if island.Visible then
-			refreshIsland()
+			if cfg.island_events and not editing then
+				local place,timer,line,key=status()
+				if key and key~="" and key~=signature and not touch then
+					untilTime=os.clock()+5
+					expand(true)
+				elseif untilTime>0 and os.clock()>=untilTime then
+					untilTime=0
+					if not hovering and not touch then expand(false) end
+				end
+				signature=key
+				if expanded then location.Text,boost.Text,event.Text=place,timer,line end
+			else
+				if untilTime>0 and not hovering and not touch then expand(false) end
+				untilTime=0
+				refreshIsland()
+			end
 			local active=cfg.autofarm
 			dot.BackgroundColor3=if active then Color3.fromHex("79E8BE") else U.Muted
 			rate.Text=hourly .. (if Prefs.English() then " / h" else " / ч")

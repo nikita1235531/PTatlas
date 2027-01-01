@@ -15,7 +15,9 @@ local function bucket(now, field)
 	bin[field] = row
 	return row
 end
+local sessionTokens={picked=0,missed=0}
 local function token(now, field, collected)
+	if collected then sessionTokens.picked+=1 else sessionTokens.missed+=1 end
 	local row = bucket(now, field)
 	if collected then
 		row.picked += 1
@@ -184,6 +186,7 @@ local function restore(data, now, sliders)
 	return true
 end
 return {
+	SessionTokens=sessionTokens,
 	Token = token, Minute = minute, Summary = summary, Sample = sample, Forecast = forecast,
 	Hive = hive, HiveColors = colors, Restore = restore, Keys = keys,
 	Snapshot = function() return { version = 1, bins = bins, trials = trials } end,

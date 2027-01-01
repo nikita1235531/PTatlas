@@ -295,6 +295,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 			value.TextColor3 = if value.Text == Prefs.Text("Ready") then Color3.fromHex("82EAC5") else Utils.Lilac
 		end)
 		value.TextXAlignment = Enum.TextXAlignment.Right
+		require("@s/library/features/boss_ring")(bosses,value,y)
 	end
 	index("Boss Timers", bosses, "Section")
 
@@ -503,7 +504,13 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	tip.Position = UDim2.new(1, -84, 0, 6)
 	tip.TextXAlignment = Enum.TextXAlignment.Right
 	const shortcuts: {TextButton} = {}
+	local pinPage=0
+	local nextPage=action(favorites,"›",0,3,24,function() end)
+	nextPage.Position=UDim2.new(1,-34,0,3)
+	nextPage.Size=UDim2.fromOffset(24,22)
+	tip.Position=UDim2.new(1,-111,0,6)
 	const function lookup(slot: number)
+		slot+=pinPage*3
 		const id = Prefs.Pins[slot]
 		if id then
 			for _, entry in items do
@@ -513,6 +520,10 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		return nil
 	end
 	const function refreshPins()
+		local pages=math.max(1,math.ceil(#Prefs.Pins/3))
+		pinPage=math.min(pinPage,pages-1)
+		nextPage.Visible=pages>1
+		tip.Text=if pages>1 then tostring(pinPage+1).." / "..pages else "☆  Ctrl K"
 		for i, shortcut in shortcuts do
 			const entry = lookup(i)
 			shortcut.Text = if entry then "★   " .. Prefs.Text(entry.Title) else "+   " .. Prefs.Text("Pin from search")
@@ -535,6 +546,10 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		Utils.AddPadding(shortcut, {Left = 8, Right = 6})
 		shortcuts[i] = shortcut
 	end
+	nextPage.Activated:Connect(function()
+		pinPage=(pinPage+1)%math.max(1,math.ceil(#Prefs.Pins/3))
+		refreshPins()
+	end)
 	Prefs.Watch(favorites, refreshPins, true)
 	task.defer(refreshPins)
 	index("Favorites", favorites, "Section")
@@ -551,6 +566,7 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 	-- The host owns the width. Overview starts with zero height and cannot
 	-- provide its own initial measurements while the tab is detached.
 	local lastWidth = 0
+	local arrange
 	const function layout()
 		const width = math.floor(host.AbsoluteSize.X / require("@s/library/features/scale").Of(host) + 0.5)
 		if width <= 0 or width == lastWidth then return end
@@ -602,7 +618,9 @@ return function(tab: Types.Tab, items: { Types.SearchItem }, openSearch: () -> (
 		copy_discord.Position = UDim2.fromOffset(right + half + 8, below + 142)
 		copy_link.Size = UDim2.fromOffset(half, 28)
 		copy_discord.Size = copy_link.Size
+		if arrange then arrange(dims,body,expanded,copy_link,copy_discord) end
 	end
+	arrange=require("@s/library/features/card_order")(root,{now,bosses,pots,graph,favorites},function() lastWidth=0 layout() end)
 	toggle = function()
 		hovered = nil
 		expanded = not expanded

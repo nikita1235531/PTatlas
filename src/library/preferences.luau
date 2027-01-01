@@ -35,7 +35,7 @@ pcall(function()
 		for _, id in ipairs(data.pins) do
 			if type(id) == "string" and not table.find(pins, id) then
 				table.insert(pins, id)
-				if #pins == 3 then break end
+				if #pins == 100 then break end
 			end
 		end
 	end
@@ -98,7 +98,7 @@ return {
 		if position then
 			table.remove(pins, position)
 		else
-			if #pins == 3 then table.remove(pins, 1) end
+			if #pins >= 100 then return end
 			table.insert(pins, id)
 		end
 		save(false)

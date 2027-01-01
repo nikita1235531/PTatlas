@@ -53,6 +53,8 @@ def main():
         if args.output.resolve().is_relative_to(registry.parent):
             parser.error("Choose an output path outside the repository")
         ident = secrets.token_hex(6)
+        while ident.startswith("c10d"):
+            ident = secrets.token_hex(6)
         if ident in records:
             parser.error("Duplicate ID, retry")
         key = f"UNI-{ident}-{secrets.token_hex(16)}"

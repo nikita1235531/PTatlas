@@ -26,6 +26,7 @@ local modules = {
 	["@s/library/motion"] = {Button=noop, Play=function(node,_,props) node.Position=props.Position end},
 	["@s/core/config"] = {
 		State = cfg,
+        OnChange = function(id,cb) events[id]=cb end,
 		Subscribe = function(id,cb) events[id]=cb return noop end,
 		Set = function(id,v) cfg[id]=v events[id]() end,
 	},
