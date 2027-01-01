@@ -25,6 +25,7 @@ local function create(class)
 end
 local updates = {}
 local modules = {
+	["@s/library/features/liquid"] = { Bind = noop },
 	["@s/library/features/scale"] = { Of = function() return 1 end },
 	["@s/library/features/home_layout"] = require("../../src/library/features/home_layout"),
 	["@s/library/preferences"] = { English = function() return true end, Text = tostring, Bind = noop, Watch = noop, Pins = {} },

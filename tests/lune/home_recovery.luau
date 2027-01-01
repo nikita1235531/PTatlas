@@ -8,6 +8,7 @@ local mods = {
 	["@s/features/ai/supplies"] = { Reset = noop },
 	["@s/features/ai/director"] = noop,
 	["@s/features/ai/controller"] = { Tick = noop },
+	["@s/features/ai/monitor"] = require("../../src/features/ai/monitor"),
 	["@s/features/ai/session"] = { Reset = noop },
 	["@s/services"] = { LocalPlayer = { CoreStats = stats } },
 	["@s/core/tasks"] = {
@@ -58,6 +59,8 @@ assert(coroutine.resume(funcs.home))
 assert(errors[1] == "Home")
 assert(coroutine.resume(funcs.home))
 assert(seen == 2 and #errors == 1)
+local row=mods["@s/features/ai/monitor"].snapshot(false)[1]
+assert(row.name=="Home / Analytics" and row.runs==2 and row.errors==1)
 actions.reset_stats()
 state.Active = false
 assert(coroutine.resume(funcs.home))

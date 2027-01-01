@@ -45,6 +45,9 @@ local function create(class,parent)
 		return false
 	end
 	function node:FindFirstChild(name) return self[name] end
+	function node:FindFirstChildOfClass(className)
+		for _,c in all do if c.Parent==self and c.ClassName==className then return c end end
+	end
 	function node:GetChildren()
 		local out={}
 		for _,c in all do if c.Parent==self then table.insert(out,c) end end
@@ -113,7 +116,7 @@ local scheduler={defer=function(cb,...) assert(coroutine.resume(coroutine.create
 local function load(name)
 	local fn=assert(loadstring(fs.readFile("src/library/"..name..".luau"),name))
 	setfenv(fn,setmetatable({require=function(key) return assert(modules[key],key) end,Instance={new=create},
-		task=scheduler,workspace=world,ColorSequence=r.ColorSequence,CFrame=r.CFrame,Vector3=r.Vector3,UDim=r.UDim,UDim2=r.UDim2,Enum=r.Enum,Vector2=r.Vector2,Color3=r.Color3},{__index=getfenv()}))
+		task=scheduler,workspace=world,NumberSequence=r.NumberSequence,NumberSequenceKeypoint=r.NumberSequenceKeypoint,ColorSequence=r.ColorSequence,CFrame=r.CFrame,Vector3=r.Vector3,UDim=r.UDim,UDim2=r.UDim2,Enum=r.Enum,Vector2=r.Vector2,Color3=r.Color3},{__index=getfenv()}))
 	local mod=fn()
 	modules["@s/library/"..name]=mod
 	return mod
@@ -161,6 +164,16 @@ assert(cfg.farm_hud and hud.Visible)
 click("Done",editor)
 assert(extra.widgetChart.x==0 and extra.widgetChart.y==1 and extra.widgetChart.scale==110)
 assert(not editor.Visible and not graph.MoveWidget.Visible)
+local liquid=load("features/liquid")
+local surface=create("Frame")
+local edge=create("UIStroke",surface)
+liquid.Bind(surface)
+extra.finish=4
+liquid.Refresh()
+assert(surface.LiquidTint.Enabled and edge.LiquidRim.Enabled)
+extra.finish=2
+liquid.Refresh()
+assert(not surface.LiquidTint.Enabled and not edge.LiquidRim.Enabled)
 local sky=load("features/sky")
 local panel,main=create("Frame"),create("Frame")
 local grad={}
@@ -216,6 +229,7 @@ print("Quick menu, widgets, saved layout, sky, 17 landscapes, selection and grou
 -- Exercise the visible and detached cases on the new tabs using the same UI shim.
 local session=require("../../src/features/ai/session")
 modules["@s/features/ai/session"]=session
+modules["@s/features/ai/monitor"]=require("../../src/features/ai/monitor")
 modules["@s/library/features/insight_data"]=require("../../src/library/features/insight_data")
 modules["@s/utils/constants/priority_tokens"]={Choices={{Name="Royal Jelly",Icon="rbxassetid://1"}}}
 modules["@s/utils/format"]={FormatNum=tostring}
@@ -250,6 +264,9 @@ local function newTab()
 	return {Left=page}
 end
 load("features/panel_kit")
+modules["@s/features/ai/analytics"]=require("../../src/features/ai/analytics")
+modules["@s/features/ai/hive_advice"]=require("../../src/features/ai/hive_advice")
+load("features/comb")
 local panels=load("features/insights")
 local function has(root,str)
 	for _,child in all do
@@ -267,6 +284,19 @@ assert(has(inv.Left,"No entries"))
 local hive=newTab()
 panels(ui,hive,"Hive")
 assert(has(hive.Left,"Basic") and has(hive.Left,"Lv 8") and has(hive.Left,"Gifted"))
+local comb=hive.Left.Frame.InsightPage.Honeycomb
+find("Cell1:1",comb).Activated:fire()
+assert(has(comb,"Basic [1,1]") and has(comb,"Hive Analyzer"))
+click("Collapse",comb)
+assert(not comb.Analyzer.Visible)
+click("Expand",comb)
+click("Goal  ·  Auto  ›",comb.Analyzer)
+assert(has(comb,"Goal  ·  Mixed Hive"))
+local performance=newTab()
+panels(ui,performance,"Performance Inspector")
+assert(has(performance.Left,"UI / Hive") and has(performance.Left,"FPS"))
+click("Reset",performance.Left.Frame.InsightPage.Summary)
+assert(has(performance.Left,"No entries"))
 session.Collect({PriorityName="Jelly",Icon="img",Field="Rose"},os.time())
 local loot=newTab()
 panels(ui,loot,"Loot History")

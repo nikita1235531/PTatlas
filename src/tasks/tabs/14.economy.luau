@@ -50,7 +50,9 @@ local function update()
 end
 require("@s/core/tasks").Add("economy",function()
 	while State.Active do
+		local started = os.clock()
 		local ok,err=pcall(update)
+		require("@s/features/ai/monitor").sample("Economy", os.clock()-started, ok)
 		if not ok then require("@s/core/diagnostics").Record("Economy",err) end
 		task.wait(if Config.State.perf_slow then 5 else 2)
 	end

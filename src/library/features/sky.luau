@@ -5,6 +5,7 @@ const Utils = require("@s/library/utils")
 const Services = require("@s/services")
 
 return function(screen, main, panel, gradient)
+	local reflection=require("@s/library/features/liquid").Reflection(panel)
 	local sky = Instance.new("Frame")
 	sky.Name = "NightSky"
 	sky.BackgroundTransparency = 1
@@ -26,8 +27,10 @@ return function(screen, main, panel, gradient)
 	end
 	local elapsed, phase, connection = 0,0,nil
 	local function paint()
+		reflection(phase)
 		gradient.Rotation = 80 + 34*math.sin(phase*0.18)
 		gradient.Offset = Vector2.new(math.sin(phase*0.19)*0.16,math.cos(phase*0.23)*0.12)
+		if not sky.Visible then return end
 		for i, star in stars do
 			local x = (i*0.618 + phase*(0.003+0.001*(i%4)))%1
 			local y = (i*i*0.187 + i*0.211 - phase*0.009)%1
@@ -40,9 +43,10 @@ return function(screen, main, panel, gradient)
 	end
 	local function refresh()
 		local cfg = Config.State
-		local visible = Prefs.Extra.sky ~= false and main.Visible and screen.Enabled and panel.Visible
-		sky.Visible = visible
-		if not visible or cfg.perf_light or cfg.perf_slow or cfg.perf_mode == "Ultra Low" or not Motion.Enabled() then
+		local visible = main.Visible and screen.Enabled and panel.Visible
+		sky.Visible = visible and Prefs.Extra.sky ~= false
+		reflection(phase)
+		if not visible or (not sky.Visible and Prefs.Extra.finish~=4) or cfg.perf_light or cfg.perf_slow or cfg.perf_mode == "Ultra Low" or not Motion.Enabled() then
 			stop()
 			gradient.Rotation = 80
 			gradient.Offset = Vector2.zero

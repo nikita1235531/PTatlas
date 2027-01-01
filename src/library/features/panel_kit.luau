@@ -54,7 +54,7 @@ function Kit.Width(node)
 end
 -- Detached pages have no active timers. A page may be selected before its
 -- first layout, or remain selected while the window is minimized.
-function Kit.Bind(ui,page,refresh,period)
+function Kit.Bind(ui,page,refresh,period,metric)
 	local dead,queued,version=false,false,0
 	local function visible()
 		return not dead and ui.Screen.Enabled and ui.Main.Visible and page.Visible and page:IsDescendantOf(ui.Screen)
@@ -62,7 +62,9 @@ function Kit.Bind(ui,page,refresh,period)
 	end
 	local function render()
 		if not visible() or Kit.Width(page.Frame)<1 then return end
+		local start=os.clock()
 		local ok,err=pcall(refresh)
+		if metric then require("@s/features/ai/monitor").sample("UI / "..metric,os.clock()-start,ok) end
 		if not ok then require("@s/core/diagnostics").Record("Universe panel",err) end
 	end
 	local function wake()

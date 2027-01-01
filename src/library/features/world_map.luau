@@ -254,5 +254,5 @@ return function(ui,tab)
 			b.Text=if a.icon and m.art.IsLoaded then "" elseif field then a.label:sub(1,1) else ({"•","!","","◆"})[a.kind]
 		end
 	end
-	redraw=K.Bind(ui,page,render,0.22)
+	redraw=K.Bind(ui,page,render,0.22,"3D Map")
 end

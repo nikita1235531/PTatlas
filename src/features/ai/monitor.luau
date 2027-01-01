@@ -1,8 +1,33 @@
 -- Scheduler counters measure active callbacks, not successful kills or rewards.
 local rows, notices = {}, {}
 local M = { rows = rows }
+-- Separate from queue statistics so even short callbacks are represented.
+-- Durations include yields. A parent task can overlap its child tasks.
+local samples={}
+function M.sample(name,elapsed,ok)
+	local r=samples[name]
+	if not r then
+		r={name=name,runs=0,total=0,peak=0,errors=0}
+		samples[name]=r
+	end
+	r.runs+=1
+	r.total+=elapsed
+	r.peak=math.max(r.peak,elapsed)
+	if not ok then r.errors+=1 end
+end
+function M.snapshot(peak)
+	local list={}
+	for _,r in samples do table.insert(list,table.clone(r)) end
+	local key=if peak then "peak" else "total"
+	table.sort(list,function(a,b)
+		return if a[key]==b[key] then a.name<b.name else a[key]>b[key]
+	end)
+	return list
+end
+function M.reset() table.clear(samples) end
 local wasNight, dayStart, dayLength, lastNotice
 function M.record(name, elapsed, ok, picked, honey)
+	M.sample(name,elapsed,ok)
 	if ok and elapsed < 0.003 and picked == 0 and (honey or 0) <= 0 then
 		return
 	end

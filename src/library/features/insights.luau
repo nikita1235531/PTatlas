@@ -69,12 +69,14 @@ end
 
 return function(ui,tab,kind)
 	local inventory,hive,loot=kind=="Inventory",kind=="Hive",kind=="Loot History"
-	local inspector=not (inventory or hive or loot)
+	local perf=kind=="Performance Inspector"
+	local inspector=not (inventory or hive or loot or perf)
 	local host=tab.Left.Frame
 	local root=K.Box(host,"InsightPage",0,160)
 	root.BackgroundTransparency=1
 	local top=K.Box(root,"Summary",0,84,U.ObjectColor)
 	U.AddBorder(top,U.Line).Transparency=0.36
+	require("@s/library/features/liquid").Bind(top)
 	local headline=K.Label(top,13,6,12,22,15,U.Ice)
 	local subtitle=K.Label(top,13,30,12,19,12,U.Text)
 	local detail=K.Label(top,13,52,12,22,12,U.Lilac)
@@ -98,16 +100,29 @@ return function(ui,tab,kind)
 	require("@s/library/motion").Focus(search,search)
 	search.Parent=root
 	local page,alternate,chosen=1,false,nil
+	local monitor=require("@s/features/ai/monitor")
 	local draw
 	local mode=K.Button(root,-110,94,110,"",function()
 		alternate=not alternate
 		page,chosen=1,nil
 		draw()
 	end)
+	local reset
+	if perf then
+		reset=K.Button(top,-84,5,77,"",function() monitor.reset() page,chosen=1,nil draw() end)
+		headline.Size=UDim2.new(1,-100,0,22)
+	end
 	local prev=K.Button(root,0,132,35,"‹",function() page-=1 draw() end)
 	local nextButton=K.Button(root,-35,132,35,"›",function() page+=1 draw() end)
 	local pageLabel=K.Label(root,39,132,39,28,12,U.Muted)
 	pageLabel.TextXAlignment=Enum.TextXAlignment.Center
+	local comb
+	if hive then
+		comb=require("@s/library/features/comb")(root,texture,function(id)
+			chosen=if chosen==id then nil else id
+			draw()
+		end,function() draw() end)
+	end
 	local pool={}
 	local function card(i)
 		if pool[i] then return pool[i] end
@@ -139,6 +154,11 @@ return function(ui,tab,kind)
 		local extra=if width<395 then 37 else 12
 		top.Size=UDim2.new(1,0,0,84+extra)
 		detail.Size=UDim2.new(1,-25,0,22+extra)
+		local bees,summary
+		if comb then
+			bees,summary=Data.Hive(Remotes.Cache(),alternate)
+			extra+=comb(bees,width,93+extra,chosen)
+		end
 		search.Position=UDim2.fromOffset(0,93+extra)
 		mode.Position=UDim2.new(1,-110,0,94+extra)
 		prev.Position=UDim2.fromOffset(0,132+extra)
@@ -164,7 +184,7 @@ return function(ui,tab,kind)
 				add(r.key,r.name,"× "..Format(r.amount),nil,r.name:sub(1,1),r.name.."   × "..tostring(r.amount))
 			end
 		elseif hive then
-			local list,total=Data.Hive(Remotes.Cache(),alternate)
+			local list,total=bees,summary
 			local avg=if total.levels>0 then string.format("%.1f",total.sum/total.levels) else "—"
 			headline.Text=T("Пчёл","Bees").."  "..#list.."    ·    "..T("Видов","Types").."  "..#total.types.."    ·    Lv "..avg
 			subtitle.Text="★ Gifted  "..total.gifted..(if total.unknown>0 then "   ? "..total.unknown else "").."    ·    "..T("С мутациями","Mutated").."  "..total.mutated
@@ -195,6 +215,21 @@ return function(ui,tab,kind)
 					local title=r.name.."  ×"..r.count
 					add(r,title,desc,r.icon,r.name:sub(1,1),title.."  ·  "..desc)
 				end
+			end
+		elseif perf then
+			reset.Text=T("Сброс","Reset")
+			local stats=Session.Performance
+			local memory="—"
+			pcall(function() memory=math.round(game:GetService("Stats"):GetTotalMemoryUsageMb()).." MB" end)
+			headline.Text=stats.FPS.." FPS    ·    "..(if stats.Ping then math.round(stats.Ping*1000).." ms" else "—")
+			subtitle.Text=T("Игра ","Game ")..memory.."   ·   Lua "..string.format("%.1f MB",gcinfo()/1024)
+			info=T("Время вызовов с ожиданием · память всего клиента","Elapsed time includes waits · client-wide memory")
+			mode.Text=if alternate then T("По пику","Peak") else T("По времени","Total time")
+			for _,r in monitor.snapshot(alternate) do
+				local title=r.name.."  ×"..r.runs
+				local desc=string.format("Σ %.2fs   ·   Ø %.2f ms   ·   ↑ %.2f ms",r.total,1000*r.total/r.runs,r.peak*1000)
+				local full=title.."   ·   "..T("Ошибок ","Errors ")..r.errors.."   ·   "..desc
+				add(r.name,title,desc,nil,if r.errors>0 then "!" else "ms",full,if r.errors>0 then Color3.fromHex("FF8589") else nil)
 			end
 		else
 			local s=Session.Stats
@@ -266,6 +301,6 @@ return function(ui,tab,kind)
 		end
 		detail.Text=info or (if n>0 then T("Нажми на карточку для подробностей","Select a card for details") else "—")
 	end
-	draw=K.Bind(ui,tab.Left,render,if inspector then 0.28 else 1)
+	draw=K.Bind(ui,tab.Left,render,if inspector then 0.28 else 1,kind)
 	search:GetPropertyChangedSignal("Text"):Connect(function() page=1 chosen=nil draw() end)
 end

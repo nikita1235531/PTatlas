@@ -137,4 +137,5 @@ register_action(
 	{ Message = "Deleted autoload profile", CloseDropdown = "profile_select" }
 )
 
+require("@s/integrations/cloud_profile").Register(update_config_labels)
 return update_config_labels

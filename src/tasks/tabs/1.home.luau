@@ -47,7 +47,9 @@ local previousField: string? = nil
 
 Tasks.Add("strategy", function()
 	while true do
-		local ok, err = pcall(Director, os.clock())
+		local started = os.clock()
+		local ok, err = pcall(Director, started)
+		require("@s/features/ai/monitor").sample("AI / Strategy", os.clock()-started, ok)
 		if not ok then
 			require("@s/core/diagnostics").Record("Strategy", err)
 		end
@@ -126,7 +128,9 @@ end
 
 Tasks.Add("home", function()
 	while State.Active do
+		local started = os.clock()
 		local ok, err = pcall(updateHome)
+		require("@s/features/ai/monitor").sample("Home / Analytics", os.clock()-started, ok)
 		if not ok then
 			previousField = nil
 			require("@s/core/diagnostics").Record("Home", err)

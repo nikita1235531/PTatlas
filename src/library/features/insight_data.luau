@@ -52,6 +52,7 @@ local function hive(data, byType)
 			if not cx or not cy or type(bee)~="table" or type(bee.Type)~="string" or bee.Type=="" then continue end
 			local name=bee.Type
 			local cell={key=name,name=pretty(name),x=cx,y=cy,gifted=gifted(bee),
+				equipped=type(bee.Equips)=="table" and next(bee.Equips)~=nil,
 				level=tonumber(bee.Lvl or bee.Level),mutation=mutations(bee)}
 			if cell.gifted then total.gifted+=1 elseif cell.gifted==nil then total.unknown+=1 end
 			if cell.mutation~="" then total.mutated+=1 end

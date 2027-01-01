@@ -144,8 +144,8 @@ return function(main: Frame, apply: () -> ())
 		check.ZIndex = 45
 		choices[name] = {b,swatch,check}
 	end
-	for i, name in {"Solid","Soft","Glass"} do
-		layers[i] = button(body,name,16+(i-1)*88,148,84,28,function()
+	for i, name in {"Solid","Soft","Glass","Liquid Glass"} do
+		layers[i] = button(body,name,16+(i-1)*66,148,62,28,function()
 			extra.finish = i
 			update()
 		end)
@@ -188,7 +188,7 @@ return function(main: Frame, apply: () -> ())
 		const en = Prefs.English()
 		heading.Text = if en then "Appearance" else "Оформление"
 		scheme.Text = if cfg.theme_field then (if en then "THEME  ·  BY FIELD" else "ТЕМА  ·  ПО ЦВЕТУ ПОЛЯ") else (if en then "THEME" else "ТЕМА")
-		opacity.Text = if en then "WINDOW" else "ФОН ОКНА"
+		opacity.Text = if extra.finish==4 then "LIQUID GLASS" elseif en then "WINDOW" else "ФОН ОКНА"
 		for name, pair in choices do
 			const selected = not cfg.theme_field and cfg.theme == name
 			style(pair[1],selected)
@@ -196,10 +196,12 @@ return function(main: Frame, apply: () -> ())
 		end
 		const ok, color = pcall(Color3.fromHex,cfg.color)
 		choices.Custom[2].BackgroundColor3 = if ok then color else Utils.OriginalColor
-		const captions = if en then {"Solid","Soft","Glass"} else {"Плотный","Мягкий","Стекло"}
+		const captions = if en then {"Solid","Soft","Glass","Liquid"} else {"Плотный","Мягкий","Стекло","Liquid"}
 		for i, b in layers do
-			const selected = i == (if extra.finish == 1 or extra.finish == 3 then extra.finish else 2)
-			b.Text = if selected then "✓ " .. captions[i] else captions[i]
+			const selected = i == (if extra.finish == 1 or extra.finish == 3 or extra.finish == 4 then extra.finish else 2)
+			b.TextSize=11
+			b.Text = captions[i]
+			b.BackgroundTransparency = if selected then 0 else .28
 			style(b,selected)
 		end
 		const names = if en then {"Compact sidebar","Farm HUD","Animations","Live background"} else {"Компактное меню","HUD фарма","Анимации","Живой фон"}

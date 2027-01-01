@@ -185,6 +185,6 @@ local function restore(data, now, sliders)
 end
 return {
 	Token = token, Minute = minute, Summary = summary, Sample = sample, Forecast = forecast,
-	Hive = hive, Restore = restore, Keys = keys,
+	Hive = hive, HiveColors = colors, Restore = restore, Keys = keys,
 	Snapshot = function() return { version = 1, bins = bins, trials = trials } end,
 }

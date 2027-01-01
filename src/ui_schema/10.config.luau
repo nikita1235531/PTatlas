@@ -27,6 +27,18 @@ return UI.Tab("Config", "rbxassetid://10747372167", {
 		UI.TextBox("Rename selected config", "config_rename", nil, { Clear = true }),
 	}, { Enabled = true }),
 
+	UI.Folder("Cloud Configs", {
+		UI.Label("Private code grants access. Keep it safe."),
+		UI.Label("Expires 30 days after the last upload."),
+		UI.Button("Create cloud copy + copy code","cloud_create"),
+		UI.TextBox("Download by private code","cloud_join",nil,{Clear=true,Width=210}),
+		UI.Button("Copy profile code","cloud_copy"),
+		UI.Button("Download as new config","cloud_read"),
+		UI.Button("Update cloud copy","cloud_write",{Confirm=function() return "Confirm cloud update" end}),
+		UI.Button("Delete cloud copy","cloud_delete",{Confirm=function() return "Confirm cloud deletion" end}),
+		UI.Label("", "cloud_status"),
+	}, {Right=true,Enabled=true}),
+
 	UI.Folder("Autoload", {
 		UI.Label("Autoload profile: ?", "profile_current"),
 		UI.Dropdown("Select profile", "profile_select", nil, nil, { Values = Autoload.GetMap }),

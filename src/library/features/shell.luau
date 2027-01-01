@@ -102,7 +102,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 
 	local collapsed = false
 	local function opacity()
-		return if Prefs.Extra.finish == 3 then 0.46 elseif Prefs.Extra.finish == 1 then 0 else 0.09
+		return if Prefs.Extra.finish == 4 then 0.39 elseif Prefs.Extra.finish == 3 then 0.46 elseif Prefs.Extra.finish == 1 then 0 else 0.09
 	end
 	local free = true
 	local compact: boolean? = nil
@@ -190,6 +190,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 	style.TextSize = 11
 	style.TextColor3 = Utils.Lilac
 	const appearance = require("@s/library/features/appearance")(main, function()
+		require("@s/library/features/liquid").Refresh()
 		refreshSky()
 		layout(window.GetExpandedSize())
 	end)
@@ -283,7 +284,7 @@ return function(main: Frame, screen: ScreenGui, title: string, on_layout: (Vecto
 		Config.Set("window_height", size.Y, true)
 		const narrow = size.X < 540 or Prefs.Extra.rail == true
 		if not collapsed then main.BackgroundTransparency = opacity() end
-		panel.BackgroundTransparency = if Prefs.Extra.finish == 3 then 0.56 elseif Prefs.Extra.finish == 1 then 0 else 0.06
+		panel.BackgroundTransparency = if Prefs.Extra.finish == 4 then 0.37 elseif Prefs.Extra.finish == 3 then 0.56 elseif Prefs.Extra.finish == 1 then 0 else 0.06
 		-- Keep the expanded layout stable while the outer window animates.
 		const width = if narrow then RAIL else SIDEBAR
 		if not collapsed then bar.Size = UDim2.fromOffset(size.X, HEADER) end

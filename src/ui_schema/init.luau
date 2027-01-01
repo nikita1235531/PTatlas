@@ -15,6 +15,7 @@ return {
 	UI.Tab("Hive","rbxassetid://10747361919",{}),
 	UI.Tab("3D Map","rbxassetid://10723407389",{}),
 	UI.Tab("AI Inspector","rbxassetid://10734949856",{}),
+	UI.Tab("Performance Inspector","rbxassetid://10709797021",{}),
 	require("@s/ui_schema/8.webhook"),
 	require("@s/ui_schema/9.settings"),
 	require("@s/ui_schema/10.config"),

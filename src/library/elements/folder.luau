@@ -121,6 +121,7 @@ return function(
 	options: Types.FolderOptions?
 )
 	const instance = clone_folder()
+	require("@s/library/features/liquid").Bind(instance)
 	const box = instance.Box
 	const padding = box.UIPadding
 	const layout = box.UIListLayout

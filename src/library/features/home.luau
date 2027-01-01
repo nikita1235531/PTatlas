@@ -47,6 +47,7 @@ const function card(parent: Instance, name: string, a: string, b: string)
 		Motion.Play(border, Motion.Enter, { Transparency = 0.89 })
 	end)
 	tint(frame, a, b)
+	require("@s/library/features/liquid").Bind(frame)
 	return frame
 end
 
