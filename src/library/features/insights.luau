@@ -166,8 +166,9 @@ return function(ui,tab,kind)
 		local bees,summary
 		if comb then
 			Bee.Scan()
-			bees,summary=Data.Hive(Remotes.Cache(),alternate,Bee.Gifted)
-			extra+=comb(bees,width,93+extra,chosen)
+			local data=Remotes.Cache()
+			bees,summary=Data.Hive(data,alternate,Bee.Gifted)
+			extra+=comb(bees,width,93+extra,chosen,data)
 		end
 		search.Position=UDim2.fromOffset(0,93+extra)
 		mode.Position=UDim2.new(1,-110,0,94+extra)

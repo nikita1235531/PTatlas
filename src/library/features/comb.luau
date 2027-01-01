@@ -18,7 +18,7 @@ local function hex(parent,scale)
 		piece.AnchorPoint=Vector2.new(.5,.5)
 		piece.Position=UDim2.fromScale(.5,.5)
 		piece.Size=UDim2.fromScale(.86*scale,.5*scale)
-		piece.Rotation=i*60
+		piece.Rotation=30+i*60
 		piece.BorderSizePixel=0
 		piece.Interactable=false
 		piece.Parent=parent
@@ -26,11 +26,13 @@ local function hex(parent,scale)
 	end
 	return parts
 end
+local makeCombos=require("@s/library/features/combo_panel")
 local Bee=require("@s/library/features/bee_portraits")
 return function(root,selectCell,redraw)
 	local board=K.Box(root,"Honeycomb",0,200,U.FolderColor)
 	U.AddBorder(board,U.Line).Transparency=.45
 	require("@s/library/features/liquid").Bind(board)
+	local combos=makeCombos(board,redraw)
 	local goal,collapsed=1,false
 	local heading=K.Label(board,11,6,108,27,13,U.Ice)
 	local toggle=K.Button(board,-95,6,86,"",function() collapsed=not collapsed redraw() end)
@@ -88,13 +90,14 @@ return function(root,selectCell,redraw)
 		pool[id]=slot
 		return slot
 	end
-	return function(list,width,y,chosen)
+	return function(list,width,y,chosen,data)
 		local analysis=analyze(list,Analytics,goals[goal])
 		board.Position=UDim2.fromOffset(0,y)
 		heading.Text=analysis.mode or T("Ждём данные улья","Waiting for hive")
 		toggle.Text=if collapsed then T("Показать","Expand") else T("Свернуть","Collapse")
 		side.Visible=not collapsed
 		focus.Visible=not collapsed
+		local pad,marks=combos(list,data,width,collapsed)
 		local rows,cols=1,5
 		local seen={}
 		for _,c in list do
@@ -106,11 +109,11 @@ return function(root,selectCell,redraw)
 		if collapsed then board.Size=UDim2.new(1,0,0,40) return 48 end
 		local wide=width>=475
 		local area=if wide then math.min(309,math.floor(width*.53)) else width
-		local d=math.max(1,math.min(56,math.floor((area-18)/((cols+.5)*.91))))
-		local gridH=math.ceil(d*(1+(rows-1)*.79))
-		local left=math.floor((area-d*.91*(cols+.5))/2)
+		local d=math.max(1,math.min(56,math.floor((area-18)/(1+(cols-1)*.86))))
+		local gridH=math.ceil(d*(1+(rows-.5)*.94))
+		local left=math.floor((area-d*(1+(cols-1)*.86))/2)
 		local sw=if wide then width-area-12 else width-24
-		local offset=if wide then 43 else 53+gridH
+		local offset=pad+(if wide then 43 else 53+gridH)
 		side.Position=UDim2.fromOffset(if wide then area else 12,offset)
 		side.Size=UDim2.fromOffset(sw,169)
 		preset.Size=UDim2.new(1,0,0,28)
@@ -125,7 +128,7 @@ return function(root,selectCell,redraw)
 			else T("Основные виды на месте","Core species present")
 		if analysis.train then advice..="\n"..T("Поднять уровень","Level up").." · "..short(analysis.train) end
 		tip.Text=advice
-		local bottom=math.max(43+gridH,offset+169)
+		local bottom=math.max(pad+43+gridH,offset+169)
 		focus.Position=UDim2.fromOffset(12,bottom)
 		focus.Text=T("Нажми на соту, чтобы увидеть пчелу","Tap a cell to inspect its bee")
 		for _,c in list do
@@ -133,12 +136,12 @@ return function(root,selectCell,redraw)
 			local slot=pool[id] or create(id)
 			local on=id==chosen
 			local b=slot.button
-			local x=left+((c.x-1)+(c.y-1)%2*.5)*d*.91
-			local yy=41+(rows-c.y)*d*.79
+			local x=left+(c.x-1)*d*.86
+			local yy=pad+41+(rows-c.y+c.x%2*.5)*d*.94
 			b.Visible=true
 			b.Position=UDim2.fromOffset(math.round(x+d*.5),math.round(yy+d*.5))
 			b.Size=UDim2.fromOffset(d,d)
-			local color=if on then Color3.fromHex("6265AA") elseif c.gifted then Color3.fromHex("735431") elseif c.mutation~="" then Color3.fromHex("473967") else Color3.fromHex("233855")
+			local color=if marks[id]==true then Color3.fromHex("146453") elseif marks[id]==false then Color3.fromHex("944824") elseif on then Color3.fromHex("6265AA") elseif c.gifted then Color3.fromHex("735431") elseif c.mutation~="" then Color3.fromHex("473967") else Color3.fromHex("233855")
 			for _,p in slot.pieces do p.BackgroundColor3=color end
 			for _,p in slot.outline do p.Visible=c.gifted==true end
 			slot.portrait(c.key,id,c.gifted)
