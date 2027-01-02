@@ -14,6 +14,7 @@ return function(bar: Frame)
 	pill.Parent = bar
 
 	const avatar = Instance.new("ImageLabel")
+	avatar.Name = "UniverseProfile"
 	avatar.Size = UDim2.fromOffset(36,36)
 	avatar.Position = UDim2.fromOffset(7,7)
 	avatar.BackgroundColor3 = Utils.ObjectLightColor

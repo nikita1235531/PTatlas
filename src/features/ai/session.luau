@@ -56,6 +56,7 @@ local limit = 500
 local rows, head, count, collected = {}, 0, 0, 0
 local function collect(token, stamp)
 	local kind = token.PriorityName or "Token"
+	if kind:match("^#%d+$") then kind="Other tokens" end
 	stats.Loot = stats.Loot or {}
 	stats.Loot[kind] = (stats.Loot[kind] or 0) + 1
 	collected += 1

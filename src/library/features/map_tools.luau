@@ -1,3 +1,4 @@
+local picture=require("@s/library/elements/bss_icons")
 local Art=require("@s/library/features/field_icons")
 local Icons=require("@s/library/icons")
 local State=require("@s/state")
@@ -172,10 +173,20 @@ return function(ui,map,panel)
 				art[n]=Art.Marker(b)
 			end
 			b.Name=title
-			local side=if kind=="Planter" then 22 elseif symbol=="·" then 9 else 16
+			local side=if kind=="Planter" or kind=="Mob" then 22 elseif symbol=="·" then 9 else 16
 			b.Size=UDim2.fromOffset(side,side)
 			art[n](kind,uri)
-			b.Text=symbol
+			local mob=b:FindFirstChild("BSSPortrait")
+			if kind=="Mob" and not mob then
+				mob=Instance.new("ImageLabel")
+				mob.Name="BSSPortrait"
+				mob.BackgroundTransparency=1
+				mob.Size=UDim2.fromScale(1,1)
+				mob.ZIndex=5
+				mob.Parent=b
+			end
+			if mob then mob.Visible=kind=="Mob" and picture(mob,uri) end
+			b.Text=if mob and mob.Visible then "" else symbol
 			b.TextColor3=Color3.fromHex(color)
 			b.Position=UDim2.fromOffset(coords(pos))
 			b.Visible=true
@@ -197,7 +208,7 @@ return function(ui,map,panel)
 						marker(predicted+Vector3.new(math.cos(a),0,math.sin(a))*minimum,"·",m.Name,"FF718A")
 					end
 				end
-				marker(pos,"!",m.Name..(if hp then " · "..math.ceil(hp.Health).." HP" else ""),"FF718A")
+				marker(pos,"!",m.Name..(if hp then " · "..math.ceil(hp.Health).." HP" else ""),"FF718A","Mob",m.Name)
 			end
 			for key,id in {Mondo="mondo",CocoCrab="crab",KingBeetle="king_beetle",TunnelBear="tunnel_bear",StumpSnail="snail"} do boss(Items[key],id) end
 			if Items.Vicious then boss(Items.Vicious.Instance,"vicious") end
@@ -220,7 +231,7 @@ return function(ui,map,panel)
 				if m.Parent and (not hp or hp.Health>0) then
 					local root=m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
 					local pos=m:GetPivot().Position
-					marker(pos,"!",m.Name..(if hp then " · "..math.ceil(hp.Health).." HP" else ""),"FF6262")
+					marker(pos,"!",m.Name..(if hp then " · "..math.ceil(hp.Health).." HP" else ""),"FF6262","Mob",m.Name)
 					if cfg.ai_predict and root then
 						local future=pos+root.AssemblyLinearVelocity*(cfg.ai_horizon/1000)
 						if (future-pos).Magnitude>1 then marker(future,"×",m.Name,"FFB551") end

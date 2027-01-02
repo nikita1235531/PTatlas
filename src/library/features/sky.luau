@@ -25,6 +25,24 @@ return function(screen, main, panel, gradient)
 		star.Parent = sky
 		stars[i] = star
 	end
+	local mist=Instance.new("ImageLabel")
+	mist.Name="Nebula"
+	mist.BackgroundTransparency=1
+	mist.Image="rbxasset://textures/particles/smoke_main.dds"
+	mist.ImageColor3=Utils.Lilac
+	mist.ImageTransparency=0.76
+	mist.AnchorPoint=Vector2.new(.5,.5)
+	mist.Size=UDim2.fromScale(1.3,1.8)
+	mist.Parent=sky
+	local meteor=Instance.new("Frame")
+	meteor.BorderSizePixel=0
+	meteor.BackgroundColor3=Utils.Ice
+	meteor.Size=UDim2.fromOffset(48,2)
+	meteor.Rotation=-27
+	meteor.Parent=sky
+	local tail=Instance.new("UIGradient")
+	tail.Transparency=NumberSequence.new(0.1,1)
+	tail.Parent=meteor
 	local elapsed, phase, connection = 0,0,nil
 	local lastHour,nextCheck=nil,0
 	local function paint()
@@ -46,6 +64,14 @@ return function(screen, main, panel, gradient)
 		gradient.Rotation = 80 + 34*math.sin(phase*0.18)
 		gradient.Offset = Vector2.new(math.sin(phase*0.19)*0.16,math.cos(phase*0.23)*0.12)
 		if not sky.Visible then return end
+		mist.Visible = Config.State.fx_space == true
+		if mist.Visible then
+			mist.Position=UDim2.fromScale(.5+.28*math.sin(phase*.19),.5+.2*math.cos(phase*.27))
+			mist.Rotation=phase*3%360
+		end
+		local t=phase%6
+		meteor.Visible=mist.Visible and t<1.6
+		if meteor.Visible then meteor.Position=UDim2.fromScale(1.1-.78*t,.06+.5*t) end
 		for i, star in stars do
 			local x = (i*0.618 + phase*(0.003+0.001*(i%4)))%1
 			local y = (i*i*0.187 + i*0.211 - phase*(if lastHour>=6 and lastHour<17 then 0.016 else 0.009))%1
@@ -59,8 +85,8 @@ return function(screen, main, panel, gradient)
 	local function refresh()
 		local cfg = Config.State
 		local visible = main.Visible and screen.Enabled and panel.Visible
-		sky.Visible = visible and Prefs.Extra.sky ~= false
-		reflection(phase)
+		sky.Visible = visible and (cfg.fx_space or Prefs.Extra.sky ~= false)
+		paint()
 		if not visible or (not sky.Visible and Prefs.Extra.finish~=4) or cfg.perf_light or cfg.perf_slow or cfg.perf_mode == "Ultra Low" or not Motion.Enabled() then
 			stop()
 			gradient.Rotation = 80
@@ -71,7 +97,7 @@ return function(screen, main, panel, gradient)
 		connection = Services.RunService.Heartbeat:Connect(function(dt)
 			elapsed += dt
 			if elapsed < 0.05 then return end
-			phase += math.min(0.1, elapsed)
+			phase += math.min(0.1, elapsed)*(Config.State.fx_speed or 100)/100
 			elapsed = 0
 			paint()
 		end)
@@ -80,7 +106,7 @@ return function(screen, main, panel, gradient)
 	main:GetPropertyChangedSignal("Visible"):Connect(refresh)
 	panel:GetPropertyChangedSignal("Visible"):Connect(refresh)
 	screen:GetPropertyChangedSignal("Enabled"):Connect(refresh)
-	for _, id in {"reduce_motion","perf_light","perf_slow","perf_mode"} do
+	for _, id in {"fx_space","reduce_motion","perf_light","perf_slow","perf_mode"} do
 		sky.Destroying:Once(Config.Subscribe(id,refresh))
 	end
 	local listener = Services.GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(refresh)

@@ -311,7 +311,11 @@ end
 load("features/panel_kit")
 modules["@s/features/ai/analytics"]=require("../../src/features/ai/analytics")
 modules["@s/features/ai/hive_advice"]=require("../../src/features/ai/hive_advice")
+modules["@s/library/elements/bss_icons"]=function() return false end
 load("features/bee_portraits")
+load("features/combo_data")
+load("features/combo_match")
+load("features/combo_panel")
 load("features/comb")
 local panels=load("features/insights")
 local function has(root,str)
@@ -331,6 +335,20 @@ local hive=newTab()
 panels(ui,hive,"Hive")
 assert(has(hive.Left,"Lv 8") and has(hive.Left,"Gifted"))
 local comb=hive.Left.Frame.InsightPage.Honeycomb
+local combos=comb.HiveCombos
+click("Hive Combos  ·  0 active  +",combos)
+local query=combos.ComboSearch
+query.Text="explosively"
+query.signals.Text:fire()
+assert(has(combos,"Explosively Cool") and has(combos,"Bomber"))
+click("All",combos)
+assert(has(combos,"No matches"))
+sampleData.HiveCombos={Active={{Name="Explosively Cool",X=1,Y=2}}}
+hive.Left.Frame.signals.AbsoluteSize:fire()
+assert(has(combos,"Active  ·") and has(combos,"[2:1]  Bomber"))
+click("Hive Combos  ·  1 active  −",combos)
+assert(not query.Visible)
+sampleData.HiveCombos=nil
 local tile=find("Cell1:1",comb)
 assert(tile.BeePortrait.Image==face.Texture and tile.GiftedRim.Visible)
 assert(tile.GiftedRim.BackgroundColor3==r.Color3.fromHex("FFDC32"))

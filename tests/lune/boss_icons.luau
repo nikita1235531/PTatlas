@@ -20,6 +20,7 @@ setfenv(f, setmetatable({
 	Instance = {new = create}, UDim2 = r.UDim2, Color3 = r.Color3, Vector2=r.Vector2, Enum=r.Enum,
 	workspace=world, game={GetService=function() return storage end},
 	require=function(name)
+		if name=="@s/library/elements/bss_icons" then return function() return false end end
 		if name=="@s/library/elements/boss_badges" then return atlas end
 		assert(name=="@s/library/elements/embedded_texture")
 		return function(data)

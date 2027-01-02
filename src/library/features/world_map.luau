@@ -2,6 +2,7 @@
 local K = require("@s/library/features/panel_kit")
 local T = K.T
 local U = require("@s/library/utils")
+local picture=require("@s/library/elements/bss_icons")
 local Art = require("@s/library/features/field_icons")
 local Icons = require("@s/library/icons")
 local Data = require("@s/library/features/insight_data")
@@ -273,7 +274,7 @@ return function(ui,tab)
 			end
 		end
 		for id,sprout in Items.Sprout or {} do
-			add(id,9,(sprout.RarityName or "").." · "..T("Росток","Sprout"),sprout.Pos)
+			add(id,9,(sprout.RarityName or "").." · "..T("Росток","Sprout"),sprout.Pos,"Sprout")
 		end
 		actors=list
 		if not list[focus] then focus=nil end
@@ -404,6 +405,10 @@ return function(ui,tab)
 			m.edge.Thickness=if a==target then 2 else 1
 			if m.pot then
 				m.pot(a.icon)
+				continue
+			end
+			if (a.kind==2 or a.kind==9 and a.icon=="Sprout") and picture(m.art,if a.kind==2 then id.Name else "Sprout") then
+				b.Text=""
 				continue
 			end
 			m.art.Image=a.icon or ""

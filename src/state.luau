@@ -123,6 +123,7 @@ export type State = {
 	Gyro: BodyGyro?,
 
 	Console: Types.Console?,
+	WrappedPickup: ((Types.Token) -> ())?,
 	Notify: Types.Notify?,
 }
 

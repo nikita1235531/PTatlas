@@ -35,10 +35,37 @@ return function(screen)
 		end
 		return ColorSequence.new(points)
 	end
+	local custom,shapes=nil,setmetatable({},{__mode="k"})
+	local function shape(o)
+		local property,value
+		if o:IsA("UICorner") then
+			if not shapes[o] and (o.CornerRadius.Scale~=0 or o.CornerRadius.Offset<6 or o.CornerRadius.Offset>17) then return end
+			if o.Parent.Name=="Check" or o.Parent.Name=="Knob" or o.Parent.Name=="Fill" then return end
+			property="CornerRadius"
+			if custom then value=UDim.new(0,Config.State.paint_radius) end
+		elseif o:IsA("UIStroke") then
+			property="Thickness"
+			if custom then value=Config.State.paint_width end
+		elseif o:IsA("UIGradient") and (o.Parent.Name=="Session" or o.Parent.Name=="HoneyHistory" or o.Parent.Name=="Favorites") then
+			property="Rotation"
+			if custom then value=Config.State.paint_angle end
+		else return end
+		if not shapes[o] then shapes[o]=o[property] end
+		o[property]=value or shapes[o]
+	end
 	local function tone(color,kind)
 		local p=palettes[current]
 		if not p then return color end
 		local _,s,v=color:ToHSV()
+		if custom then
+			if custom[kind] and kind~="button" then return custom[kind] end
+			if kind=="border" then return custom.outline end
+			if kind=="image" and s>0.04 then return custom.icons end
+			if kind=="button" then return if v>.92 then p[4] else custom.button end
+			if kind=="text" and s>.25 and color.G>color.R*1.35 and color.G>color.B then return custom.success end
+			if kind=="text" and s>.25 and color.R>color.G*1.35 and color.R>color.B then return custom.error end
+			if kind=="text" and s<=.3 and v>=.35 and v<=.92 then return custom.muted end
+		end
 		if kind=="image" and s<0.03 and v>0.98 then return color end
 		if kind=="text" or kind=="image" then
 			if v<0.35 then return if current=="Gummy" then p[6] else p[1] end
@@ -55,7 +82,9 @@ return function(screen)
 		if kind~="gradient" or not palettes[current] then return tone(base,kind) end
 		local points={}
 		for _,pt in base.Keypoints do
-			table.insert(points,ColorSequenceKeypoint.new(pt.Time,tone(pt.Value,"surface")))
+			local c=tone(pt.Value,"surface")
+			if custom then c=c:Lerp(custom.gradient1:Lerp(custom.gradient2,pt.Time),Config.State.paint_blend/100) end
+			table.insert(points,ColorSequenceKeypoint.new(pt.Time,c))
 		end
 		return ColorSequence.new(points)
 	end
@@ -93,12 +122,14 @@ return function(screen)
 	local function paint(o)
 		if disposed or not o.Parent then return end
 		if o.Name=="DigitalBee" then o:SetAttribute("BeeTheme",if current=="Custom" then "Standard" else current) return end
+		if o.Name=="UniverseWrapped" or o:FindFirstAncestor("UniverseWrapped") or o.Name=="CosmicRim" then return end
 		if o.Name=="ActivityInk" or o.Name=="GiftedRim" or o.Name=="BeePortrait" or o:FindFirstAncestor("BeePortrait") or o.Name=="FieldOutline" then return end
 		if o.Name=="BossBadge" or o:FindFirstAncestor("BossBadge") then return end
 		if o.Name=="PaletteSwatch" or o:FindFirstAncestor("PaletteSwatch") then return end
 		if o.Name=="Universe" or o:FindFirstAncestor("Universe") or o:FindFirstAncestor("DigitalBee") then return end
 		if o:FindFirstAncestor("RouteMap") and not (o:IsA("TextButton") and o.ZIndex>=22) then return end
 		local grad,border=o:IsA("UIGradient"),o:IsA("UIStroke")
+		if grad or border or o:IsA("UICorner") then shape(o) end
 		if not (o:IsA("GuiObject") or grad or border) then return end
 		local props=cache[o]
 		if props then
@@ -123,7 +154,26 @@ return function(screen)
 			end)
 		end
 		if grad or border then bind("Color",if grad then "gradient" else "border") return end
-		bind("BackgroundColor3","surface")
+		local kind="surface"
+		if o.Name=="Check" then kind="off"
+		elseif o.Name=="Fill" and o.Parent.Name=="Check" then kind="on"
+		elseif o.Name=="Knob" then kind="knob"
+		elseif o.Name=="Track" then kind="track"
+		elseif o.Name=="Thumb" then kind="thumb"
+		elseif o:IsA("TextBox") then kind="control"
+		elseif o:IsA("TextButton") then kind="button" end
+		bind("BackgroundColor3",kind)
+		if kind=="button" and o.MouseEnter and o.BackgroundTransparency<1 then
+			local item=props.BackgroundColor3
+			local function highlight(nextKind)
+				item.kind=nextKind
+				if not custom or item.tween then return end
+				if pending then pending[item]=nil end
+				write(o,"BackgroundColor3",item)
+			end
+			o.MouseEnter:Connect(function() highlight("hover") end)
+			o.MouseLeave:Connect(function() highlight("button") end)
+		end
 		if o:IsA("ScrollingFrame") then bind("ScrollBarImageColor3","text") end
 		if o:IsA("ImageLabel") or o:IsA("ImageButton") then bind("ImageColor3","image") end
 		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
@@ -169,11 +219,16 @@ return function(screen)
 			end)
 		end
 	end)
+	local keys={"muted","outline","control","button","hover","on","off","knob","track","thumb","icons","gradient1","gradient2","success","error"}
+	local extra={"paint_enabled","paint_angle","paint_blend","paint_radius","paint_width"}
+	for _,key in keys do table.insert(extra,"paint_"..key) end
 	local function refresh()
 		local name=policy.Theme(Config.State,State.FarmingFieldName,Field) or "Standard"
 		local cfg=Config.State
 		local kit=tostring(cfg.studio_canvas)..tostring(cfg.studio_surface)..tostring(cfg.studio_text)
+		if name=="Custom" then for _,key in extra do kit..=tostring(cfg[key]) end end
 		if disposed or (current==name and (name~="Custom" or customColor==cfg.color and customKit==kit)) then return end
+		custom=nil
 		if name=="Custom" then
 			customColor=Config.State.color
 			local ok,c=pcall(Color3.fromHex,customColor)
@@ -187,6 +242,14 @@ return function(screen)
 				white=Color3.fromHex(cfg.studio_text)
 			end)
 			palettes.Custom={dark,panel,panel:Lerp(c,.28),c,c:Lerp(white,.38),white}
+			if cfg.paint_enabled then
+				custom={}
+				for _,key in keys do
+					local valid,value=pcall(Color3.fromHex,cfg["paint_"..key])
+					custom[key]=if valid then value else c
+				end
+				palettes.Custom[3]=custom.control
+			end
 		end
 		version+=1
 		stop()
@@ -215,9 +278,16 @@ return function(screen)
 	screen.Destroying:Once(function() disposed=true stop() motion.SetPalette(nil) end)
 	screen.Destroying:Once(Config.Subscribe("theme",refresh))
 	screen.Destroying:Once(Config.Subscribe("theme_field",refresh))
-	screen.Destroying:Once(Config.Subscribe("color",refresh))
+	local queued=false
+	local function schedule()
+		if queued or disposed then return end
+		queued=true
+		task.defer(function() queued=false refresh() end)
+	end
+	for _,key in extra do screen.Destroying:Once(Config.Subscribe(key,schedule)) end
+	screen.Destroying:Once(Config.Subscribe("color",schedule))
 	for _,key in {"studio_canvas","studio_surface","studio_text"} do
-		screen.Destroying:Once(Config.Subscribe(key,refresh))
+		screen.Destroying:Once(Config.Subscribe(key,schedule))
 	end
 	screen.DescendantAdded:Connect(function(o) task.defer(safePaint,o) end)
 	refresh()

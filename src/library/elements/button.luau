@@ -42,7 +42,7 @@ return function(parent: Instance, title: string, id: string?, options: Types.But
 	limit.Parent = instance
 	Prefs.Watch(instance, function()
 		const width = TextService:GetTextSize(Prefs.Text(title), 12, Enum.Font.BuilderSansBold, Vector2.new(300, 0)).X
-		limit.MaxSize = Vector2.new(width + 26, 28)
+		limit.MaxSize = Vector2.new(if instance:FindFirstChild("PaletteSwatch") then 1024 else width + 26, 28)
 	end)
 
 	instance.Activated:Connect(function()

@@ -17,7 +17,7 @@ local function show(id,value)
 end
 local function counts(values)
 	local rows={}
-	for k,n in values do table.insert(rows,k.."  ×"..n) end
+	for k,n in values do table.insert(rows,Text(k).."  ×"..n) end
 	table.sort(rows)
 	return table.concat(rows,"\n")
 end
