@@ -27,6 +27,7 @@ return function(screen)
 	local function stop(id,reason)
 		local session=active[id]
 		active[id]=nil
+		if id=="party" then state.UniverseRoster=nil end
 		if session and session.ws then pcall(function() session.ws:Close() end) end
 		if alive then label(id,reason or "Отключено") end
 	end
@@ -43,6 +44,7 @@ return function(screen)
 				label(id,"В группе · 1/6")
 			elseif m.type=="roster" and type(m.members)=="table" then
 				s.members=m.members
+				state.UniverseRoster=m.members
 				local lines={`Группа · {#m.members}/6` }
 				for _,p in m.members do
 					table.insert(lines,`{if p.running then "▶" else "■"} {p.name} · {p.field} · {p.bag}%`)

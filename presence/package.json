@@ -1,0 +1,6 @@
+{
+  "name": "universe-presence",
+  "private": true,
+  "scripts": {"start": "node bridge.mjs", "test": "node --test test.mjs"},
+  "dependencies": {"discord-rpc":"4.0.1"}
+}

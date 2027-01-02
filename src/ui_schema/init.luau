@@ -1,6 +1,7 @@
 const UI = require("@s/ui_schema/builder")
 return {
 	require("@s/ui_schema/1.home"),
+	UI.Tab("Universe OS","rbxassetid://10723407389",{}),
 	require("@s/ui_schema/2.farming"),
 	require("@s/ui_schema/12.ai"),
 	require("@s/ui_schema/3.combat"),

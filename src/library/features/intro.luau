@@ -45,7 +45,7 @@ return function(main: Frame)
 	title.Font = Enum.Font.BuilderSansBold
 	title.TextSize = 23
 	title.TextTransparency = 1
-	title.Text = "Universe"
+	title.Text = "Universe OS"
 	title.Parent = veil
 	veil.Parent = main
 	Motion.Play(mark,rise,{Position = UDim2.new(0.5,0,0.5,-18),Rotation = 0})

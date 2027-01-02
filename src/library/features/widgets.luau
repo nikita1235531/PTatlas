@@ -49,7 +49,7 @@ return function(screen, quick)
 	shade.BackgroundColor3 = Color3.fromHex("060912")
 	shade.BackgroundTransparency = 0.30
 	shade.Parent = screen
-	local bar = box(screen,"WidgetEditor",356,88,14)
+	local bar = box(screen,"WidgetEditor",470,88,14)
 	bar.Visible = false
 	bar.ZIndex = 85
 	bar.AnchorPoint = Vector2.new(0.5,1)
@@ -85,7 +85,7 @@ return function(screen, quick)
 	local function layout()
 		local v = screen.AbsoluteSize
 		if v.X <= 0 or v.Y <= 0 then return end
-		barZoom.Scale = math.min(Scale.Factor(),math.max(0.01,(v.X-8)/356),v.Y/190)
+		barZoom.Scale = math.min(Scale.Factor(),math.max(0.01,(v.X-8)/470),v.Y/190)
 		local onTop = entries[selected] and entries[selected].state.y > 0.66
 		bar.AnchorPoint = Vector2.new(0.5,if onTop then 0 else 1)
 		bar.Position = UDim2.new(0.5,0,if onTop then 0 else 1,if onTop then 10 else -10)
@@ -262,7 +262,14 @@ return function(screen, quick)
 		bars[i]=barNode
 	end
 	register(graph,"widgetChart","Graph",{x=1,y=0.35,shown=false})
-	Metrics.Bind(island,function(values,hourly,earned,fraction)
+	local timer=box(screen,"SessionClock",152,48,12)
+	local duration=text(timer,12,5,128,14,U.Ice)
+	local progress=text(timer,12,24,128,11,U.Text)
+	register(timer,"widgetClock","Session",{x=.85,y=.65,shown=false})
+	Metrics.Bind(island,function(values,hourly,earned,fraction,elapsed)
+		local seconds=math.floor(elapsed or 0)
+		duration.Text=string.format("%02d:%02d:%02d",seconds//3600,seconds//60%60,seconds%60)
+		progress.Text=earned.."  ·  "..(if fraction<0 then "—" else math.round(fraction*100).."%")
 		if island.Visible then
 			if cfg.island_events and not editing then
 				local place,timer,line,key=status()
@@ -328,6 +335,7 @@ return function(screen, quick)
 	Prefs.Watch(bar,function()
 		reset.Text=Prefs.Text("Reset")
 		done.Text=if Prefs.English() then "Done" else "Готово"
+		entries[3].name=if Prefs.English() then "Session" else "Сессия"
 		entries[2].name=if Prefs.English() then "Chart" else "График"
 		layout()
 	end)

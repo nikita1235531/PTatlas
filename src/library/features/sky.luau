@@ -26,14 +26,29 @@ return function(screen, main, panel, gradient)
 		stars[i] = star
 	end
 	local elapsed, phase, connection = 0,0,nil
+	local lastHour,nextCheck=nil,0
 	local function paint()
+		local hour=lastHour
+		if not hour or phase>=nextCheck then
+			hour=os.date("*t").hour
+			nextCheck=phase+30
+		end
+		if hour~=lastHour then
+			lastHour=hour
+			local tint=if hour<6 or hour>=21 then "9DA8FF" elseif hour<10 then "FFC299" elseif hour<17 then "8CE6FF" else "E8A6E5"
+			sky.BackgroundColor3=Color3.fromHex(tint)
+			sky.BackgroundTransparency=.965
+			for i,star in stars do
+				star.BackgroundColor3=if i%3==0 then Utils.Lilac else Color3.fromHex(tint)
+			end
+		end
 		reflection(phase)
 		gradient.Rotation = 80 + 34*math.sin(phase*0.18)
 		gradient.Offset = Vector2.new(math.sin(phase*0.19)*0.16,math.cos(phase*0.23)*0.12)
 		if not sky.Visible then return end
 		for i, star in stars do
 			local x = (i*0.618 + phase*(0.003+0.001*(i%4)))%1
-			local y = (i*i*0.187 + i*0.211 - phase*0.009)%1
+			local y = (i*i*0.187 + i*0.211 - phase*(if lastHour>=6 and lastHour<17 then 0.016 else 0.009))%1
 			star.Position = UDim2.fromScale(x,y)
 			star.BackgroundTransparency = 0.66 + math.sin(phase*1.1 + i)*0.23
 		end

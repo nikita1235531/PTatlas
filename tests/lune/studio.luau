@@ -484,3 +484,45 @@ assert(not pin.Parent)
 map.Left.Destroying:fire()
 assert(heartbeat:count()==ticks and world.DescendantRemoving:count()==0)
 print("Inventory search, hive, history, inspector, island events, 3D focus and zoom passed")
+modules["@s/library/features/os_data"]=require("../../src/library/features/os_data")
+modules["@s/features/economy"]=require("../../src/features/economy")
+modules["@s/core/storage"]={Folder="atlas"}
+modules["@s/library/preferences"].Pins={}
+modules["@s/core/diagnostics"].Line=function() return "" end
+modules["@s/core/diagnostics"].Count=function() return 0 end
+self.UserId=27
+self.Name="Tester"
+self.CoreStats={Honey={Value=150}}
+cfg.theme="Blue"
+cfg.ui_scale,cfg.hud_scale,cfg.hud_opacity=100,100,15
+cfg.recipe_1,cfg.quantity_1="Glue",1
+load("features/os_hive")
+load("features/os_history")
+local hub=newTab()
+load("features/universe_os")(ui,hub,{})
+local osRoot=hub.Left.Frame.UniverseOS
+sample({},"1M","5M",.5,120,1234)
+local hive3d=osRoot.Workspace.Hive3D
+assert(#hive3d.ViewportFrame.WorldModel:GetChildren()==3)
+hive3d.BeePortrait.Activated:fire()
+assert(has(hive3d,"Gifted"))
+local camera=hive3d.ViewportFrame.Camera
+local original=camera.CFrame
+local drag3d=hive3d.ViewportFrame.UIDragDetector
+drag3d.DragStart:fire(r.Vector2.zero)
+drag3d.DragContinue:fire(r.Vector2.new(60,25))
+assert(original~=camera.CFrame)
+click("Planner",osRoot)
+assert(has(osRoot,"Gumdrops"))
+click("Timeline",osRoot)
+click("Wrapped",osRoot)
+assert(has(osRoot,"1234"))
+click("Friends",osRoot)
+click("Styles",osRoot)
+click("Next theme",osRoot.Workspace)
+assert(has(osRoot,"Red"))
+click("System",osRoot)
+click("Favorites",osRoot)
+click("Updates",osRoot)
+assert(has(osRoot,"78d72ef"))
+print("Universe OS panels and 3D hive passed")
